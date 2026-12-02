@@ -17,7 +17,7 @@ import {
   PenTool, Volume2, VolumeX, Store, Unlock,
   Sliders, FileCheck, RotateCcw, ShieldCheck, Zap,
   Mic, MicOff, Maximize2, Minimize2, Flame, Trophy, EyeOff, Bot,
-  Compass, PartyPopper, Boxes, ChevronDown
+  Compass, PartyPopper, Boxes, ChevronDown, Ticket, Heart, Globe, Image as ImageIcon
 } from 'lucide-react';
 
 // ==========================================
@@ -138,12 +138,35 @@ const getEffectiveBookPrices = (book) => {
   return { general, supplier, yeshiva, yeshivaGuest };
 };
 
-// הערכת משקל בגרם לספר, חוברת או סט
+// חישוב משקל משוער של ספר על בסיס מספר עמודים, סוג כריכה, פורמט וסוג נייר
+const calculateWeightFromPagesGr = ({
+  pages = 0,
+  paperGsm = 90,
+  bindingType = 'hard', // 'hard' | 'soft' | 'booklet'
+  formatSize = 'standard' // 'compact' | 'standard' | 'large'
+} = {}) => {
+  const numPages = Math.max(0, Number(pages || 0));
+  if (numPages <= 0) return 0;
+  // שטח דף משוער במ"ר לפי פורמט: כיס ~0.019 מ"ר, רגיל (17x24) ~0.041 מ"ר, אלבומי/גדול ~0.062 מ"ר
+  const sheetAreaSqM = formatSize === 'compact' ? 0.022 : formatSize === 'large' ? 0.062 : 0.0408;
+  const sheetsCount = numPages / 2;
+  const gsm = Math.max(60, Number(paperGsm || 90));
+  const paperWeightGr = sheetsCount * sheetAreaSqM * gsm;
+  const coverWeightGr = bindingType === 'booklet' ? 22 : bindingType === 'soft' ? 52 : (formatSize === 'large' ? 280 : 210);
+  return Math.round(paperWeightGr + coverWeightGr);
+};
+
+// הערכת משקל בגרם לספר, חוברת, לפי עמודים או סט
 const getBookEstimatedWeightGr = (book, inv = initialInventory) => {
   if (!book) return 650;
   if (Number(book.weightGr) > 0) return Number(book.weightGr);
   const catalogMatch = findMatchingCatalogBook(book.title);
   if (catalogMatch && Number(catalogMatch.weightGr) > 0) return Number(catalogMatch.weightGr);
+  if (Number(book.pages) > 0) {
+    const tLower = String(book.title || '');
+    const binding = tLower.includes('חוברת') ? 'booklet' : 'hard';
+    return calculateWeightFromPagesGr({ pages: Number(book.pages), bindingType: binding });
+  }
 
   const compIds = Array.isArray(book.setComponents) ? book.setComponents.filter(Boolean) : [];
   if (compIds.length > 0 && Array.isArray(inv)) {
@@ -187,12 +210,103 @@ const isSeasonalTitle = (title = '') => {
   );
 };
 
+// מנתח חלון הזדמנות מפורט לפי לוח השנה העברי (מועדים, חגים ושבת בוגרים)
+const getHebrewOpportunityWindow = (refDate = new Date()) => {
+  try {
+    const heFmt = new Intl.DateTimeFormat('he-IL-u-ca-hebrew', { day: 'numeric', month: 'long', year: 'numeric' }).format(refDate);
+    const enParts = new Intl.DateTimeFormat('en-u-ca-hebrew', { month: 'long', day: 'numeric' }).formatToParts(refDate);
+    const hebrewMonth = enParts.find(p => p.type === 'month')?.value || '';
+    const hebrewDay = Number(enParts.find(p => p.type === 'day')?.value || 1);
+    const dow = refDate.getDay(); // 0 Sun .. 6 Sat
+
+    if (hebrewMonth === 'Elul' || (hebrewMonth === 'Tishrei' && hebrewDay <= 22)) {
+      return {
+        id: 'tishrei',
+        active: true,
+        urgency: 'high',
+        hebrewDateText: heFmt,
+        title: 'חלון הזדמנות: תקופת אלול וחגי תשרי',
+        subtitle: 'ביקוש שיא לספרי מוסר, תשובה, ימים נוראים, סוכות וערכות מתנה לקהילות',
+        recommendedKeywords: ['אותך אבקש', 'חגי תשרי', 'ונהר יוצא מעדן', 'סוכה', 'תשובה', 'מניטו'],
+        campaignTemplate: 'לקראת ימי אלול וחגי תשרי הקרבים, הוצאת ספרי ישיבת ירוחם פתחה במבצע היערכות לקהילות ובוגרים על סדרת "אותך אבקש", ספרי החגים והמועדים. הזמנות עד כ"ה אלול מגיעות במשלוח מרוכז לפני החג!'
+      };
+    }
+    if (hebrewMonth === 'Cheshvan' && hebrewDay >= 15 || (hebrewMonth === 'Kislev' && hebrewDay <= 29)) {
+      return {
+        id: 'chanukah',
+        active: true,
+        urgency: 'medium',
+        hebrewDateText: heFmt,
+        title: 'חלון הזדמנות: ימי כסלו, חנוכה והחורף',
+        subtitle: 'זמן אידאלי לקמפיין בזק לספרי חנוכה, מועדי חורף, שבתות ארגון ומשלוחים לחיילים ולבוגרים',
+        recommendedKeywords: ['מועדי חורף', 'חנוכה', 'להשקות את הגן', 'כעץ שתול', 'מניטו'],
+        campaignTemplate: 'שלום וברכה! לקראת ימי החנוכה ומפגשי חורף בקהילות, הכנו מארז מיוחד מהוצאת ספרי ישיבת ירוחם (כולל מועדי חורף וכעץ שתול) במחירי מועדון לבוגרים וחברים.'
+      };
+    }
+    if (hebrewMonth === 'Adar' || hebrewMonth === 'Adar I' || hebrewMonth === 'Adar II' || (hebrewMonth === 'Nisan' && hebrewDay <= 21)) {
+      return {
+        id: 'pesach',
+        active: true,
+        urgency: 'high',
+        hebrewDateText: heFmt,
+        title: 'חלון הזדמנות: פורים ופסח (חגי האביב)',
+        subtitle: 'פתיחת הרשמה למשלוחי פורים והגדות / ספרי ניסן לפני סגירת קווי החלוקה',
+        recommendedKeywords: ['חגי האביב', 'פסח', 'הגדה', 'מניטו', 'ונהר יוצא מעדן'],
+        campaignTemplate: 'לקראת חודש ניסן וחג הפסח, נפתחה ההזמנה המוקדמת לספרי חגי האביב והמועדים מבית הוצאת ישיבת ירוחם — למשלוח אישי או לארגז קהילתי בבית הכנסת.'
+      };
+    }
+    if (hebrewMonth === 'Iyar' || hebrewMonth === 'Sivan') {
+      return {
+        id: 'shavuot_bookweek',
+        active: true,
+        urgency: 'medium',
+        hebrewDateText: heFmt,
+        title: 'חלון הזדמנות: מתן תורה ושבוע הספר העברי',
+        subtitle: 'תקופת מבצעי שבוע הספר, חתני בר מצווה/אירוסין וסוף זמן',
+        recommendedKeywords: ['להשקות את הגן', 'כעץ שתול', 'והתהלכתי', 'סט'],
+        campaignTemplate: 'לכבוד חג מתן תורה ושבוע הספר העברי — הטבה מיוחדת על סטי הישיבה המובילים ומארזי מתנה מהודרים מישיבת ירוחם!'
+      };
+    }
+    // ברירת מחדל שוטפת: לקראת שבת בוגרים / ראש חודש / חידוש מלאי
+    return {
+      id: 'bogrim_routine',
+      active: dow >= 3 || hebrewDay >= 25,
+      urgency: 'normal',
+      hebrewDateText: heFmt,
+      title: dow >= 3 ? 'חלון סוף שבוע: קמפיין בזק לשבת בוגרים ובתי כנסת' : 'חלון שוטף: הזדמנות הפצה לקהילות ובוגרים',
+      subtitle: 'הצעת הפצה ממוקדת לוועדי קהילות, חנויות סמוכות וגיוס מנויים חדשים',
+      recommendedKeywords: ['להשקות את הגן', 'כעץ שתול', 'והתהלכתי', 'מניטו'],
+      campaignTemplate: 'שלום לחברי ובוגרי הישיבה! לקראת השבת הקרובה ניתן להזמין ספרי עיון ומועדים מהוצאת ישיבת ירוחם ישירות בדוכן ובמשלוח לקהילות.'
+    };
+  } catch {
+    return {
+      id: 'default',
+      active: true,
+      urgency: 'normal',
+      hebrewDateText: new Date().toLocaleDateString('he-IL'),
+      title: 'חלון הפצה וקמפיין בזק להוצאה',
+      subtitle: 'סקירת כותרים מומלצים לשיווק לקראת המועד הקרוב',
+      recommendedKeywords: ['מניטו', 'להשקות את הגן'],
+      campaignTemplate: 'מבצע בזק מיוחד בהוצאת ספרי ישיבת ירוחם — היכנסו לקטלוג!'
+    };
+  }
+};
+
 // זיהוי אוטומטי של חלון עונה בוערת (כ-30 יום לפני חגים עיקריים / שבוע הספר)
 const detectAutoPeakSeason = () => {
   try {
     const hebrewMonth = new Intl.DateTimeFormat('en-u-ca-hebrew', { month: 'long' }).format(new Date());
-    if (['Elul', 'Tishrei', 'Adar', 'Adar I', 'Adar II', 'Nisan', 'Iyar', 'Sivan'].includes(hebrewMonth)) {
-      return { active: true, label: hebrewMonth === 'Elul' || hebrewMonth === 'Tishrei' ? 'תקופת אלול וחגי תשרי' : hebrewMonth === 'Adar' || hebrewMonth === 'Adar I' || hebrewMonth === 'Adar II' || hebrewMonth === 'Nisan' ? 'תקופת פורים ופסח' : 'תקופת שבוע הספר וסוף זמן' };
+    if (['Elul', 'Tishrei', 'Kislev', 'Adar', 'Adar I', 'Adar II', 'Nisan', 'Iyar', 'Sivan'].includes(hebrewMonth)) {
+      return {
+        active: true,
+        label: hebrewMonth === 'Elul' || hebrewMonth === 'Tishrei'
+          ? 'תקופת אלול וחגי תשרי'
+          : hebrewMonth === 'Kislev'
+            ? 'תקופת חנוכה ומועדי חורף'
+            : (hebrewMonth === 'Adar' || hebrewMonth === 'Adar I' || hebrewMonth === 'Adar II' || hebrewMonth === 'Nisan')
+              ? 'תקופת פורים ופסח'
+              : 'תקופת שבוע הספר ומתן תורה'
+      };
     }
   } catch {}
   return { active: false, label: '' };
@@ -215,6 +329,7 @@ const emptyBookForm = {
   author: 'הוצאת ישיבת ירוחם',
   isbn: '',
   weightGr: 650,
+  pages: 0,
   threshold: 30,
   publisherStock: 0,
   productionCost: 0,
@@ -317,6 +432,10 @@ export default function App() {
   const [waitlist, setWaitlist] = useState(() => loadLocal('yhy_erp_waitlist', []));
   const [subscribersList, setSubscribersList] = useState(() => loadLocal('yhy_erp_subscribers', []));
   const [internalLoans, setInternalLoans] = useState(() => loadLocal('yhy_erp_internal_loans', []));
+  const [vouchersList, setVouchersList] = useState(() => loadLocal('yhy_erp_vouchers', []));
+  const [dedicationsList, setDedicationsList] = useState(() => loadLocal('yhy_erp_dedications', []));
+  const [dedicationTargets, setDedicationTargets] = useState(() => loadLocal('yhy_erp_dedication_targets', {}));
+  const [communityBoxes, setCommunityBoxes] = useState(() => loadLocal('yhy_erp_community_boxes', []));
 
   // --- התאמות ידניות לדאשבורד ---
   const [dashboardAdjustments, setDashboardAdjustments] = useState(() =>
@@ -584,7 +703,42 @@ export default function App() {
   const [boxCalcBooksCount, setBoxCalcBooksCount] = useState(45);
   const [boxCalcCapacity, setBoxCalcCapacity] = useState(20);
   const [boxCalcAvgWeightGr, setBoxCalcAvgWeightGr] = useState(650);
+  const [boxCalcPages, setBoxCalcPages] = useState(320);
+  const [boxCalcPaperGsm, setBoxCalcPaperGsm] = useState(90);
+  const [boxCalcBinding, setBoxCalcBinding] = useState('hard'); // 'hard' | 'soft' | 'booklet'
+  const [boxCalcFormat, setBoxCalcFormat] = useState('standard'); // 'compact' | 'standard' | 'large'
+  const [boxCalcPageQty, setBoxCalcPageQty] = useState(25);
+  const [boxCalcApplyBookId, setBoxCalcApplyBookId] = useState('');
   const [isMoreToolsOpen, setIsMoreToolsOpen] = useState(false);
+
+  // --- שוברי מתנה / זיכוי דיגיטלי אישי (Gift Vouchers) ---
+  const [isVouchersModalOpen, setIsVouchersModalOpen] = useState(false);
+  const [voucherForm, setVoucherForm] = useState({ recipientName: '', recipientPhone: '', amount: 150, message: '', notes: '' });
+  const [posVoucherCodeInput, setPosVoucherCodeInput] = useState('');
+  const [appliedPosVoucher, setAppliedPosVoucher] = useState(null);
+
+  // --- יעדי גיוס והקדשות למהדורות חדשות ---
+  const [isDedicationsModalOpen, setIsDedicationsModalOpen] = useState(false);
+  const [dedicationForm, setDedicationForm] = useState({ projectKey: 'general', bookTitle: '', donorName: '', donorPhone: '', amount: 500, dedicationType: 'לעילוי נשמת', dedicationText: '', paid: true });
+
+  // --- ארגזי ספרים לקהילות ובתי כנסת (Community Book-Box) ---
+  const [communityBoxForm, setCommunityBoxForm] = useState({ ambassadorName: '', communityName: '', city: '', phone: '', seasonLabel: 'שבת בוגרים / חגים', deductFromWarehouse: true, items: [{ bookId: '', qty: 10 }] });
+  const [closingBoxTarget, setClosingBoxTarget] = useState(null);
+  const [closingBoxReturns, setClosingBoxReturns] = useState({});
+  const [closingBoxPaymentMethod, setClosingBoxPaymentMethod] = useState('ביט');
+
+  // --- ספירה קולית רציפה במחסן ---
+  const [isContinuousVoiceCountOpen, setIsContinuousVoiceCountOpen] = useState(false);
+  const [voiceCountListening, setVoiceCountListening] = useState(false);
+  const [voiceCountTranscript, setVoiceCountTranscript] = useState('');
+  const [voiceCountQueue, setVoiceCountQueue] = useState([]);
+  const [voiceCountMode, setVoiceCountMode] = useState('set'); // 'set' | 'add'
+  const voiceCountRecRef = useRef(null);
+
+  // --- מפת חום גיאוגרפית וקמפיין בזק עברי ---
+  const [isGeoHeatmapOpen, setIsGeoHeatmapOpen] = useState(false);
+  const [geoSelectedRegion, setGeoSelectedRegion] = useState('ALL');
+  const [flashCampaignModal, setFlashCampaignModal] = useState(null);
 
   // --- פיצ'רי על נוספים: מצב גופן מוגדל (א+), מחולל חבילות מתנה לחתנים/בוגרים, תגיות מדף ומצגת הנהלה ---
   const [isLargeFontMode, setIsLargeFontMode] = useState(() => loadLocal('yhy_erp_large_font', false));
@@ -755,6 +909,12 @@ export default function App() {
       unsubs.push(onSnapshot(getCollRef('waitlist'), snap => setWaitlist(snap.docs.map(d => ({ id: d.id, ...d.data() }))), handleDbError));
       unsubs.push(onSnapshot(getCollRef('subscribers'), snap => setSubscribersList(snap.docs.map(d => ({ id: d.id, ...d.data() }))), handleDbError));
       unsubs.push(onSnapshot(getCollRef('internal_loans'), snap => setInternalLoans(snap.docs.map(d => ({ id: d.id, ...d.data() }))), handleDbError));
+      unsubs.push(onSnapshot(getCollRef('gift_vouchers'), snap => setVouchersList(snap.docs.map(d => ({ id: d.id, ...d.data() }))), handleDbError));
+      unsubs.push(onSnapshot(getCollRef('editions_dedications'), snap => setDedicationsList(snap.docs.map(d => ({ id: d.id, ...d.data() }))), handleDbError));
+      unsubs.push(onSnapshot(getCollRef('community_boxes'), snap => setCommunityBoxes(snap.docs.map(d => ({ id: d.id, ...d.data() }))), handleDbError));
+      unsubs.push(onSnapshot(getDocRef('settings', 'dedication_targets'), snap => {
+        if (snap.exists()) setDedicationTargets(snap.data() || {});
+      }, handleDbError));
       unsubs.push(onSnapshot(getDocRef('settings', 'dashboard_adjustments'), snap => {
         if (snap.exists()) {
           setDashboardAdjustments(prev => ({ ...prev, ...snap.data() }));
@@ -795,6 +955,10 @@ export default function App() {
   useEffect(() => { try { localStorage.setItem('yhy_erp_waitlist', JSON.stringify(waitlist)); } catch {} }, [waitlist]);
   useEffect(() => { try { localStorage.setItem('yhy_erp_subscribers', JSON.stringify(subscribersList)); } catch {} }, [subscribersList]);
   useEffect(() => { try { localStorage.setItem('yhy_erp_internal_loans', JSON.stringify(internalLoans)); } catch {} }, [internalLoans]);
+  useEffect(() => { try { localStorage.setItem('yhy_erp_vouchers', JSON.stringify(vouchersList)); } catch {} }, [vouchersList]);
+  useEffect(() => { try { localStorage.setItem('yhy_erp_dedications', JSON.stringify(dedicationsList)); } catch {} }, [dedicationsList]);
+  useEffect(() => { try { localStorage.setItem('yhy_erp_dedication_targets', JSON.stringify(dedicationTargets)); } catch {} }, [dedicationTargets]);
+  useEffect(() => { try { localStorage.setItem('yhy_erp_community_boxes', JSON.stringify(communityBoxes)); } catch {} }, [communityBoxes]);
   useEffect(() => { try { localStorage.setItem('yhy_erp_peak_season', JSON.stringify(peakSeasonMode)); } catch {} }, [peakSeasonMode]);
   useEffect(() => { try { localStorage.setItem('yhy_erp_dashboard_adj', JSON.stringify(dashboardAdjustments)); } catch {} }, [dashboardAdjustments]);
 
@@ -1011,6 +1175,7 @@ export default function App() {
       author: (newBookForm.author || '').trim(),
       isbn: (newBookForm.isbn || '').trim(),
       weightGr: Math.max(0, Number(newBookForm.weightGr || 0)),
+      pages: Math.max(0, Number(newBookForm.pages || 0)),
       threshold: Number(newBookForm.threshold || 30),
       publisherStock: Math.max(0, Number(newBookForm.publisherStock || 0)),
       productionCost: Math.max(0, Number(newBookForm.productionCost || 0)),
@@ -1044,6 +1209,7 @@ export default function App() {
       author: (editingBook.author || '').trim(),
       isbn: (editingBook.isbn || '').trim(),
       weightGr: Math.max(0, Number(editingBook.weightGr || 0)),
+      pages: Math.max(0, Number(editingBook.pages || 0)),
       threshold: Number(editingBook.threshold || 30),
       publisherStock: Math.max(0, Number(editingBook.publisherStock || 0)),
       productionCost: Math.max(0, Number(editingBook.productionCost || 0)),
@@ -2183,6 +2349,604 @@ export default function App() {
     }));
   };
 
+  // --- מחולל שוברי מתנה / זיכוי אישי ומימוש בקופה ---
+  const handleCreateVoucher = async (e) => {
+    e?.preventDefault?.();
+    const amount = Math.max(10, Number(voucherForm.amount || 0));
+    if (!voucherForm.recipientName.trim() || amount <= 0) return;
+    const now = Date.now();
+    const existingCodes = new Set(vouchersList.map(v => v.code));
+    let code = `YHY-${Math.floor(1000 + Math.random() * 9000)}`;
+    while (existingCodes.has(code)) {
+      code = `YHY-${Math.floor(1000 + Math.random() * 9000)}`;
+    }
+    const entry = {
+      id: 'vch_' + now + '_' + Math.random().toString(36).slice(2, 6),
+      code,
+      recipientName: voucherForm.recipientName.trim(),
+      recipientPhone: (voucherForm.recipientPhone || '').trim(),
+      initialAmount: amount,
+      remainingBalance: amount,
+      message: (voucherForm.message || '').trim(),
+      notes: (voucherForm.notes || '').trim(),
+      status: 'active',
+      history: [{ date: new Date().toLocaleDateString('he-IL'), action: 'הנפקת שובר', delta: amount, balance: amount }],
+      createdAt: now,
+      date: new Date().toLocaleDateString('he-IL'),
+      createdBy: currentUserName
+    };
+    setVouchersList(prev => [entry, ...prev]);
+    if (db && dbConnected) {
+      try { await setDoc(getDocRef('gift_vouchers', entry.id), entry); } catch {}
+    }
+    logAuditAction('שוברי מתנה', `הנפקת שובר ${entry.code}`, `עבור ${entry.recipientName} — ₪${amount}`);
+    setVoucherForm({ recipientName: '', recipientPhone: '', amount: 150, message: '', notes: '' });
+    showToast(`שובר ${entry.code} ע"ס ₪${amount} הונפק בהצלחה!`, 'success');
+    return entry;
+  };
+
+  const handleApplyPosVoucher = (rawCode) => {
+    const clean = String(rawCode ?? posVoucherCodeInput).trim().toUpperCase();
+    if (!clean) {
+      setAppliedPosVoucher(null);
+      return;
+    }
+    const found = vouchersList.find(v => String(v.code || '').toUpperCase() === clean);
+    if (!found) {
+      showToast(`לא נמצא שובר מתנה עם הקוד ${clean}.`, 'error');
+      return;
+    }
+    if (Number(found.remainingBalance || 0) <= 0) {
+      showToast(`השובר ${found.code} מומש במלואו (יתרה ₪0).`, 'warning');
+      return;
+    }
+    setAppliedPosVoucher(found);
+    showToast(`שובר ${found.code} (${found.recipientName}) הוחל — יתרה זמינה ₪${Number(found.remainingBalance).toLocaleString()}`, 'success');
+  };
+
+  // --- הפקת תמונה ממותגת רשמית של תעודת משלוח / חשבונית לוואטסאפ ---
+  const generateBrandedDocumentImageBlob = async (docData) => {
+    if (!docData) return null;
+    const items = Array.isArray(docData.items) ? docData.items : [];
+    const rowH = 38;
+    const baseHeight = 420 + items.length * rowH + (docData.signatureData ? 120 : 0) + (docData.notes ? 70 : 0);
+    const canvas = document.createElement('canvas');
+    canvas.width = 960;
+    canvas.height = Math.max(640, baseHeight);
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return null;
+
+    // רקע נייר נקי
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    // כותרת מוסדית כהה עם פס בורדו עדין
+    ctx.fillStyle = '#0F172A';
+    ctx.fillRect(0, 0, canvas.width, 132);
+    ctx.fillStyle = '#B91C1C';
+    ctx.fillRect(0, 132, canvas.width, 6);
+
+    // סמל ספר מצויר בקווים נקיים בצד ימין
+    ctx.strokeStyle = '#E2E8F0';
+    ctx.lineWidth = 2.5;
+    ctx.strokeRect(862, 34, 58, 64);
+    ctx.beginPath();
+    ctx.moveTo(891, 34);
+    ctx.lineTo(891, 98);
+    ctx.stroke();
+
+    // טקסט כותרת
+    ctx.direction = 'rtl';
+    ctx.textAlign = 'right';
+    ctx.fillStyle = '#FFFFFF';
+    ctx.font = 'bold 30px Heebo, Arial, sans-serif';
+    ctx.fillText('הוצאת ספרי ישיבת ירוחם', 840, 62);
+    ctx.fillStyle = '#CBD5E1';
+    ctx.font = '600 18px Heebo, Arial, sans-serif';
+    ctx.fillText(String(docData.docTitle || 'תעודת משלוח וחשבונית'), 840, 96);
+
+    // פרטים משמאל בכותרת
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#F8FAFC';
+    ctx.font = 'bold 16px Heebo, Arial, sans-serif';
+    ctx.fillText(`מס׳ מסמך: ${docData.orderId || '—'}`, 44, 62);
+    ctx.fillStyle = '#94A3B8';
+    ctx.font = '500 15px Heebo, Arial, sans-serif';
+    ctx.fillText(`תאריך: ${docData.date || new Date().toLocaleDateString('he-IL')}`, 44, 92);
+
+    // כרטיס נמען
+    ctx.textAlign = 'right';
+    ctx.fillStyle = '#F8FAFC';
+    ctx.fillRect(44, 162, 872, 64);
+    ctx.strokeStyle = '#E2E8F0';
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(44, 162, 872, 64);
+    ctx.fillStyle = '#475569';
+    ctx.font = '600 14px Heebo, Arial, sans-serif';
+    ctx.fillText('לכבוד:', 894, 186);
+    ctx.fillStyle = '#0F172A';
+    ctx.font = 'bold 20px Heebo, Arial, sans-serif';
+    ctx.fillText(String(docData.recipient || 'לקוח / ספק'), 894, 213);
+
+    // כותרת טבלת פריטים
+    let y = 256;
+    ctx.fillStyle = '#F1F5F9';
+    ctx.fillRect(44, y, 872, 40);
+    ctx.fillStyle = '#334155';
+    ctx.font = 'bold 15px Heebo, Arial, sans-serif';
+    ctx.fillText('#', 892, y + 26);
+    ctx.fillText('שם הכותר', 845, y + 26);
+    ctx.textAlign = 'center';
+    ctx.fillText('כמות', 330, y + 26);
+    ctx.fillText('מחיר יח׳', 205, y + 26);
+    ctx.textAlign = 'left';
+    ctx.fillText('סה"כ', 62, y + 26);
+    y += 40;
+
+    items.forEach((it, idx) => {
+      ctx.fillStyle = idx % 2 === 0 ? '#FFFFFF' : '#FAFAFA';
+      ctx.fillRect(44, y, 872, rowH);
+      ctx.strokeStyle = '#E2E8F0';
+      ctx.beginPath();
+      ctx.moveTo(44, y + rowH);
+      ctx.lineTo(916, y + rowH);
+      ctx.stroke();
+
+      ctx.fillStyle = '#64748B';
+      ctx.textAlign = 'right';
+      ctx.font = '600 14px Heebo, Arial, sans-serif';
+      ctx.fillText(String(idx + 1), 892, y + 24);
+
+      ctx.fillStyle = '#0F172A';
+      ctx.font = 'bold 15px Heebo, Arial, sans-serif';
+      const title = String(it.name || it.title || '').slice(0, 48);
+      ctx.fillText(title, 845, y + 24);
+
+      ctx.textAlign = 'center';
+      ctx.fillText(String(it.quantity ?? it.qty ?? 1), 330, y + 24);
+      const uPrice = Number(it.price ?? it.unitPrice ?? 0);
+      ctx.fillText(uPrice > 0 ? `₪${uPrice.toLocaleString()}` : '—', 205, y + 24);
+
+      ctx.textAlign = 'left';
+      ctx.font = 'bold 15px Heebo, Arial, sans-serif';
+      const lTotal = Number(it.lineTotal ?? (uPrice * Number(it.quantity ?? it.qty ?? 1)));
+      ctx.fillText(lTotal > 0 ? `₪${lTotal.toLocaleString()}` : '—', 62, y + 24);
+      y += rowH;
+    });
+
+    y += 18;
+    if (docData.notes) {
+      ctx.fillStyle = '#F8FAFC';
+      ctx.fillRect(44, y, 872, 48);
+      ctx.strokeStyle = '#E2E8F0';
+      ctx.strokeRect(44, y, 872, 48);
+      ctx.textAlign = 'right';
+      ctx.fillStyle = '#475569';
+      ctx.font = '500 14px Heebo, Arial, sans-serif';
+      ctx.fillText(`הערות: ${String(docData.notes).slice(0, 95)}`, 894, y + 30);
+      y += 66;
+    }
+
+    if (Number(docData.totalAmount || 0) > 0) {
+      ctx.fillStyle = '#0F172A';
+      ctx.fillRect(44, y, 872, 54);
+      ctx.textAlign = 'right';
+      ctx.fillStyle = '#E2E8F0';
+      ctx.font = 'bold 18px Heebo, Arial, sans-serif';
+      ctx.fillText('סה"כ לתשלום:', 894, y + 34);
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#FFFFFF';
+      ctx.font = '900 24px Heebo, Arial, sans-serif';
+      ctx.fillText(`₪${Number(docData.totalAmount).toLocaleString()}`, 64, y + 36);
+      y += 74;
+    }
+
+    if (docData.signatureData) {
+      await new Promise((resolve) => {
+        const img = new Image();
+        img.onload = () => {
+          ctx.textAlign = 'right';
+          ctx.fillStyle = '#334155';
+          ctx.font = 'bold 14px Heebo, Arial, sans-serif';
+          ctx.fillText(`אישור חתימה דיגיטלית — ${docData.signerName || docData.recipient} (${docData.signedAt || ''})`, 894, y + 22);
+          ctx.strokeStyle = '#CBD5E1';
+          ctx.strokeRect(44, y + 4, 210, 74);
+          ctx.drawImage(img, 50, y + 8, 198, 66);
+          y += 96;
+          resolve();
+        };
+        img.onerror = resolve;
+        img.src = docData.signatureData;
+      });
+    }
+
+    // שורת סיום מוסדית
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#94A3B8';
+    ctx.font = '500 13px Heebo, Arial, sans-serif';
+    ctx.fillText('הוצאת ספרי ישיבת ירוחם · מסמך רשמי ממוחשב · לימוד תורה מתוך שמחה', canvas.width / 2, canvas.height - 22);
+
+    return new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
+  };
+
+  const handleShareBrandedDocWhatsApp = async (docData, downloadOnly = false) => {
+    const blob = await generateBrandedDocumentImageBlob(docData);
+    if (!blob) {
+      showToast('לא ניתן להפיק את תמונת המסמך בדפדפן זה.', 'error');
+      return;
+    }
+    const fileName = `YHY_${String(docData.orderId || Date.now()).replace(/[^\w-]/g, '')}.png`;
+    const file = new File([blob], fileName, { type: 'image/png' });
+    const summaryText =
+      `הוצאת ספרי ישיבת ירוחם — ${docData.docTitle}\n` +
+      `לכבוד: ${docData.recipient}\n` +
+      `תאריך: ${docData.date} | מס׳: ${docData.orderId}\n` +
+      (Number(docData.totalAmount || 0) > 0 ? `סה"כ: ₪${Number(docData.totalAmount).toLocaleString()}` : '');
+
+    if (!downloadOnly && navigator.canShare?.({ files: [file] })) {
+      try {
+        await navigator.share({ files: [file], title: docData.docTitle, text: summaryText });
+        showToast('תעודת המשלוח/חשבונית שותפה בהצלחה!', 'success');
+        return;
+      } catch {}
+    }
+
+    // הורדה + העתקת התמונה ללוח להדבקה ישירה בוואטסאפ שולחני (Ctrl+V)
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = fileName;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1500);
+
+    if (!downloadOnly) {
+      try {
+        if (navigator.clipboard?.write && window.ClipboardItem) {
+          await navigator.clipboard.write([new window.ClipboardItem({ 'image/png': blob })]);
+          showToast('התמונה הממותגת הועתקה ללוח והורדה! פותח וואטסאפ — לחץ Ctrl+V להדבקה.', 'success');
+        } else {
+          showToast('התמונה הורדה למחשב — צרף אותה בשיחת הוואטסאפ.', 'info');
+        }
+      } catch {
+        showToast('התמונה הורדה למחשב — צרף אותה בשיחת הוואטסאפ.', 'info');
+      }
+      const phone = formatWhatsAppPhone(docData.phone || '');
+      window.open(phone ? `https://wa.me/${phone}?text=${encodeURIComponent(summaryText)}` : `https://wa.me/?text=${encodeURIComponent(summaryText)}`, '_blank');
+    } else {
+      showToast('קובץ ה-PNG הממותג הורד בהצלחה!', 'success');
+    }
+  };
+
+  // --- יעדי גיוס והקדשות למהדורות חדשות ---
+  const handleAddDedication = async (e) => {
+    e.preventDefault();
+    if (!dedicationForm.donorName.trim()) return;
+    const now = Date.now();
+    const matchedTask = tasksList.find(t => t.id === dedicationForm.projectKey);
+    const entry = {
+      id: 'ded_' + now + '_' + Math.random().toString(36).slice(2, 6),
+      projectKey: dedicationForm.projectKey || 'general',
+      bookTitle: dedicationForm.bookTitle.trim() || matchedTask?.title || 'מהדורה כללית של ההוצאה',
+      donorName: dedicationForm.donorName.trim(),
+      donorPhone: (dedicationForm.donorPhone || '').trim(),
+      amount: Math.max(0, Number(dedicationForm.amount || 0)),
+      dedicationType: dedicationForm.dedicationType || 'לעילוי נשמת',
+      dedicationText: (dedicationForm.dedicationText || '').trim(),
+      paid: Boolean(dedicationForm.paid),
+      date: new Date().toLocaleDateString('he-IL'),
+      createdAt: now
+    };
+    setDedicationsList(prev => [entry, ...prev]);
+    if (db && dbConnected) {
+      try { await setDoc(getDocRef('editions_dedications', entry.id), entry); } catch {}
+    }
+    logAuditAction('הקדשות וגיוס', `הקדשה חדשה: ${entry.bookTitle}`, `${entry.dedicationType} — ${entry.donorName} (₪${entry.amount})`);
+    setDedicationForm(prev => ({ ...prev, donorName: '', donorPhone: '', dedicationText: '' }));
+    showToast(`ההקדשה של ${entry.donorName} נשמרה!`, 'success');
+  };
+
+  const handleSaveDedicationTarget = async (projectKey, targetAmount) => {
+    const cleanAmt = Math.max(0, Number(targetAmount || 0));
+    const next = { ...dedicationTargets, [projectKey]: cleanAmt };
+    setDedicationTargets(next);
+    if (db && dbConnected) {
+      try { await setDoc(getDocRef('settings', 'dedication_targets'), next, { merge: true }); } catch {}
+    }
+    showToast('יעד הגיוס עודכן!', 'success');
+  };
+
+  const handleToggleDedicationPaid = async (ded) => {
+    const nextPaid = !ded.paid;
+    setDedicationsList(prev => prev.map(d => d.id === ded.id ? { ...d, paid: nextPaid } : d));
+    if (db && dbConnected && ded.id) {
+      try { await updateDoc(getDocRef('editions_dedications', ded.id), { paid: nextPaid }); } catch {}
+    }
+  };
+
+  // --- ארגזי ספרים לקהילות ובתי כנסת (Community Book-Box) ---
+  const handleCreateCommunityBox = async (e) => {
+    e.preventDefault();
+    if (!communityBoxForm.ambassadorName.trim() || !communityBoxForm.communityName.trim()) return;
+    const validItems = (communityBoxForm.items || [])
+      .map(it => {
+        const b = inventoryList.find(x => x.id === it.bookId) || inventoryList[0];
+        const qty = Math.max(1, Number(it.qty || 1));
+        const unitPrice = b ? (getEffectiveBookPrices(b).yeshivaGuest || getEffectiveBookPrices(b).yeshiva || getEffectiveBookPrices(b).general) : 50;
+        return b ? { bookId: b.id, title: b.title, sentQty: qty, returnedQty: 0, soldQty: 0, unitPrice } : null;
+      })
+      .filter(Boolean);
+    if (validItems.length === 0) return;
+
+    const now = Date.now();
+    const totalSentCopies = validItems.reduce((s, it) => s + it.sentQty, 0);
+    const boxObj = {
+      id: 'cbox_' + now + '_' + Math.random().toString(36).slice(2, 6),
+      ambassadorName: communityBoxForm.ambassadorName.trim(),
+      communityName: communityBoxForm.communityName.trim(),
+      city: (communityBoxForm.city || '').trim(),
+      phone: (communityBoxForm.phone || '').trim(),
+      seasonLabel: communityBoxForm.seasonLabel || 'כללי',
+      items: validItems,
+      totalSentCopies,
+      totalReturnedCopies: 0,
+      totalSoldCopies: 0,
+      totalDueAmount: 0,
+      paidAmount: 0,
+      status: 'open', // 'open' | 'settled'
+      date: new Date().toLocaleDateString('he-IL'),
+      createdAt: now
+    };
+
+    if (communityBoxForm.deductFromWarehouse) {
+      const deductItems = validItems.map(it => ({ bookId: it.bookId, title: it.title, qty: it.sentQty }));
+      const { nextInventory, updatedBooks } = applySaleInventoryDeduction(inventoryList, deductItems);
+      setInventoryList(nextInventory);
+      if (db && dbConnected) {
+        try {
+          await Promise.all(updatedBooks.map(b => updateDoc(getDocRef('inventory', b.id), { publisherStock: b.publisherStock, updatedAt: now })));
+        } catch {}
+      }
+    }
+
+    setCommunityBoxes(prev => [boxObj, ...prev]);
+    if (db && dbConnected) {
+      try { await setDoc(getDocRef('community_boxes', boxObj.id), boxObj); } catch {}
+    }
+    logAuditAction('ארגזי קהילות', `שליחת ארגז קהילתי: ${boxObj.communityName}`, `שגריר: ${boxObj.ambassadorName} (${totalSentCopies} עותקים)`);
+    setCommunityBoxForm({ ambassadorName: '', communityName: '', city: '', phone: '', seasonLabel: 'שבת בוגרים / חגים', deductFromWarehouse: true, items: [{ bookId: inventoryList[0]?.id || '', qty: 10 }] });
+    showToast(`ארגז הספרים לקהילת "${boxObj.communityName}" נרשם בהצלחה!`, 'success');
+  };
+
+  const handleCloseCommunityBox = async (e) => {
+    e.preventDefault();
+    if (!closingBoxTarget) return;
+    const now = Date.now();
+    const updatedItems = (closingBoxTarget.items || []).map(it => {
+      const ret = Math.max(0, Math.min(it.sentQty, Number(closingBoxReturns[it.bookId] ?? 0)));
+      const sold = Math.max(0, it.sentQty - ret);
+      return { ...it, returnedQty: ret, soldQty: sold };
+    });
+    const totalReturnedCopies = updatedItems.reduce((s, it) => s + it.returnedQty, 0);
+    const totalSoldCopies = updatedItems.reduce((s, it) => s + it.soldQty, 0);
+    const totalDueAmount = updatedItems.reduce((s, it) => s + it.soldQty * Number(it.unitPrice || 0), 0);
+
+    // החזרת העותקים שלא נמכרו למלאי המחסן הראשי
+    if (totalReturnedCopies > 0) {
+      setInventoryList(prev => prev.map(b => {
+        const retRow = updatedItems.find(it => it.bookId === b.id && it.returnedQty > 0);
+        if (!retRow) return b;
+        return { ...b, publisherStock: Number(b.publisherStock || 0) + retRow.returnedQty, updatedAt: now };
+      }));
+      if (db && dbConnected) {
+        try {
+          await Promise.all(
+            updatedItems
+              .filter(it => it.returnedQty > 0)
+              .map(it => {
+                const orig = inventoryList.find(b => b.id === it.bookId);
+                return orig ? updateDoc(getDocRef('inventory', orig.id), { publisherStock: Number(orig.publisherStock || 0) + it.returnedQty, updatedAt: now }) : null;
+              })
+              .filter(Boolean)
+          );
+        } catch {}
+      }
+    }
+
+    const updatedBox = {
+      ...closingBoxTarget,
+      items: updatedItems,
+      totalReturnedCopies,
+      totalSoldCopies,
+      totalDueAmount,
+      paidAmount: totalDueAmount,
+      paymentMethod: closingBoxPaymentMethod,
+      status: 'settled',
+      settledDate: new Date().toLocaleDateString('he-IL'),
+      settledAt: now
+    };
+    setCommunityBoxes(prev => prev.map(c => c.id === updatedBox.id ? updatedBox : c));
+    if (db && dbConnected) {
+      try { await updateDoc(getDocRef('community_boxes', updatedBox.id), updatedBox); } catch {}
+    }
+
+    // תיעוד המכירה בהכנסות הקופה לצורך סנכרון מלא בדאשבורד
+    if (totalSoldCopies > 0 && totalDueAmount > 0) {
+      const saleRecord = {
+        id: 'pos_cbox_' + now,
+        items: updatedItems.filter(it => it.soldQty > 0).map(it => ({
+          bookId: it.bookId,
+          title: it.title,
+          qty: it.soldQty,
+          unitPrice: it.unitPrice,
+          lineTotal: it.soldQty * it.unitPrice
+        })),
+        subtotal: totalDueAmount,
+        discountAmount: 0,
+        totalAmount: totalDueAmount,
+        priceMode: 'yeshivaGuest',
+        paymentMethod: closingBoxPaymentMethod,
+        buyerNote: `סגירת ארגז קהילתי: ${closingBoxTarget.communityName} (${closingBoxTarget.ambassadorName})`,
+        date: new Date().toLocaleString('he-IL'),
+        timestamp: now
+      };
+      setPosSales(prev => [saleRecord, ...prev]);
+      if (db && dbConnected) {
+        try { await setDoc(getDocRef('pos_sales', saleRecord.id), saleRecord); } catch {}
+      }
+    }
+
+    logAuditAction('ארגזי קהילות', `סגירת חשבון ארגז: ${closingBoxTarget.communityName}`, `נמכרו ${totalSoldCopies} (₪${totalDueAmount.toLocaleString()}), הוחזרו ${totalReturnedCopies} למחסן`);
+    setClosingBoxTarget(null);
+    showToast(`החשבון נסגר! נרשמו ₪${totalDueAmount.toLocaleString()} והוחזרו ${totalReturnedCopies} ספרים למלאי.`, 'success');
+  };
+
+  // --- ספירה קולית רציפה במחסן (Continuous Voice Stock Count) ---
+  const parseHebrewNumberToken = (tok) => {
+    const clean = String(tok || '').trim();
+    if (/^\d+$/.test(clean)) return Number(clean);
+    const map = {
+      'אפס': 0, 'אחד': 1, 'אחת': 1, 'שניים': 2, 'שתיים': 2, 'שתי': 2, 'שני': 2,
+      'שלושה': 3, 'שלוש': 3, 'ארבעה': 4, 'ארבע': 4, 'חמישה': 5, 'חמש': 5,
+      'שישה': 6, 'שש': 6, 'שבעה': 7, 'שבע': 7, 'שמונה': 8, 'תשעה': 9, 'תשע': 9,
+      'עשרה': 10, 'עשר': 10, 'עשרים': 20, 'שלושים': 30, 'ארבעים': 40, 'חמישים': 50,
+      'שישים': 60, 'שבעים': 70, 'שמונים': 80, 'תשעים': 90, 'מאה': 100, 'מאתיים': 200
+    };
+    return map[clean] ?? null;
+  };
+
+  const parseContinuousVoiceStockText = (rawText) => {
+    const text = String(rawText || '').trim();
+    if (!text) return [];
+    const normalized = text
+      .replace(/מאתיים/g, '200')
+      .replace(/\bמאה\b/g, '100')
+      .replace(/\bתשעים\b/g, '90')
+      .replace(/\bשמונים\b/g, '80')
+      .replace(/\bשבעים\b/g, '70')
+      .replace(/\bשישים\b/g, '60')
+      .replace(/\bחמישים\b/g, '50')
+      .replace(/\bארבעים\b/g, '40')
+      .replace(/\bשלושים\b/g, '30')
+      .replace(/\bעשרים\b/g, '20')
+      .replace(/\bעשרה\b|\bעשר\b/g, '10');
+
+    // פיצול למקטעים שבהם מופיע ספר וכמות
+    const rawChunks = normalized.split(/[,;\n]+|(?<=\d)\s+(?=[א-ת]{2,})/g).map(s => s.trim()).filter(Boolean);
+    const parsed = [];
+
+    rawChunks.forEach(chunk => {
+      const nums = chunk.match(/\d+/g);
+      if (!nums || nums.length === 0) return;
+      const qty = Number(nums[nums.length - 1]);
+      if (isNaN(qty)) return;
+      const titleFrag = chunk.replace(/\d+/g, '').replace(/עותקים|עותק|יחידות|מדף|במלאי|ספרים|ספר/g, '').trim();
+      if (titleFrag.length < 2) return;
+
+      const matched = inventoryList
+        .map(b => {
+          const normTitle = normalizeBookTitle(b.title);
+          const fragWords = normalizeBookTitle(titleFrag).split(' ').filter(w => w.length >= 2);
+          let score = 0;
+          if (normTitle.includes(normalizeBookTitle(titleFrag))) score += 10;
+          fragWords.forEach(w => { if (normTitle.includes(w)) score += 3; });
+          return { book: b, score };
+        })
+        .filter(x => x.score > 0)
+        .sort((a, b) => b.score - a.score)[0]?.book;
+
+      if (matched) {
+        const existingIdx = parsed.findIndex(p => p.bookId === matched.id);
+        const item = {
+          bookId: matched.id,
+          title: matched.title,
+          currentStock: Number(matched.publisherStock || 0),
+          qty,
+          rawPhrase: chunk
+        };
+        if (existingIdx >= 0) parsed[existingIdx] = item;
+        else parsed.push(item);
+      }
+    });
+    return parsed;
+  };
+
+  const handleToggleContinuousVoiceCount = async () => {
+    if (voiceCountListening) {
+      try { voiceCountRecRef.current?.stop(); } catch {}
+      voiceCountRecRef.current = null;
+      setVoiceCountListening(false);
+      return;
+    }
+    const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRec) {
+      showToast('דפדפן זה אינו תומך בתמלול קולי — ניתן להקליד או להדביק רשימת ספירה בתיבה.', 'warning');
+      return;
+    }
+    try {
+      const rec = new SpeechRec();
+      rec.lang = 'he-IL';
+      rec.continuous = true;
+      rec.interimResults = true;
+      voiceCountRecRef.current = rec;
+      rec.onresult = (ev) => {
+        let txt = '';
+        for (let i = 0; i < ev.results.length; i++) {
+          txt += (ev.results[i][0]?.transcript || '') + ' ';
+        }
+        const cleaned = txt.trim();
+        setVoiceCountTranscript(cleaned);
+        const parsed = parseContinuousVoiceStockText(cleaned);
+        if (parsed.length > 0) setVoiceCountQueue(parsed);
+      };
+      rec.onerror = () => {
+        setVoiceCountListening(false);
+      };
+      rec.onend = () => {
+        setVoiceCountListening(false);
+      };
+      rec.start();
+      setVoiceCountListening(true);
+    } catch {
+      showToast('לא ניתן להפעיל מיקרופון.', 'error');
+    }
+  };
+
+  const handleCommitVoiceCountQueue = async () => {
+    if (voiceCountQueue.length === 0) return;
+    const now = Date.now();
+    const updatesMap = {};
+    voiceCountQueue.forEach(item => {
+      updatesMap[item.bookId] = voiceCountMode === 'add'
+        ? Math.max(0, Number(item.currentStock || 0) + Number(item.qty || 0))
+        : Math.max(0, Number(item.qty || 0));
+    });
+
+    setInventoryList(prev => prev.map(b => updatesMap[b.id] !== undefined ? { ...b, publisherStock: updatesMap[b.id], updatedAt: now } : b));
+    if (db && dbConnected) {
+      try {
+        await Promise.all(
+          Object.entries(updatesMap).map(([id, stockVal]) =>
+            updateDoc(getDocRef('inventory', id), { publisherStock: stockVal, updatedAt: now })
+          )
+        );
+      } catch {}
+    }
+
+    logAuditAction(
+      'ספירה קולית',
+      `עדכון ${voiceCountQueue.length} מדפים בספירה קולית רציפה`,
+      voiceCountQueue.map(x => `${x.title}: ${updatesMap[x.bookId]}`).join(', ')
+    );
+    showToast(`עודכנו ${voiceCountQueue.length} כותרים במחסן בבת אחת!`, 'success');
+    if (voiceCountListening) {
+      try { voiceCountRecRef.current?.stop(); } catch {}
+      setVoiceCountListening(false);
+    }
+    setVoiceCountQueue([]);
+    setVoiceCountTranscript('');
+    setIsContinuousVoiceCountOpen(false);
+  };
+
   const handleCompletePosSale = async () => {
     if (posCart.length === 0) return;
 
@@ -2203,7 +2967,11 @@ export default function App() {
     const discountAmt = posDiscountType === 'pct'
       ? Math.round((subtotal * Math.min(100, rawDisc)) / 100)
       : Math.min(subtotal, rawDisc);
-    const totalAmount = Math.max(0, Number((subtotal - discountAmt).toFixed(2)));
+    const afterDiscount = Math.max(0, Number((subtotal - discountAmt).toFixed(2)));
+    const voucherUsedAmount = appliedPosVoucher
+      ? Math.min(afterDiscount, Number(appliedPosVoucher.remainingBalance || 0))
+      : 0;
+    const totalAmount = Math.max(0, Number((afterDiscount - voucherUsedAmount).toFixed(2)));
 
     const { nextInventory, updatedBooks } = applySaleInventoryDeduction(inventoryList, saleItems);
     setInventoryList(nextInventory);
@@ -2217,9 +2985,11 @@ export default function App() {
       discountType: posDiscountType,
       discountValue: rawDisc,
       discountAmount: discountAmt,
+      voucherCode: appliedPosVoucher?.code || '',
+      voucherUsedAmount,
       totalAmount,
       priceMode: posPriceMode,
-      paymentMethod: posPaymentMethod,
+      paymentMethod: voucherUsedAmount > 0 && totalAmount === 0 ? 'שובר מתנה' : posPaymentMethod,
       buyerNote: posBuyerNote.trim(),
       buyerPhone: selectedCust?.phone || '',
       customerId: selectedPosCustomerId || '',
@@ -2228,6 +2998,22 @@ export default function App() {
       date: new Date().toLocaleString('he-IL'),
       timestamp: now
     };
+
+    // עדכון יתרת שובר מתנה אם מומש בעסקה זו
+    if (appliedPosVoucher && voucherUsedAmount > 0) {
+      const nextBalance = Math.max(0, Number((Number(appliedPosVoucher.remainingBalance || 0) - voucherUsedAmount).toFixed(2)));
+      const nextStatus = nextBalance <= 0 ? 'redeemed' : 'partial';
+      const nextHistory = [
+        ...(appliedPosVoucher.history || []),
+        { date: new Date().toLocaleDateString('he-IL'), action: `מימוש בקופה (${saleItems.map(i => i.title).join(', ')})`, delta: -voucherUsedAmount, balance: nextBalance }
+      ];
+      setVouchersList(prev => prev.map(v => v.id === appliedPosVoucher.id ? { ...v, remainingBalance: nextBalance, status: nextStatus, history: nextHistory } : v));
+      if (db && dbConnected && appliedPosVoucher.id) {
+        try {
+          await updateDoc(getDocRef('gift_vouchers', appliedPosVoucher.id), { remainingBalance: nextBalance, status: nextStatus, history: nextHistory });
+        } catch {}
+      }
+    }
 
     setPosSales(prev => [saleObj, ...prev]);
     setLastPosSaleReceipt(saleObj);
@@ -2243,7 +3029,7 @@ export default function App() {
 
     logAuditAction(
       'קופה',
-      `מכירה בקופה: ₪${totalAmount.toLocaleString()} (${posPaymentMethod})`,
+      `מכירה בקופה: ₪${totalAmount.toLocaleString()} (${saleObj.paymentMethod})${voucherUsedAmount > 0 ? ` + שובר ${appliedPosVoucher.code} (₪${voucherUsedAmount})` : ''}`,
       saleItems.map(i => `${i.title} ×${i.qty}`).join(', ') + (saleObj.buyerNote ? ` · ${saleObj.buyerNote}` : '')
     );
     playPosTone('sale');
@@ -2251,6 +3037,8 @@ export default function App() {
     setPosDiscountValue(0);
     setPosBuyerNote('');
     setSelectedPosCustomerId('');
+    setPosVoucherCodeInput('');
+    setAppliedPosVoucher(null);
     showToast(`המכירה ע"ס ₪${totalAmount.toLocaleString()} נרשמה והמלאי עודכן!`, 'success');
   };
 
@@ -2264,8 +3052,151 @@ export default function App() {
     let actions = [];
 
     const autoSeason = detectAutoPeakSeason();
+    const hebrewWindow = getHebrewOpportunityWindow();
     const isPeak = peakSeasonMode || autoSeason.active;
     const effThreshold = (b) => (isPeak && isSeasonalTitle(b?.title)) ? Math.max(150, Number(b?.threshold || 30)) : Number(b?.threshold || 30);
+
+    // א. הנפקת שובר מתנה / זיכוי דיגיטלי מתוך הצ'אט
+    if ((normQ.includes('קופון') || normQ.includes('שובר')) && (normQ.includes('הנפק') || normQ.includes('תנפיק') || normQ.includes('צור') || normQ.includes('פתח') || normQ.includes('לזכות') || normQ.includes('עבור') || /\d{2,4}/.test(normQ))) {
+      const amtMatch = q.match(/(\d{2,4})\s*(?:ש"ח|שח|שקל|₪)?/);
+      if (amtMatch && (normQ.includes('הנפק') || normQ.includes('תנפיק') || normQ.includes('צור'))) {
+        const amt = Math.max(10, Number(amtMatch[1]));
+        const nameMatch = q.match(/(?:עבור|לכבוד|ל)\s+([א-ת"'\s]{2,24}?)(?:\s+בסך|\s+על\s+סך|\s+\d|$)/i);
+        const recName = nameMatch?.[1]?.trim() || 'אורח / בוגר הישיבה';
+        const now = Date.now();
+        const code = `YHY-${Math.floor(1000 + Math.random() * 9000)}`;
+        const vEntry = {
+          id: 'vch_' + now + '_' + Math.random().toString(36).slice(2, 6),
+          code,
+          recipientName: recName,
+          recipientPhone: '',
+          initialAmount: amt,
+          remainingBalance: amt,
+          message: 'הופק דרך העוזר החכם — הוצאת ספרי ישיבת ירוחם',
+          notes: 'נוצר בפקודת AI',
+          status: 'active',
+          history: [{ date: new Date().toLocaleDateString('he-IL'), action: 'הנפקת שובר (AI)', delta: amt, balance: amt }],
+          createdAt: now,
+          date: new Date().toLocaleDateString('he-IL'),
+          createdBy: currentUserName
+        };
+        setVouchersList(prev => [vEntry, ...prev]);
+        if (db && dbConnected) {
+          try { setDoc(getDocRef('gift_vouchers', vEntry.id), vEntry); } catch {}
+        }
+        logAuditAction('שוברי מתנה (AI)', `הנפקת שובר ${code}`, `${recName} — ₪${amt}`);
+        answer = `הונפק שובר מתנה חדש בהצלחה:\n• קוד שובר: ${code}\n• ע"ש: ${recName}\n• סכום זיכוי זמין: ₪${amt.toLocaleString()}\nניתן לממש אותו מיידית בקופה המהירה או לשלוח עותק דיגיטלי דרך מנהל השוברים.`;
+        actions = [
+          { label: 'פתח ניהול שוברי מתנה', type: 'open_vouchers' },
+          { label: 'עבור לקופה למימוש', type: 'go_tab', payload: 'pos' }
+        ];
+        setAiHistory(prev => [...prev, { role: 'user', text: q }, { role: 'bot', text: answer, actions }]);
+        return;
+      }
+      const activeVouchers = vouchersList.filter(v => Number(v.remainingBalance || 0) > 0);
+      const totalVchBalance = activeVouchers.reduce((s, v) => s + Number(v.remainingBalance || 0), 0);
+      answer = `מצב שוברי המתנה והזיכוי:\n• שוברים פעילים למימוש: ${activeVouchers.length} (יתרה מצטברת: ₪${totalVchBalance.toLocaleString()})\n• סה"כ שוברים שהונפקו: ${vouchersList.length}`;
+      actions = [{ label: 'פתח מחולל שוברי מתנה', type: 'open_vouchers' }];
+      setAiHistory(prev => [...prev, { role: 'user', text: q }, { role: 'bot', text: answer, actions }]);
+      return;
+    }
+
+    // ב. חישוב משקל משלוח / ספרים לפי עמודים או כמות מתוך הצ'אט
+    if (normQ.includes('עמוד') && (normQ.includes('שוקל') || normQ.includes('משקל'))) {
+      const pMatch = q.match(/(\d{2,4})\s*עמוד/);
+      const pages = pMatch ? Number(pMatch[1]) : 320;
+      const binding = normQ.includes('רכה') ? 'soft' : normQ.includes('חוברת') ? 'booklet' : 'hard';
+      const gsm = normQ.includes('100') ? 100 : normQ.includes('80') ? 80 : 90;
+      const estGr = calculateWeightFromPagesGr({ pages, paperGsm: gsm, bindingType: binding });
+      const per15Kg = Math.max(1, Math.floor((15000 - 450) / estGr));
+      answer =
+        `חישוב משקל ספר לפי מפרט דפוס (${pages} עמודים, נייר ${gsm} גרם, ${binding === 'soft' ? 'כריכה רכה' : binding === 'booklet' ? 'חוברת' : 'כריכה קשה'}):\n` +
+        `• משקל מוערך לספר בודד: ~${estGr.toLocaleString()} גרם (${(estGr / 1000).toFixed(2)} ק"ג)\n` +
+        `• כמות מקסימלית בארגז סטנדרטי (עד 15 ק"ג): עד ${per15Kg} עותקים בארגז.`;
+      actions = [{ label: 'פתח מחשבון משקל וארגזים', type: 'open_box_calc' }];
+      setAiHistory(prev => [...prev, { role: 'user', text: q }, { role: 'bot', text: answer, actions }]);
+      return;
+    }
+
+    if (normQ.includes('שוקל') || normQ.includes('משקל') || normQ.includes('ארגז')) {
+      const qtyMatch = q.match(/(\d{1,4})/);
+      const qty = qtyMatch ? Math.max(1, Number(qtyMatch[1])) : 20;
+      const bMatch = inventoryList.find(b => {
+        const words = normalizeBookTitle(b.title).split(' ').filter(w => w.length >= 3);
+        return words.some(w => normQ.includes(w.toLowerCase()));
+      });
+      if (bMatch) {
+        const unitGr = getBookEstimatedWeightGr(bMatch, inventoryList);
+        const netKg = (unitGr * qty) / 1000;
+        const boxesNeeded = Math.max(1, Math.ceil((unitGr * qty) / (15000 - 450)));
+        const grossKg = netKg + boxesNeeded * 0.45;
+        answer =
+          `אומדן משקל משלוח עבור ${qty} עותקים של "${bMatch.title}":\n` +
+          `• משקל ליחידה: ${unitGr} גרם\n` +
+          `• משקל ספרים נטו: ${netKg.toFixed(2)} ק"ג\n` +
+          `• ארגזים נדרשים (מגבלת 15 ק"ג): ${boxesNeeded} ארגזים\n` +
+          `• משקל כולל עם קרטונים (ברוטו): ${grossKg.toFixed(2)} ק"ג`;
+        actions = [{ label: 'פתח במחשבון המשלוח', type: 'open_box_calc' }];
+        setAiHistory(prev => [...prev, { role: 'user', text: q }, { role: 'bot', text: answer, actions }]);
+        return;
+      }
+      if (normQ.includes('ארגזי קהילות') || normQ.includes('שגריר')) {
+        const openBoxes = communityBoxes.filter(c => c.status !== 'settled');
+        const settledTotal = communityBoxes.filter(c => c.status === 'settled').reduce((s, c) => s + Number(c.totalDueAmount || 0), 0);
+        answer =
+          `תמונת מצב ארגזי ספרים לקהילות ובתי כנסת:\n` +
+          `• ארגזים פתוחים אצל שגרירים כעת: ${openBoxes.length}\n` +
+          `• סה"כ עותקים בשטח אצל שגרירים: ${openBoxes.reduce((s, c) => s + Number(c.totalSentCopies || 0), 0)}\n` +
+          `• סה"כ גבייה מארגזים שנסגרו: ₪${settledTotal.toLocaleString()}`;
+        actions = [{ label: 'עבור לניהול ארגזי קהילות', type: 'go_tab', payload: 'community_boxes' }];
+        setAiHistory(prev => [...prev, { role: 'user', text: q }, { role: 'bot', text: answer, actions }]);
+        return;
+      }
+    }
+
+    // ג. הקדשות, גיוס למהדורות, לוח עברי, גיאוגרפיה וספירה קולית
+    if (normQ.includes('הקדש') || normQ.includes('גיוס') || normQ.includes('לעילוי') || normQ.includes('תורם')) {
+      const totalRaised = dedicationsList.filter(d => d.paid).reduce((s, d) => s + Number(d.amount || 0), 0);
+      const pendingRaised = dedicationsList.filter(d => !d.paid).reduce((s, d) => s + Number(d.amount || 0), 0);
+      answer =
+        `מצב גיוס והקדשות למהדורות חדשות:\n` +
+        `• סה"כ גויס ושולם: ₪${totalRaised.toLocaleString()} (${dedicationsList.length} הקדשות רשומות)\n` +
+        (pendingRaised > 0 ? `• התחייבויות פתוחות לגבייה: ₪${pendingRaised.toLocaleString()}\n` : '') +
+        (dedicationsList.slice(0, 3).map(d => `  - ${d.dedicationType}: ${d.donorName} (${d.bookTitle}) — ₪${Number(d.amount || 0).toLocaleString()}`).join('\n') || '  - עדיין לא הוזנו הקדשות.');
+      actions = [{ label: 'פתח ניהול הקדשות ויעדי גיוס', type: 'open_dedications' }];
+      setAiHistory(prev => [...prev, { role: 'user', text: q }, { role: 'bot', text: answer, actions }]);
+      return;
+    }
+
+    if (normQ.includes('חלון הזדמנות') || normQ.includes('עברי') || normQ.includes('קמפיין בזק') || normQ.includes('מועד')) {
+      answer =
+        `${hebrewWindow.title} (${hebrewWindow.hebrewDateText}):\n` +
+        `• ${hebrewWindow.subtitle}\n\n` +
+        `נוסח מוצע לקמפיין בזק:\n"${hebrewWindow.campaignTemplate}"`;
+      actions = [
+        { label: 'שגר קמפיין בזק לבוגרים', type: 'open_flash_campaign' },
+        { label: 'הפעל מצב עונה בוערת', type: 'go_tab', payload: 'inventory' }
+      ];
+      setAiHistory(prev => [...prev, { role: 'user', text: q }, { role: 'bot', text: answer, actions }]);
+      return;
+    }
+
+    if (normQ.includes('מפת חום') || normQ.includes('ריכוז') || normQ.includes('איפה הבוגרים') || normQ.includes('אזור') || normQ.includes('גיאוגרפי')) {
+      const topRegs = geoHeatmapData.regions.slice(0, 4);
+      answer =
+        `ניתוח ריכוזים גיאוגרפיים של קוראים, בוגרים ומזמינים:\n` +
+        topRegs.map((r, i) => `${i + 1}. ${r.name}: ${r.totalTouchpoints} נקודות קשר (${r.orders} הזמנות אתר, ${r.customers} לקוחות, ${r.subscribers} מנויים)`).join('\n');
+      actions = [{ label: 'פתח מפת חום גיאוגרפית מלאה', type: 'open_geo' }];
+      setAiHistory(prev => [...prev, { role: 'user', text: q }, { role: 'bot', text: answer, actions }]);
+      return;
+    }
+
+    if (normQ.includes('ספירה קולית') || normQ.includes('ספור מדפים') || normQ.includes('ספירת מלאי בקול')) {
+      setIsAiAssistantOpen(false);
+      setIsContinuousVoiceCountOpen(true);
+      showToast('נפתח מסך הספירה הקולית הרציפה במחסן.', 'info');
+      return;
+    }
 
     // 0. ביצוע פעולות אמיתיות במערכת מתוך הצ'אט (עדכון מלאי / רשימת המתנה / פקודות קונטקסטואליות)
     const stockDeltaMatch = q.match(/(תוסיף|הוסף|עדכן\s*\+|תוריד|הורד|הפחת)\s+(\d+)\s*(?:עותק(?:ים)?|יח(?:ידות)?|ספר(?:ים)?)?\s*(?:של|ל|מ|את)?\s*(.+?)(?:\s+למחסן|\s+מהמחסן|\s+במחסן|$)/i);
@@ -2679,6 +3610,21 @@ export default function App() {
         setDrawerBook360(b);
         setIsAiAssistantOpen(false);
       }
+    } else if (act.type === 'open_vouchers') {
+      setIsAiAssistantOpen(false);
+      setIsVouchersModalOpen(true);
+    } else if (act.type === 'open_dedications') {
+      setIsAiAssistantOpen(false);
+      setIsDedicationsModalOpen(true);
+    } else if (act.type === 'open_box_calc') {
+      setIsAiAssistantOpen(false);
+      setIsBoxCalcOpen(true);
+    } else if (act.type === 'open_geo') {
+      setIsAiAssistantOpen(false);
+      setIsGeoHeatmapOpen(true);
+    } else if (act.type === 'open_flash_campaign') {
+      setIsAiAssistantOpen(false);
+      setFlashCampaignModal({ ...hebrewOpportunityWindow, draftText: hebrewOpportunityWindow.campaignTemplate });
     }
   };
 
@@ -3592,7 +4538,88 @@ export default function App() {
   // רשימות מסוננות וממוינות ומדדי דאשבורד חיים
   // ==========================================
   const autoPeakSeasonInfo = useMemo(() => detectAutoPeakSeason(), []);
+  const hebrewOpportunityWindow = useMemo(() => getHebrewOpportunityWindow(), []);
   const isPeakSeasonActive = peakSeasonMode || autoPeakSeasonInfo.active;
+
+  // --- אגרגציה גיאוגרפית אמיתית של קוראים, בוגרים, מנויים, חנויות וארגזים ---
+  const geoHeatmapData = useMemo(() => {
+    const REGION_DEFS = [
+      { id: 'ירושלים והסביבה', re: /ירושלים|גבעת שאול|בית וגן|רמות|גילה|בקעה|פסגת זאב|מבשרת|בית שמש|מעלה אדומים/i, cx: 148, cy: 188 },
+      { id: 'יו"ש וגוש עציון', re: /אפרת|גוש עציון|אלון שבות|כפר עציון|תקוע|נוקדים|קרית ארבע|חברון|קדומים|עלי|שילה|עפרה|בית אל|אריאל|אלון מורה|יצהר|סוסיא|עתניאל/i, cx: 158, cy: 172 },
+      { id: 'גוש דן והמרכז', re: /תל אביב|ת"א|רמת גן|גבעתיים|בני ברק|גבעת שמואל|פתח תקווה|קריית אונו|חולון|בת ים|ראשון לציון|אור יהודה/i, cx: 112, cy: 162 },
+      { id: 'השרון', re: /רעננה|כפר סבא|הוד השרון|הרצליה|רמת השרון|נתניה|כפר יונה|אבן יהודה|פרדס חנה|כרכור/i, cx: 118, cy: 136 },
+      { id: 'השפלה ומודיעין', re: /מודיעין|רחובות|נס ציונה|יבנה|לוד|רמלה|שוהם|חשמונאים|מזכרת בתיה|גדרה/i, cx: 122, cy: 182 },
+      { id: 'דרום וירוחם', re: /ירוחם|באר שבע|דימונה|מצפה רמון|ערד|נתיבות|שדרות|אופקים|אשקלון|אשדוד|קריית גת|קריית מלאכי|אילת/i, cx: 125, cy: 254 },
+      { id: 'חיפה והצפון', re: /חיפה|קריות|קריית מוצקין|קריית ביאליק|עפולה|מגדל העמק|יקנעם|זכרון יעקב|נהריה|עכו|כרמיאל|טבריה|צפת|גולן|קצרין|ראש פינה|מעלות|קריית שמונה/i, cx: 144, cy: 76 }
+    ];
+
+    const classifyAddress = (rawText) => {
+      const text = String(rawText || '').trim();
+      for (const reg of REGION_DEFS) {
+        if (reg.re.test(text)) return reg.id;
+      }
+      return 'אזורים נוספים / ארצי';
+    };
+
+    const regionMap = {};
+    REGION_DEFS.forEach(r => {
+      regionMap[r.id] = { name: r.id, cx: r.cx, cy: r.cy, customers: 0, orders: 0, subscribers: 0, suppliers: 0, boxes: 0, revenue: 0, cities: {}, samples: [] };
+    });
+    regionMap['אזורים נוספים / ארצי'] = { name: 'אזורים נוספים / ארצי', cx: 80, cy: 295, customers: 0, orders: 0, subscribers: 0, suppliers: 0, boxes: 0, revenue: 0, cities: {}, samples: [] };
+
+    const recordCity = (regObj, rawAddr) => {
+      const m = String(rawAddr || '').match(/(ירושלים|ירוחם|תל אביב|רמת גן|פתח תקווה|גבעת שמואל|בני ברק|מודיעין|רחובות|ראשון לציון|רעננה|כפר סבא|נתניה|הוד השרון|הרצליה|אפרת|אלון שבות|באר שבע|חיפה|אשדוד|אשקלון|בית שמש|עלי|קדומים|שילה|עפרה|עפולה|צפת|טבריה|דימונה)/);
+      if (m) regObj.cities[m[1]] = (regObj.cities[m[1]] || 0) + 1;
+    };
+
+    customersList.forEach(c => {
+      const addr = `${c.address || ''} ${c.notes || ''}`;
+      if (!addr.trim()) return;
+      const regName = classifyAddress(addr);
+      regionMap[regName].customers += 1;
+      recordCity(regionMap[regName], addr);
+    });
+
+    ordersList.filter(o => !o.isTest).forEach(o => {
+      const addr = `${o.address || ''} ${o.city || ''}`;
+      const regName = classifyAddress(addr);
+      regionMap[regName].orders += 1;
+      regionMap[regName].revenue += Number(o.total || 0);
+      recordCity(regionMap[regName], addr);
+    });
+
+    subscribersList.forEach(s => {
+      const addr = `${s.address || ''} ${s.notes || ''}`;
+      const regName = classifyAddress(addr);
+      regionMap[regName].subscribers += 1;
+      recordCity(regionMap[regName], addr);
+    });
+
+    suppliersList.forEach(sup => {
+      const addr = `${sup.address || ''} ${sup.name || ''}`;
+      const regName = classifyAddress(addr);
+      regionMap[regName].suppliers += 1;
+      recordCity(regionMap[regName], addr);
+    });
+
+    communityBoxes.forEach(box => {
+      const addr = `${box.city || ''} ${box.communityName || ''}`;
+      const regName = classifyAddress(addr);
+      regionMap[regName].boxes += 1;
+      recordCity(regionMap[regName], addr);
+    });
+
+    const regions = Object.values(regionMap)
+      .map(r => ({
+        ...r,
+        totalTouchpoints: r.customers + r.orders + r.subscribers + r.suppliers + r.boxes,
+        topCities: Object.entries(r.cities).sort((a, b) => b[1] - a[1]).slice(0, 4)
+      }))
+      .sort((a, b) => b.totalTouchpoints - a.totalTouchpoints);
+
+    const maxTouchpoints = Math.max(1, ...regions.map(r => r.totalTouchpoints));
+    return { regions, maxTouchpoints, totalTracked: regions.reduce((s, r) => s + r.totalTouchpoints, 0) };
+  }, [customersList, ordersList, subscribersList, suppliersList, communityBoxes]);
   const getEffectiveBookThreshold = (book) => {
     const base = Number(book?.threshold || 30);
     if (isPeakSeasonActive && isSeasonalTitle(book?.title)) {
@@ -3965,6 +4992,7 @@ export default function App() {
     { id: 'subscribers', label: 'מועדון מנויים', icon: BookMarked, group: 'מכירות והזמנות', badge: subscribersList.filter(s => s.status === 'active').length },
     { id: 'inventory', label: 'ניהול מלאי', icon: Package, group: 'מלאי והפצה' },
     { id: 'internal_loans', label: 'השאלות בישיבה', icon: ArrowLeftRight, group: 'מלאי והפצה', badge: internalLoans.filter(l => l.status !== 'returned').length },
+    { id: 'community_boxes', label: 'ארגזי קהילות ושגרירים', icon: Store, group: 'מלאי והפצה', badge: communityBoxes.filter(c => c.status !== 'settled').length },
     { id: 'suppliers', label: 'ספקים וחנויות', icon: Truck, group: 'מלאי והפצה' },
     { id: 'production', label: 'הפקת ספרים', icon: KanbanSquare, group: 'הפקה ושיווק' },
     { id: 'print_quotes', label: 'השוואת דפוסים', icon: Scale, group: 'הפקה ושיווק' },
@@ -4052,43 +5080,29 @@ export default function App() {
     .premium-card {
       position: relative;
       overflow: hidden;
-      transition: transform 0.24s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.28s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.2s ease;
+      transition: transform 0.18s ease, box-shadow 0.2s ease, border-color 0.2s ease;
     }
     .premium-card:hover {
-      transform: translateY(-3px);
-      box-shadow: 0 14px 30px -10px rgba(61, 74, 38, 0.14);
-    }
-    .premium-card::after {
-      content: '';
-      position: absolute;
-      inset: 0;
-      background: linear-gradient(110deg, transparent 30%, rgba(255, 251, 240, 0.28) 50%, transparent 70%);
-      transform: translateX(100%);
-      pointer-events: none;
-    }
-    .premium-card:hover::after {
-      animation: shimmerSweep 0.85s ease-out;
+      transform: translateY(-2px);
+      box-shadow: 0 6px 18px -6px rgba(15, 23, 42, 0.1);
     }
     .animate-tab-progress {
       transform-origin: right center;
-      animation: tabProgressBar 0.36s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      animation: tabProgressBar 0.3s cubic-bezier(0.22, 1, 0.36, 1) forwards;
     }
     .animate-toast {
-      animation: toastSlideIn 0.3s cubic-bezier(0.16, 1, 0.3, 1) both;
+      animation: toastSlideIn 0.24s cubic-bezier(0.16, 1, 0.3, 1) both;
     }
     .erp-shell .fixed.inset-0 {
-      animation: backdropFade 0.22s ease-out both;
+      animation: backdropFade 0.18s ease-out both;
     }
     .erp-shell .fixed.inset-0 > div {
-      animation: modalPop 0.28s cubic-bezier(0.16, 1, 0.3, 1) both;
+      animation: modalPop 0.22s cubic-bezier(0.16, 1, 0.3, 1) both;
     }
     .erp-shell {
       font-feature-settings: "tnum" on, "lnum" on;
       font-variant-numeric: tabular-nums;
-      background-color: #F4F6F9;
-      background-image: radial-gradient(at 100% 0%, rgba(217, 26, 42, 0.04) 0px, transparent 42%),
-                        radial-gradient(at 0% 100%, rgba(15, 23, 42, 0.045) 0px, transparent 45%);
-      background-attachment: fixed;
+      background-color: #F6F7F9;
     }
     .erp-shell:not(.erp-dark) .bg-white,
     .erp-shell:not(.erp-dark) .bg-white\\/95 {
@@ -4096,16 +5110,14 @@ export default function App() {
     }
     .erp-shell:not(.erp-dark) .ring-slate-200\\/70,
     .erp-shell:not(.erp-dark) .ring-slate-200\\/80 {
-      --tw-ring-color: rgba(226, 232, 240, 0.9);
+      --tw-ring-color: #E2E8F0;
     }
     .erp-shell:not(.erp-dark) .shadow-xs,
     .erp-shell:not(.erp-dark) .shadow-sm {
-      box-shadow: 0 2px 12px rgba(15, 23, 42, 0.04);
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05), 0 1px 2px rgba(15, 23, 42, 0.03);
     }
     .erp-shell.erp-dark {
-      background-color: #090D16;
-      background-image: radial-gradient(at 100% 0%, rgba(217, 26, 42, 0.1) 0px, transparent 45%),
-                        radial-gradient(at 0% 100%, rgba(37, 99, 235, 0.08) 0px, transparent 45%);
+      background-color: #0B0F17;
     }
     @keyframes scanLaser {
       0%, 100% { top: 12%; opacity: 0.75; }
@@ -4819,6 +5831,41 @@ export default function App() {
                   </button>
                   <button
                     type="button"
+                    onClick={() => { setIsMoreToolsOpen(false); setIsGeoHeatmapOpen(true); }}
+                    className="w-full text-right px-4 py-2.5 text-xs font-bold text-stone-700 hover:bg-rose-50 flex items-center gap-2.5"
+                  >
+                    <Globe className="w-4 h-4 text-[#B91C1C]" /> מפת חום גיאוגרפית (קוראים ובוגרים)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => { setIsMoreToolsOpen(false); setIsVouchersModalOpen(true); }}
+                    className="w-full text-right px-4 py-2.5 text-xs font-bold text-stone-700 hover:bg-amber-50 flex items-center gap-2.5"
+                  >
+                    <Ticket className="w-4 h-4 text-amber-600" /> שוברי מתנה וזיכוי ({vouchersList.filter(v => Number(v.remainingBalance || 0) > 0).length})
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => { setIsMoreToolsOpen(false); setIsDedicationsModalOpen(true); }}
+                    className="w-full text-right px-4 py-2.5 text-xs font-bold text-stone-700 hover:bg-rose-50 flex items-center gap-2.5"
+                  >
+                    <Heart className="w-4 h-4 text-rose-600" /> הקדשות וגיוס מהדורות ({dedicationsList.length})
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => { setIsMoreToolsOpen(false); setActiveTab('community_boxes'); }}
+                    className="w-full text-right px-4 py-2.5 text-xs font-bold text-stone-700 hover:bg-indigo-50 flex items-center gap-2.5"
+                  >
+                    <Store className="w-4 h-4 text-indigo-600" /> ארגזי קהילות ובתי כנסת ({communityBoxes.filter(c => c.status !== 'settled').length})
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => { setIsMoreToolsOpen(false); setIsContinuousVoiceCountOpen(true); }}
+                    className="w-full text-right px-4 py-2.5 text-xs font-bold text-stone-700 hover:bg-amber-50 flex items-center gap-2.5"
+                  >
+                    <Mic className="w-4 h-4 text-amber-700" /> ספירה קולית רציפה במחסן
+                  </button>
+                  <button
+                    type="button"
                     onClick={() => { setIsMoreToolsOpen(false); setIsBoxCalcOpen(true); }}
                     className="w-full text-right px-4 py-2.5 text-xs font-bold text-stone-700 hover:bg-indigo-50 flex items-center gap-2.5"
                   >
@@ -4980,38 +6027,36 @@ export default function App() {
               </button>
             </div>
 
-            {/* כרטיס חשבון ההוצאה — פועלים דיגיטל Hero Balance & Quick Actions */}
-            <div className="relative overflow-hidden rounded-3xl bg-gradient-to-l from-[#0F172A] via-[#1E293B] to-[#580C15] p-6 md:p-7 text-white shadow-[0_12px_36px_rgba(15,23,42,0.18)] ring-1 ring-white/10">
-              <div className="pointer-events-none absolute -left-20 -top-20 w-72 h-72 rounded-full bg-[#D91A2A]/20 blur-3xl" />
-              <div className="pointer-events-none absolute -right-14 -bottom-24 w-72 h-72 rounded-full bg-emerald-500/10 blur-3xl" />
-              <div className="relative space-y-6">
+            {/* כרטיס חשבון ההוצאה הראשי — נקי, תכליתי וממוקד */}
+            <div className="rounded-2xl bg-[#0F172A] p-6 md:p-7 text-white shadow-sm border border-slate-800">
+              <div className="space-y-5">
                 <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-5">
-                  <div className="space-y-1.5">
-                    <div className="inline-flex items-center gap-1.5 bg-white/10 backdrop-blur-md px-3 py-1 rounded-full text-[11px] font-bold text-slate-100 ring-1 ring-white/15">
-                      <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-                      חשבון ההוצאה החי — הוצאת ספרי ישיבת ירוחם
-                      {hasAnyDashboardAdjustment && <span className="bg-amber-400/25 text-amber-200 px-2 py-0.5 rounded-full mr-1">כולל התאמות ידניות</span>}
+                  <div className="space-y-1">
+                    <div className="inline-flex items-center gap-2 text-xs font-semibold text-slate-400">
+                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+                      <span>הוצאת ספרי ישיבת ירוחם · {hebrewOpportunityWindow.hebrewDateText}</span>
+                      {hasAnyDashboardAdjustment && <span className="bg-amber-500/20 text-amber-200 px-2 py-0.5 rounded-md">כולל התאמות ידניות</span>}
                     </div>
-                    <h2 className="text-2xl md:text-3xl font-extrabold tracking-tight text-white">שלום {currentUserName}, תמונת מצב פיננסית</h2>
-                    <p className="text-xs md:text-sm text-slate-300">סנכרון מלא בזמן אמת של יתרת המזומן, שווי המלאי, הגבייה מספקים והרווחיות</p>
+                    <h2 className="text-2xl md:text-3xl font-extrabold tracking-tight text-white">שלום {currentUserName}, סקירת פעילות</h2>
+                    <p className="text-xs md:text-sm text-slate-400">סיכום יתרות, שווי מלאי קיים, גבייה מספקים ותזרים נקי</p>
                   </div>
 
-                  {/* יתרת רווח נקי ושווי מלאי בפורמט בנקאי מדויק */}
-                  <div className="flex flex-wrap items-center gap-4 bg-white/8 backdrop-blur-md px-5 py-3.5 rounded-2xl ring-1 ring-white/15 tabular-nums">
+                  {/* יתרת רווח נקי ושווי מלאי בפורמט בנקאי נקי */}
+                  <div className="flex flex-wrap items-center gap-5 bg-slate-900/90 border border-slate-800 px-5 py-3.5 rounded-xl tabular-nums">
                     <div>
-                      <span className="text-[11px] font-semibold text-slate-300 block">רווחיות נקייה בתקופה</span>
+                      <span className="text-[11px] font-medium text-slate-400 block">רווחיות נקייה בתקופה</span>
                       <span className={`text-2xl md:text-3xl font-black tracking-tight ${salesAnalytics.netProfitEstimate >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
                         ₪{Math.round(salesAnalytics.netProfitEstimate).toLocaleString()}
                       </span>
                     </div>
-                    <div className="h-9 w-px bg-white/15 hidden sm:block" />
+                    <div className="h-9 w-px bg-slate-800 hidden sm:block" />
                     <div>
-                      <span className="text-[11px] font-semibold text-slate-300 block">שווי קטלוג קמעונאי</span>
+                      <span className="text-[11px] font-medium text-slate-400 block">שווי קטלוג קמעונאי</span>
                       <span className="text-lg md:text-xl font-extrabold text-white">₪{totalRetailValue.toLocaleString()}</span>
                     </div>
-                    <div className="h-9 w-px bg-white/15 hidden sm:block" />
+                    <div className="h-9 w-px bg-slate-800 hidden sm:block" />
                     <div>
-                      <span className="text-[11px] font-semibold text-slate-300 block">חוב ספקים פתוח</span>
+                      <span className="text-[11px] font-medium text-slate-400 block">חוב ספקים פתוח</span>
                       <span className={`text-lg md:text-xl font-extrabold ${totalOpenSupplierDebt > 0 ? 'text-rose-300' : 'text-emerald-300'}`}>
                         ₪{totalOpenSupplierDebt.toLocaleString()}
                       </span>
@@ -5019,13 +6064,13 @@ export default function App() {
                   </div>
                 </div>
 
-                {/* 4 פעולות מהירות עגולות בסגנון פועלים דיגיטל */}
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-1">
+                {/* 4 פעולות ליבה יומיומיות */}
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                   {[
-                    { label: 'קופה מהירה', sub: 'מכירה בדוכן', icon: CreditCard, accent: 'bg-[#D91A2A] text-white', onClick: () => setActiveTab('pos') },
-                    { label: 'סריקת ספר', sub: 'ברקוד / דאנאקור', icon: Camera, accent: 'bg-white/15 text-white', onClick: () => { setScannerError(''); setManualBarcodeInput(''); setScannerTarget('pos'); } },
-                    { label: 'הפקת הזמנה', sub: 'ניהול הזמנות אתר', icon: ShoppingCart, accent: 'bg-white/15 text-emerald-300', onClick: () => setActiveTab('orders') },
-                    { label: 'דוח יומי', sub: 'סיכום לוואטסאפ', icon: FileText, accent: 'bg-white/15 text-sky-300', onClick: () => setIsDailyReportOpen(true) },
+                    { label: 'קופה מהירה', sub: 'מכירה בדוכן', icon: CreditCard, accent: 'bg-[#B91C1C] text-white', onClick: () => setActiveTab('pos') },
+                    { label: 'סריקת ספר', sub: 'ברקוד / דאנאקור', icon: Camera, accent: 'bg-slate-800 text-slate-100', onClick: () => { setScannerError(''); setManualBarcodeInput(''); setScannerTarget('pos'); } },
+                    { label: 'הזמנות אתר', sub: `${pendingOrders.length} ממתינות לטיפול`, icon: ShoppingCart, accent: 'bg-slate-800 text-emerald-300', onClick: () => setActiveTab('orders') },
+                    { label: 'דוח יומי', sub: 'סיכום להנהלה', icon: FileText, accent: 'bg-slate-800 text-sky-300', onClick: () => setIsDailyReportOpen(true) },
                   ].map(qa => {
                     const QIcon = qa.icon;
                     return (
@@ -5033,82 +6078,122 @@ export default function App() {
                         key={qa.label}
                         type="button"
                         onClick={qa.onClick}
-                        className="group flex items-center gap-3 bg-white/8 hover:bg-white/15 backdrop-blur-md p-3 rounded-2xl ring-1 ring-white/15 text-right transition-all"
+                        className="flex items-center gap-3 bg-slate-900/70 hover:bg-slate-800 border border-slate-800 p-3 rounded-xl text-right transition-colors"
                       >
-                        <span className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 shadow-sm group-hover:scale-105 transition-transform ${qa.accent}`}>
+                        <span className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 ${qa.accent}`}>
                           <QIcon className="w-4 h-4" />
                         </span>
                         <div className="min-w-0">
-                          <span className="text-xs font-extrabold text-white block truncate">{qa.label}</span>
-                          <span className="text-[10px] text-slate-300 block truncate">{qa.sub}</span>
+                          <span className="text-xs font-bold text-white block truncate">{qa.label}</span>
+                          <span className="text-[11px] text-slate-400 block truncate">{qa.sub}</span>
                         </div>
                       </button>
                     );
                   })}
                 </div>
+              </div>
+            </div>
 
-                {/* כלי ניהול ובינה מלאכותית מהירים */}
-                <div className="flex flex-wrap gap-2 pt-2 border-t border-white/10">
-                  <button
-                    type="button"
-                    onClick={() => handleAskAiAssistant('הפק סיכום מנהלים חכם')}
-                    className="bg-[#D91A2A] hover:bg-[#B91C1C] text-white px-4 py-2.5 rounded-xl text-xs font-extrabold flex items-center gap-1.5 shadow-md shadow-rose-950/30 transition-all"
-                  >
-                    <Sparkles className="w-4 h-4 text-amber-200" /> הפק סיכום מנהלים חכם
-                  </button>
-                  <button onClick={() => setIsAiAssistantOpen(true)} className="bg-white text-[#0F172A] hover:bg-slate-100 px-4 py-2.5 rounded-xl text-xs font-black flex items-center gap-1.5 shadow-sm transition-all">
-                    <Bot className="w-4 h-4 text-[#D91A2A]" /> שאל את המערכת (AI)
-                  </button>
-                  <button onClick={() => setIsStoreLocatorOpen(true)} className="bg-white/12 hover:bg-white/20 backdrop-blur-md text-white px-3.5 py-2.5 rounded-xl text-xs font-bold flex items-center gap-1.5 ring-1 ring-white/15 transition-all">
-                    <Compass className="w-4 h-4 text-emerald-300" /> מפת חנויות ארצית
-                  </button>
-                  <button onClick={() => setIsWhatIfOpen(true)} className="bg-white/12 hover:bg-white/20 backdrop-blur-md text-white px-3.5 py-2.5 rounded-xl text-xs font-bold flex items-center gap-1.5 ring-1 ring-white/15 transition-all">
-                    <Sliders className="w-4 h-4 text-amber-300" /> סימולטור "מה אם?"
-                  </button>
-                  <button
-                    onClick={() => {
-                      setPrintPlannerBookId(prev => prev || inventoryList[0]?.id || '');
-                      setIsPrintPlannerOpen(true);
-                    }}
-                    className="bg-white/12 hover:bg-white/20 backdrop-blur-md text-white px-3.5 py-2.5 rounded-xl text-xs font-bold flex items-center gap-1.5 ring-1 ring-white/15 transition-all"
-                  >
-                    <Printer className="w-4 h-4 text-teal-300" /> סימולטור הדפסה מול מלאי
-                  </button>
-                  <button onClick={() => setIsPublicCardOpen(true)} className="bg-white/12 hover:bg-white/20 backdrop-blur-md text-white px-3.5 py-2.5 rounded-xl text-xs font-bold flex items-center gap-1.5 ring-1 ring-white/15 transition-all">
-                    <QrCode className="w-4 h-4 text-sky-300" /> כרטיס ביקור & קטלוג QR
-                  </button>
-                  <button onClick={() => setIsBoardSummaryOpen(true)} className="bg-white/12 hover:bg-white/20 backdrop-blur-md text-white px-3.5 py-2.5 rounded-xl text-xs font-bold flex items-center gap-1.5 ring-1 ring-white/15 transition-all">
-                    <Award className="w-4 h-4 text-amber-300" /> דוח הנהלה מסכם
-                  </button>
-                  <button onClick={() => setIsRoyaltiesModalOpen(true)} className="bg-white/12 hover:bg-white/20 backdrop-blur-md text-white px-3.5 py-2.5 rounded-xl text-xs font-bold flex items-center gap-1.5 ring-1 ring-white/15 transition-all">
-                    <Percent className="w-4 h-4 text-purple-300" /> תמלוגי מחברים
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setPeakSeasonMode(prev => !prev)}
-                    className={`px-3.5 py-2.5 rounded-xl text-xs font-extrabold flex items-center gap-1.5 ring-1 transition-all ${
-                      isPeakSeasonActive
-                        ? 'bg-amber-400 text-slate-950 ring-amber-300 shadow-md'
-                        : 'bg-white/12 hover:bg-white/20 text-white ring-white/15'
-                    }`}
-                    title={autoPeakSeasonInfo.active ? `זוהה אוטומטית: ${autoPeakSeasonInfo.label}` : 'העלה רף התראה ל-150 עותקים לספרי חגים ומועדים'}
-                  >
-                    <Flame className={`w-4 h-4 ${isPeakSeasonActive ? 'text-rose-700' : 'text-amber-300'}`} />
-                    <span>{isPeakSeasonActive ? 'מצב עונה בוערת / חגים: פעיל' : 'מצב עונה בוערת / חגים'}</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleExportAccountingCSV}
-                    className="bg-emerald-500 hover:bg-emerald-400 text-slate-950 px-3.5 py-2.5 rounded-xl text-xs font-black flex items-center gap-1.5 shadow-sm transition-all"
-                  >
-                    <Download className="w-4 h-4" /> ייצוא דוח חודשי להנהלת חשבונות
-                  </button>
-                  {userRole === 'admin' && (
-                    <button onClick={() => setIsDashboardEditOpen(true)} className="bg-white/12 hover:bg-white/20 text-amber-200 px-3.5 py-2.5 rounded-xl text-xs font-extrabold flex items-center gap-1.5 ring-1 ring-amber-300/30 transition-all">
-                      <Edit className="w-4 h-4" /> ערוך מדדים
-                    </button>
-                  )}
+            {/* סרגל כלים מקצועי נפרד — ללא עומס ויזואלי על הכרטיס הראשי */}
+            <div className="bg-white border border-slate-200 rounded-xl p-3 flex flex-wrap items-center gap-2 shadow-2xs">
+              <button
+                type="button"
+                onClick={() => handleAskAiAssistant('הפק סיכום מנהלים חכם')}
+                className="bg-[#0F172A] hover:bg-slate-800 text-white px-3.5 py-2 rounded-lg text-xs font-bold flex items-center gap-1.5"
+              >
+                <Sparkles className="w-3.5 h-3.5 text-amber-300" /> סיכום מנהלים חכם
+              </button>
+              <button onClick={() => setIsAiAssistantOpen(true)} className="bg-slate-100 hover:bg-slate-200 text-slate-800 px-3 py-2 rounded-lg text-xs font-bold flex items-center gap-1.5">
+                <Bot className="w-3.5 h-3.5 text-[#B91C1C]" /> עוזר AI
+              </button>
+              <button onClick={() => setIsVouchersModalOpen(true)} className="bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-700 px-3 py-2 rounded-lg text-xs font-semibold flex items-center gap-1.5">
+                <Ticket className="w-3.5 h-3.5 text-amber-600" /> שוברי מתנה ({vouchersList.filter(v => Number(v.remainingBalance || 0) > 0).length})
+              </button>
+              <button onClick={() => setIsDedicationsModalOpen(true)} className="bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-700 px-3 py-2 rounded-lg text-xs font-semibold flex items-center gap-1.5">
+                <Heart className="w-3.5 h-3.5 text-rose-600" /> הקדשות וגיוס ({dedicationsList.length})
+              </button>
+              <button onClick={() => setActiveTab('community_boxes')} className="bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-700 px-3 py-2 rounded-lg text-xs font-semibold flex items-center gap-1.5">
+                <Store className="w-3.5 h-3.5 text-indigo-600" /> ארגזי קהילות ({communityBoxes.filter(c => c.status !== 'settled').length})
+              </button>
+              <button onClick={() => setIsGeoHeatmapOpen(true)} className="bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-700 px-3 py-2 rounded-lg text-xs font-semibold flex items-center gap-1.5">
+                <Globe className="w-3.5 h-3.5 text-emerald-600" /> מפת קוראים ארצית
+              </button>
+              <button onClick={() => setIsStoreLocatorOpen(true)} className="bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-700 px-3 py-2 rounded-lg text-xs font-semibold flex items-center gap-1.5">
+                <Compass className="w-3.5 h-3.5 text-slate-600" /> מפת חנויות
+              </button>
+              <button onClick={() => setIsWhatIfOpen(true)} className="bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-700 px-3 py-2 rounded-lg text-xs font-semibold flex items-center gap-1.5">
+                <Sliders className="w-3.5 h-3.5 text-slate-600" /> מה אם?
+              </button>
+              <button
+                onClick={() => {
+                  setPrintPlannerBookId(prev => prev || inventoryList[0]?.id || '');
+                  setIsPrintPlannerOpen(true);
+                }}
+                className="bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-700 px-3 py-2 rounded-lg text-xs font-semibold flex items-center gap-1.5"
+              >
+                <Printer className="w-3.5 h-3.5 text-slate-600" /> תכנון הדפסה
+              </button>
+              <button onClick={() => setIsPublicCardOpen(true)} className="bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-700 px-3 py-2 rounded-lg text-xs font-semibold flex items-center gap-1.5">
+                <QrCode className="w-3.5 h-3.5 text-slate-600" /> קטלוג QR
+              </button>
+              <button onClick={() => setIsBoardSummaryOpen(true)} className="bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-700 px-3 py-2 rounded-lg text-xs font-semibold flex items-center gap-1.5">
+                <Award className="w-3.5 h-3.5 text-slate-600" /> דוח הנהלה
+              </button>
+              <button onClick={() => setIsRoyaltiesModalOpen(true)} className="bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-700 px-3 py-2 rounded-lg text-xs font-semibold flex items-center gap-1.5">
+                <Percent className="w-3.5 h-3.5 text-slate-600" /> תמלוגים
+              </button>
+              <button
+                type="button"
+                onClick={() => setPeakSeasonMode(prev => !prev)}
+                className={`px-3 py-2 rounded-lg text-xs font-bold flex items-center gap-1.5 border ${
+                  isPeakSeasonActive
+                    ? 'bg-amber-50 text-amber-900 border-amber-300'
+                    : 'bg-slate-50 hover:bg-slate-100 text-slate-700 border-slate-200'
+                }`}
+              >
+                <Flame className={`w-3.5 h-3.5 ${isPeakSeasonActive ? 'text-amber-600' : 'text-slate-500'}`} />
+                <span>{isPeakSeasonActive ? 'עונה בוערת: פעיל' : 'עונה בוערת'}</span>
+              </button>
+              <button
+                type="button"
+                onClick={handleExportAccountingCSV}
+                className="bg-emerald-700 hover:bg-emerald-800 text-white px-3 py-2 rounded-lg text-xs font-bold flex items-center gap-1.5 mr-auto"
+              >
+                <Download className="w-3.5 h-3.5" /> ייצוא להנה"ח (CSV)
+              </button>
+              {userRole === 'admin' && (
+                <button onClick={() => setIsDashboardEditOpen(true)} className="bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 px-3 py-2 rounded-lg text-xs font-semibold flex items-center gap-1">
+                  <Edit className="w-3.5 h-3.5" /> התאמות
+                </button>
+              )}
+            </div>
+
+            {/* התראת "חלון הזדמנות" חכמה לפי לוח השנה העברי */}
+            <div className="bg-white border border-slate-200 border-r-4 border-r-[#B91C1C] rounded-xl p-4 flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-2xs">
+              <div className="space-y-1">
+                <div className="flex flex-wrap items-center gap-2 text-xs">
+                  <span className="bg-rose-50 text-[#B91C1C] border border-rose-200 px-2 py-0.5 rounded-md font-bold">
+                    {hebrewOpportunityWindow.hebrewDateText}
+                  </span>
+                  <span className="font-extrabold text-slate-900 text-sm">{hebrewOpportunityWindow.title}</span>
                 </div>
+                <p className="text-xs text-slate-600">{hebrewOpportunityWindow.subtitle}</p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setFlashCampaignModal({ ...hebrewOpportunityWindow, draftText: hebrewOpportunityWindow.campaignTemplate })}
+                  className="bg-[#B91C1C] hover:bg-[#991B1B] text-white px-4 py-2 rounded-lg text-xs font-bold flex items-center gap-1.5"
+                >
+                  <Megaphone className="w-3.5 h-3.5" /> הפק קמפיין בזק למועד זה
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('community_boxes')}
+                  className="bg-slate-100 hover:bg-slate-200 text-slate-800 px-3 py-2 rounded-lg text-xs font-bold"
+                >
+                  שלח ארגזים לקהילות
+                </button>
               </div>
             </div>
 
@@ -5794,6 +6879,14 @@ export default function App() {
               <div className="flex flex-wrap items-center gap-2 shrink-0">
                 <button
                   type="button"
+                  onClick={() => setIsVouchersModalOpen(true)}
+                  className="bg-amber-50 hover:bg-amber-100 text-amber-900 ring-1 ring-amber-200 px-3 py-2 rounded-xl text-xs font-extrabold flex items-center gap-1.5 transition-all"
+                  title="הנפקת שוברי מתנה וזיכוי אישי"
+                >
+                  <Ticket className="w-3.5 h-3.5 text-amber-600" /> שוברי מתנה ({vouchersList.filter(v => Number(v.remainingBalance || 0) > 0).length})
+                </button>
+                <button
+                  type="button"
                   onClick={() => setIsQuickPayLinkOpen(true)}
                   className="bg-emerald-50 hover:bg-emerald-100 text-emerald-800 ring-1 ring-emerald-200 px-3 py-2 rounded-xl text-xs font-extrabold flex items-center gap-1.5 transition-all"
                   title="מחולל קישור תשלום מהיר לבוגרים והזמנות טלפוניות"
@@ -5927,7 +7020,9 @@ export default function App() {
                   const discountAmt = posDiscountType === 'pct'
                     ? Math.round((subtotal * Math.min(100, rawDisc)) / 100)
                     : Math.min(subtotal, rawDisc);
-                  const finalPosTotal = Math.max(0, subtotal - discountAmt);
+                  const afterDiscount = Math.max(0, subtotal - discountAmt);
+                  const voucherCredit = appliedPosVoucher ? Math.min(afterDiscount, Number(appliedPosVoucher.remainingBalance || 0)) : 0;
+                  const finalPosTotal = Math.max(0, afterDiscount - voucherCredit);
 
                   return (
                     <div className="bg-white rounded-3xl shadow-lg ring-1 ring-slate-200/80 overflow-hidden">
@@ -6054,12 +7149,55 @@ export default function App() {
                           />
                         </div>
 
+                        {/* מימוש שובר מתנה / זיכוי אישי בקופה */}
+                        <div className="bg-slate-50 border border-slate-200 p-3 rounded-xl space-y-2 text-xs">
+                          <div className="flex items-center justify-between">
+                            <span className="font-bold text-slate-700 flex items-center gap-1.5">
+                              <Ticket className="w-3.5 h-3.5 text-amber-600" /> שובר מתנה / קוד זיכוי:
+                            </span>
+                            <button type="button" onClick={() => setIsVouchersModalOpen(true)} className="text-[11px] font-bold text-indigo-700 hover:underline">
+                              ניהול והנפקת שוברים
+                            </button>
+                          </div>
+                          <div className="flex gap-1.5">
+                            <input
+                              type="text"
+                              value={posVoucherCodeInput}
+                              onChange={e => setPosVoucherCodeInput(e.target.value)}
+                              placeholder="הזן קוד שובר (לדוג׳ YHY-1234)..."
+                              className="flex-1 p-2 border border-slate-200 rounded-lg bg-white font-mono text-xs uppercase"
+                              dir="ltr"
+                            />
+                            <button
+                              type="button"
+                              onClick={() => handleApplyPosVoucher(posVoucherCodeInput)}
+                              className="bg-[#0F172A] hover:bg-slate-800 text-white px-3 py-2 rounded-lg font-bold shrink-0"
+                            >
+                              ממש
+                            </button>
+                          </div>
+                          {appliedPosVoucher && (
+                            <div className="flex items-center justify-between bg-emerald-50 border border-emerald-200 px-2.5 py-1.5 rounded-lg text-[11px] text-emerald-900">
+                              <span>
+                                מופעל: <strong>{appliedPosVoucher.code}</strong> ({appliedPosVoucher.recipientName}) · יתרה: ₪{Number(appliedPosVoucher.remainingBalance || 0).toLocaleString()}
+                              </span>
+                              <button type="button" onClick={() => { setAppliedPosVoucher(null); setPosVoucherCodeInput(''); }} className="font-bold text-rose-700 hover:underline">הסר</button>
+                            </div>
+                          )}
+                        </div>
+
                         {/* סיכום סכום וכפתורי ביצוע */}
                         <div className="bg-emerald-50 ring-1 ring-emerald-200 p-4 rounded-2xl space-y-1">
                           {discountAmt > 0 && (
                             <div className="flex justify-between text-xs text-emerald-800">
                               <span>סכום ביניים: ₪{subtotal.toLocaleString()}</span>
                               <span>הנחה: -₪{discountAmt.toLocaleString()}</span>
+                            </div>
+                          )}
+                          {voucherCredit > 0 && (
+                            <div className="flex justify-between text-xs text-amber-800 font-bold">
+                              <span>קיזוז שובר ({appliedPosVoucher?.code}):</span>
+                              <span>-₪{voucherCredit.toLocaleString()}</span>
                             </div>
                           )}
                           <div className="flex justify-between items-center">
@@ -6090,28 +7228,50 @@ export default function App() {
                           </button>
                         </div>
 
-                        {/* כפתור שליחת אישור רכישה מעוצב ללקוח בוואטסאפ מיד בסיום העסקה */}
+                        {/* כפתור שליחת אישור רכישה + הפקת תעודה ממותגת כתמונה בלחיצה */}
                         {lastPosSaleReceipt && (
-                          <div className="bg-sky-50 border border-sky-200 p-3.5 rounded-2xl flex items-center justify-between gap-2 text-xs">
-                            <div>
-                              <span className="font-extrabold text-sky-900 block">העסקה האחרונה (₪{Number(lastPosSaleReceipt.totalAmount || 0).toLocaleString()}) נרשמה!</span>
-                              <span className="text-[11px] text-sky-700">שלח אישור רכישה מעוצב ללקוח:</span>
+                          <div className="bg-sky-50 border border-sky-200 p-3.5 rounded-2xl space-y-2.5 text-xs">
+                            <div className="flex items-center justify-between gap-2">
+                              <div>
+                                <span className="font-extrabold text-sky-900 block">העסקה האחרונה (₪{Number(lastPosSaleReceipt.totalAmount || 0).toLocaleString()}) נרשמה!</span>
+                                <span className="text-[11px] text-sky-700">שלח אישור רכישה או תמונה ממותגת לוואטסאפ:</span>
+                              </div>
                             </div>
-                            <a
-                              href={`https://wa.me/${formatWhatsAppPhone(lastPosSaleReceipt.buyerPhone) || ''}?text=${encodeURIComponent(
-                                `📚 *אישור רכישה — הוצאת ספרי ישיבת ירוחם*\n` +
-                                `${lastPosSaleReceipt.buyerNote ? `לכבוד: ${lastPosSaleReceipt.buyerNote}\n` : ''}` +
-                                `תאריך: ${lastPosSaleReceipt.date}\n\n` +
-                                `${(lastPosSaleReceipt.items || []).map(i => `• ${i.title} (×${i.qty}) — ₪${Number(i.lineTotal || 0).toLocaleString()}`).join('\n')}\n\n` +
-                                `*סה"כ שולם (${lastPosSaleReceipt.paymentMethod}): ₪${Number(lastPosSaleReceipt.totalAmount || 0).toLocaleString()}*\n` +
-                                `תודה רבה ולימוד פורה!`
-                              )}`}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="bg-emerald-600 hover:bg-emerald-700 text-white px-3.5 py-2 rounded-xl font-bold flex items-center gap-1.5 shrink-0 shadow-xs"
-                            >
-                              <MessageCircle className="w-3.5 h-3.5" /> שלח בוואטסאפ
-                            </a>
+                            <div className="flex flex-wrap gap-2">
+                              <a
+                                href={`https://wa.me/${formatWhatsAppPhone(lastPosSaleReceipt.buyerPhone) || ''}?text=${encodeURIComponent(
+                                  `אישור רכישה — הוצאת ספרי ישיבת ירוחם\n` +
+                                  `${lastPosSaleReceipt.buyerNote ? `לכבוד: ${lastPosSaleReceipt.buyerNote}\n` : ''}` +
+                                  `תאריך: ${lastPosSaleReceipt.date}\n\n` +
+                                  `${(lastPosSaleReceipt.items || []).map(i => `• ${i.title} (×${i.qty}) — ₪${Number(i.lineTotal || 0).toLocaleString()}`).join('\n')}\n\n` +
+                                  `${lastPosSaleReceipt.voucherUsedAmount > 0 ? `נוכה שובר ${lastPosSaleReceipt.voucherCode}: -₪${lastPosSaleReceipt.voucherUsedAmount}\n` : ''}` +
+                                  `סה"כ שולם (${lastPosSaleReceipt.paymentMethod}): ₪${Number(lastPosSaleReceipt.totalAmount || 0).toLocaleString()}\n` +
+                                  `תודה רבה ולימוד פורה!`
+                                )}`}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-2 rounded-xl font-bold flex items-center gap-1.5 shadow-xs"
+                              >
+                                <MessageCircle className="w-3.5 h-3.5" /> שלח קבלה בטקסט
+                              </a>
+                              <button
+                                type="button"
+                                onClick={() => handleShareBrandedDocWhatsApp({
+                                  type: 'supplier_delivery',
+                                  docTitle: 'חשבונית עסקה / אישור רכישה',
+                                  orderId: String(lastPosSaleReceipt.id || '').slice(-6).toUpperCase(),
+                                  date: lastPosSaleReceipt.date,
+                                  recipient: lastPosSaleReceipt.buyerNote || 'רוכש בדוכן הספרים',
+                                  phone: lastPosSaleReceipt.buyerPhone || '',
+                                  items: (lastPosSaleReceipt.items || []).map(i => ({ name: i.title, quantity: i.qty, price: i.unitPrice, lineTotal: i.lineTotal })),
+                                  notes: lastPosSaleReceipt.voucherUsedAmount > 0 ? `מומש שובר ${lastPosSaleReceipt.voucherCode} (-₪${lastPosSaleReceipt.voucherUsedAmount})` : `שולם ב-${lastPosSaleReceipt.paymentMethod}`,
+                                  totalAmount: lastPosSaleReceipt.totalAmount
+                                })}
+                                className="bg-[#0F172A] hover:bg-slate-800 text-white px-3 py-2 rounded-xl font-bold flex items-center gap-1.5"
+                              >
+                                <ImageIcon className="w-3.5 h-3.5" /> תמונה ממותגת לוואטסאפ
+                              </button>
+                            </div>
                           </div>
                         )}
                       </div>
@@ -6278,6 +7438,23 @@ export default function App() {
                     >
                       <Printer className="w-4 h-4" /> הדפס דף אריזה
                     </button>
+                    <button
+                      type="button"
+                      onClick={() => handleShareBrandedDocWhatsApp({
+                        type: 'supplier_delivery',
+                        docTitle: 'תעודת משלוח וחשבונית רשמית',
+                        orderId: String(order.orderId || '').replace(/^#/, ''),
+                        date: order.date,
+                        recipient: `${order.customerName} — ${order.address}`,
+                        phone: order.phone || '',
+                        items: (order.items || []).map(it => ({ name: it.name, quantity: it.quantity, price: Number(it.price || 0), lineTotal: Number(it.price || 0) * Number(it.quantity || 1) })),
+                        notes: order.notes || '',
+                        totalAmount: Number(order.total || 0)
+                      })}
+                      className="bg-[#0F172A] hover:bg-slate-800 text-white px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-colors"
+                    >
+                      <ImageIcon className="w-4 h-4" /> תמונה ממותגת לוואטסאפ
+                    </button>
                     {order.phone && formatWhatsAppPhone(order.phone) && (
                       <a
                         href={`https://wa.me/${formatWhatsAppPhone(order.phone)}?text=${encodeURIComponent(`שלום ${order.customerName}, תודה על הזמנתך #${String(order.orderId || '').replace(/^#/, '')} מהוצאת ספרי ישיבת ירוחם!`)}`}
@@ -6356,6 +7533,14 @@ export default function App() {
                       className="bg-amber-50 hover:bg-amber-100 text-amber-900 ring-1 ring-amber-200/80 px-3.5 py-2.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-colors"
                     >
                       <EyeOff className="w-4 h-4 text-amber-600" /> ספירה עיוורת
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setIsContinuousVoiceCountOpen(true)}
+                      className="bg-[#0F172A] hover:bg-slate-800 text-white px-3.5 py-2.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-colors"
+                      title="הקראה רציפה של שם ספר + כמות לעדכון מדפים בבת אחת"
+                    >
+                      <Mic className="w-4 h-4 text-rose-400" /> ספירה קולית רציפה
                     </button>
                     <button
                       type="button"
@@ -6961,6 +8146,169 @@ export default function App() {
           );
         })()}
 
+        {/* ==================== 4C. COMMUNITY BOOK-BOX (ארגזי קהילות ושגרירים) ==================== */}
+        {activeTab === 'community_boxes' && (() => {
+          const openBoxes = communityBoxes.filter(c => c.status !== 'settled');
+          const settledBoxes = communityBoxes.filter(c => c.status === 'settled');
+          const totalOutCopies = openBoxes.reduce((s, c) => s + Number(c.totalSentCopies || 0), 0);
+          const totalSettledRevenue = settledBoxes.reduce((s, c) => s + Number(c.totalDueAmount || 0), 0);
+
+          return (
+            <div className="space-y-6">
+              <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-2xs flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+                <div>
+                  <h2 className="text-xl font-extrabold text-slate-900 flex items-center gap-2.5">
+                    <span className="w-9 h-9 rounded-xl bg-slate-100 text-[#0F172A] flex items-center justify-center"><Store className="w-5 h-5" /></span>
+                    ארגזי ספרים לבתי כנסת וקהילות בוגרים
+                  </h2>
+                  <p className="text-xs text-slate-500 mt-1">ניהול שגרירי הפצה בקהילות לקראת חגים ושבתות בוגרים — שליחה, מעקב חזרות וסגירת חשבון</p>
+                </div>
+                <div className="flex flex-wrap gap-2 text-xs tabular-nums">
+                  <span className="bg-amber-50 text-amber-900 border border-amber-200 px-3 py-1.5 rounded-lg font-bold">
+                    ארגזים פתוחים: {openBoxes.length} ({totalOutCopies} ספרים בשטח)
+                  </span>
+                  <span className="bg-emerald-50 text-emerald-800 border border-emerald-200 px-3 py-1.5 rounded-lg font-bold">
+                    נגבה מארגזים שנסגרו: ₪{totalSettledRevenue.toLocaleString()}
+                  </span>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                {/* טופס שיגור ארגז קהילתי חדש */}
+                {userRole === 'admin' && (
+                  <form onSubmit={handleCreateCommunityBox} className="lg:col-span-5 bg-white p-5 rounded-2xl border border-slate-200 shadow-2xs space-y-3">
+                    <h3 className="font-extrabold text-sm text-slate-900 border-b border-slate-100 pb-2.5">שיגור ארגז חדש לשגריר / בית כנסת</h3>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                      <input required placeholder="שם השגריר / איש הקשר *" value={communityBoxForm.ambassadorName} onChange={e => setCommunityBoxForm({ ...communityBoxForm, ambassadorName: e.target.value })} className="p-2.5 border border-slate-200 rounded-xl text-xs" />
+                      <input placeholder="טלפון השגריר" value={communityBoxForm.phone} onChange={e => setCommunityBoxForm({ ...communityBoxForm, phone: e.target.value })} className="p-2.5 border border-slate-200 rounded-xl text-xs" dir="ltr" />
+                      <input required placeholder="שם בית הכנסת / הקהילה *" value={communityBoxForm.communityName} onChange={e => setCommunityBoxForm({ ...communityBoxForm, communityName: e.target.value })} className="p-2.5 border border-slate-200 rounded-xl text-xs" />
+                      <input placeholder="עיר / יישוב" value={communityBoxForm.city} onChange={e => setCommunityBoxForm({ ...communityBoxForm, city: e.target.value })} className="p-2.5 border border-slate-200 rounded-xl text-xs" />
+                    </div>
+                    <input placeholder="מועד / תקופה (לדוג׳ פסח תשפ״ז / שבת בוגרים)" value={communityBoxForm.seasonLabel} onChange={e => setCommunityBoxForm({ ...communityBoxForm, seasonLabel: e.target.value })} className="w-full p-2.5 border border-slate-200 rounded-xl text-xs" />
+
+                    <div className="space-y-2 pt-1">
+                      <div className="flex justify-between items-center text-xs">
+                        <span className="font-bold text-slate-700">ספרים בארגז:</span>
+                        <button type="button" onClick={() => setCommunityBoxForm(prev => ({ ...prev, items: [...prev.items, { bookId: inventoryList[0]?.id || '', qty: 5 }] }))} className="font-bold text-indigo-700 hover:underline flex items-center gap-1">
+                          <Plus className="w-3.5 h-3.5" /> הוסף ספר
+                        </button>
+                      </div>
+                      <div className="space-y-1.5 max-h-44 overflow-y-auto">
+                        {(communityBoxForm.items || []).map((row, idx) => (
+                          <div key={idx} className="flex items-center gap-2 text-xs">
+                            <select
+                              value={row.bookId || inventoryList[0]?.id || ''}
+                              onChange={e => setCommunityBoxForm(prev => ({ ...prev, items: prev.items.map((it, i) => i === idx ? { ...it, bookId: e.target.value } : it) }))}
+                              className="flex-1 p-2 border border-slate-200 rounded-lg bg-slate-50 font-medium"
+                            >
+                              {inventoryList.map(b => <option key={b.id} value={b.id}>{b.title} (במחסן: {b.publisherStock})</option>)}
+                            </select>
+                            <input
+                              type="number"
+                              min="1"
+                              value={row.qty}
+                              onChange={e => setCommunityBoxForm(prev => ({ ...prev, items: prev.items.map((it, i) => i === idx ? { ...it, qty: Number(e.target.value) } : it) }))}
+                              className="w-16 p-2 border border-slate-200 rounded-lg text-center font-bold"
+                              dir="ltr"
+                            />
+                            {communityBoxForm.items.length > 1 && (
+                              <button type="button" onClick={() => setCommunityBoxForm(prev => ({ ...prev, items: prev.items.filter((_, i) => i !== idx) }))} className="p-1 text-slate-400 hover:text-rose-600">
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+
+                    <label className="flex items-center gap-2 text-xs font-bold text-slate-700 cursor-pointer pt-1">
+                      <input type="checkbox" checked={communityBoxForm.deductFromWarehouse} onChange={e => setCommunityBoxForm({ ...communityBoxForm, deductFromWarehouse: e.target.checked })} className="w-4 h-4 rounded" />
+                      הפחת את הספרים ממלאי המחסן הראשי בעת השיגור
+                    </label>
+                    <button type="submit" className="w-full bg-[#0F172A] hover:bg-slate-800 text-white py-2.5 rounded-xl font-bold text-xs">
+                      רשום ארגז קהילתי והוצא לדרך
+                    </button>
+                  </form>
+                )}
+
+                {/* רשימת ארגזי קהילות פעילים והיסטוריה */}
+                <div className={`${userRole === 'admin' ? 'lg:col-span-7' : 'lg:col-span-12'} space-y-3`}>
+                  {communityBoxes.length === 0 ? (
+                    <div className="bg-white border border-dashed border-slate-300 rounded-2xl p-12 text-center text-xs text-slate-500">
+                      עדיין לא שוגרו ארגזי קהילות. ניתן לשלוח ארגז ראשון לשגריר בוגרים לקראת החג או השבת הקרובה.
+                    </div>
+                  ) : (
+                    communityBoxes.map(box => (
+                      <div key={box.id} className={`bg-white p-5 rounded-2xl border shadow-2xs space-y-3 ${box.status === 'settled' ? 'border-slate-200 opacity-90' : 'border-slate-200 border-r-4 border-r-amber-500'}`}>
+                        <div className="flex flex-wrap justify-between items-start gap-2">
+                          <div>
+                            <div className="flex flex-wrap items-center gap-2">
+                              <h4 className="font-extrabold text-sm text-slate-900">{box.communityName}</h4>
+                              {box.city && <span className="text-[11px] font-semibold bg-slate-100 text-slate-700 px-2 py-0.5 rounded-md">{box.city}</span>}
+                              <span className={`text-[11px] font-bold px-2 py-0.5 rounded-md ${box.status === 'settled' ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-800'}`}>
+                                {box.status === 'settled' ? 'נסגר ושולם' : 'פתוח אצל שגריר'}
+                              </span>
+                            </div>
+                            <p className="text-xs text-slate-500 mt-0.5">שגריר: <strong className="text-slate-700">{box.ambassadorName}</strong> {box.phone ? `· ${box.phone}` : ''} · {box.seasonLabel} ({box.date})</p>
+                          </div>
+                          {box.status === 'settled' ? (
+                            <div className="text-left tabular-nums">
+                              <span className="text-sm font-black text-emerald-700 block">₪{Number(box.totalDueAmount || 0).toLocaleString()}</span>
+                              <span className="text-[11px] text-slate-500">נמכרו {box.totalSoldCopies} · הוחזרו {box.totalReturnedCopies}</span>
+                            </div>
+                          ) : (
+                            <div className="text-left tabular-nums">
+                              <span className="text-sm font-black text-[#0F172A] block">{box.totalSentCopies} ספרים בארגז</span>
+                              <span className="text-[11px] text-slate-500">שווי מכירה משוער: ₪{(box.items || []).reduce((s, it) => s + it.sentQty * Number(it.unitPrice || 0), 0).toLocaleString()}</span>
+                            </div>
+                          )}
+                        </div>
+
+                        <div className="flex flex-wrap gap-1.5">
+                          {(box.items || []).map((it, idx) => (
+                            <span key={idx} className="text-[11px] bg-slate-50 border border-slate-200 px-2.5 py-1 rounded-lg text-slate-700 font-medium">
+                              {it.title}: {it.sentQty} {box.status === 'settled' ? `(נמכרו ${it.soldQty}, הוחזרו ${it.returnedQty})` : `· ₪${it.unitPrice}`}
+                            </span>
+                          ))}
+                        </div>
+
+                        <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-100 text-xs">
+                          <a
+                            href={`https://wa.me/${formatWhatsAppPhone(box.phone) || ''}?text=${encodeURIComponent(
+                              `שלום ${box.ambassadorName}, תיאום ארגז ספרי ישיבת ירוחם עבור ${box.communityName}:\n` +
+                              (box.items || []).map(it => `• ${it.title}: ${it.sentQty} עותקים (₪${it.unitPrice} לעותק)`).join('\n') +
+                              `\n\nבסיום החלוקה ניתן לדווח כמה עותקים נותרו ונזכה את המלאי בהתאם.`
+                            )}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 px-3 py-1.5 rounded-lg font-bold flex items-center gap-1.5"
+                          >
+                            <MessageCircle className="w-3.5 h-3.5" /> תיאום עם השגריר בוואטסאפ
+                          </a>
+                          {box.status !== 'settled' && userRole === 'admin' && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const initReturns = {};
+                                (box.items || []).forEach(it => { initReturns[it.bookId] = 0; });
+                                setClosingBoxReturns(initReturns);
+                                setClosingBoxTarget(box);
+                              }}
+                              className="bg-[#0F172A] hover:bg-slate-800 text-white px-3.5 py-1.5 rounded-lg font-bold flex items-center gap-1.5 mr-auto"
+                            >
+                              <CheckCircle className="w-3.5 h-3.5" /> סגור חשבון והחזר יתרה למחסן
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    ))
+                  )}
+                </div>
+              </div>
+            </div>
+          );
+        })()}
+
         {/* ==================== 5. SUPPLIERS & DISTRIBUTION ==================== */}
         {activeTab === 'suppliers' && (
           <div className="space-y-6">
@@ -7161,6 +8509,13 @@ export default function App() {
                 <p className="text-xs text-slate-500 mt-1">לחץ על כל ספר לניהול שלבים, הוצאות הפקה, מחיקה או העברה למלאי</p>
               </div>
               <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={() => setIsDedicationsModalOpen(true)}
+                  className="bg-rose-50 hover:bg-rose-100 text-[#B91C1C] ring-1 ring-rose-200 px-4 py-2.5 rounded-xl font-bold text-sm flex items-center gap-1.5 transition-colors"
+                >
+                  <Heart className="w-4 h-4" /> יעדי גיוס והקדשות ({dedicationsList.length})
+                </button>
                 <button
                   onClick={() => { setBreakEvenForm({ bookTitle: '', totalCost: 15000, printRun: 1000, sellPrice: 60 }); setIsBreakEvenModalOpen(true); }}
                   className="bg-amber-50 hover:bg-amber-100 text-amber-900 ring-1 ring-amber-200/80 px-4 py-2.5 rounded-xl font-bold text-sm flex items-center gap-1.5 transition-colors"
@@ -8602,7 +9957,7 @@ export default function App() {
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
+                  <div className="grid grid-cols-2 sm:grid-cols-6 gap-3">
                     <div>
                       <label className="block text-xs font-bold text-indigo-700 mb-1">מלאי במחסן הראשי</label>
                       <input type="number" min="0" value={formState.publisherStock ?? 0} onChange={e => setFormState({ ...formState, publisherStock: e.target.value })} className="w-full p-2.5 border border-indigo-200 rounded-xl text-sm font-bold" dir="ltr" />
@@ -8610,6 +9965,22 @@ export default function App() {
                     <div>
                       <label className="block text-xs font-bold text-slate-600 mb-1">רף התראת מלאי</label>
                       <input type="number" min="0" value={formState.threshold ?? 30} onChange={e => setFormState({ ...formState, threshold: e.target.value })} className="w-full p-2.5 border border-slate-200 rounded-xl text-sm" dir="ltr" />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-bold text-slate-600 mb-1">מס׳ עמודים</label>
+                      <input
+                        type="number"
+                        min="0"
+                        step="1"
+                        value={formState.pages ?? 0}
+                        onChange={e => {
+                          const pVal = Number(e.target.value || 0);
+                          const autoGr = pVal > 0 ? calculateWeightFromPagesGr({ pages: pVal, bindingType: String(formState.title || '').includes('חוברת') ? 'booklet' : 'hard' }) : formState.weightGr;
+                          setFormState({ ...formState, pages: e.target.value, weightGr: autoGr });
+                        }}
+                        className="w-full p-2.5 border border-slate-200 rounded-xl text-sm font-bold"
+                        dir="ltr"
+                      />
                     </div>
                     <div>
                       <label className="block text-xs font-bold text-slate-600 mb-1">משקל (גרם)</label>
@@ -9466,7 +10837,21 @@ export default function App() {
           <div className="bg-white rounded-3xl shadow-2xl w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden" dir="rtl">
             <div className="p-4 border-b bg-slate-50/80 flex justify-between items-center print:hidden">
               <h3 className="font-extrabold text-slate-900">{printDoc.docTitle}</h3>
-              <div className="flex gap-2">
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={() => handleShareBrandedDocWhatsApp(printDoc, false)}
+                  className="bg-[#0F172A] hover:bg-slate-800 text-white px-3.5 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5"
+                >
+                  <ImageIcon className="w-4 h-4" /> שלח כתמונה ממותגת לוואטסאפ
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleShareBrandedDocWhatsApp(printDoc, true)}
+                  className="bg-slate-100 hover:bg-slate-200 text-slate-800 px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1"
+                >
+                  <Download className="w-3.5 h-3.5" /> PNG
+                </button>
                 <button
                   type="button"
                   onClick={() => setSignatureModalTarget({
@@ -10469,7 +11854,12 @@ export default function App() {
                 <h3 className="font-extrabold text-slate-900 flex items-center gap-2"><Users className="w-5 h-5 text-sky-600" /> לקוחות קבועים ובוגרים ({customersList.length})</h3>
                 <p className="text-xs text-slate-500 mt-0.5">שמירת פרטי בוגרים וקונים קבועים לבחירה מהירה בקופה ולהדפסת מדבקות משלוח</p>
               </div>
-              <button onClick={() => setIsCustomersModalOpen(false)} className="p-1.5 rounded-xl bg-white ring-1 ring-slate-200 text-slate-400"><X className="w-4 h-4" /></button>
+              <div className="flex items-center gap-2">
+                <button type="button" onClick={() => { setIsCustomersModalOpen(false); setIsGeoHeatmapOpen(true); }} className="bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5">
+                  <Globe className="w-3.5 h-3.5" /> מפת חום גיאוגרפית
+                </button>
+                <button onClick={() => setIsCustomersModalOpen(false)} className="p-1.5 rounded-xl bg-white ring-1 ring-slate-200 text-slate-400"><X className="w-4 h-4" /></button>
+              </div>
             </div>
             <div className="p-5 overflow-y-auto space-y-4 flex-1">
               {userRole === 'admin' && (
@@ -11547,11 +12937,12 @@ export default function App() {
         );
       })()}
 
-      {/* מודאל מחשבון שילוח ואריזה חכם (ארגזים ומשקל) */}
+      {/* מודאל מחשבון שילוח ואריזה חכם (כולל חישוב משקל לפי עמודים בספר) */}
       {isBoxCalcOpen && (() => {
         const tareGr = Math.max(0, Number(boxTareWeightGr || 0));
         const maxBoxKg = Math.max(1, Number(boxMaxWeightKg || 15));
         const maxBoxGr = maxBoxKg * 1000;
+        const maxNetPerBoxGr = Math.max(500, maxBoxGr - tareGr);
 
         // מצב 1: חישוב מדויק לפי ספרי הקטלוג
         const resolvedRows = boxCalcItems.map(row => {
@@ -11563,7 +12954,6 @@ export default function App() {
 
         const exactBooksCount = resolvedRows.reduce((s, r) => s + r.qty, 0);
         const exactNetGr = resolvedRows.reduce((s, r) => s + r.rowGr, 0);
-        const maxNetPerBoxGr = Math.max(500, maxBoxGr - tareGr);
         const exactBoxesNeeded = exactBooksCount > 0 ? Math.max(1, Math.ceil(exactNetGr / maxNetPerBoxGr)) : 0;
         const exactGrossGr = exactNetGr + exactBoxesNeeded * tareGr;
         const exactGrossKg = exactGrossGr / 1000;
@@ -11579,24 +12969,40 @@ export default function App() {
         const quickGrossKg = quickGrossGr / 1000;
         const quickAvgBoxKg = quickBoxesNeeded > 0 ? quickGrossKg / quickBoxesNeeded : 0;
 
-        const activeBoxes = boxCalcMode === 'exact' ? exactBoxesNeeded : quickBoxesNeeded;
-        const activeBooks = boxCalcMode === 'exact' ? exactBooksCount : quickBooks;
-        const activeNetKg = ((boxCalcMode === 'exact' ? exactNetGr : quickNetGr) / 1000).toFixed(2);
-        const activeGrossKg = (boxCalcMode === 'exact' ? exactGrossKg : quickGrossKg).toFixed(2);
-        const activeAvgBoxKg = boxCalcMode === 'exact' ? exactAvgBoxKg : quickAvgBoxKg;
+        // מצב 3: חישוב משקל לפי מספר עמודים, סוג כריכה, פורמט וסוג נייר
+        const estBookWeightFromPagesGr = calculateWeightFromPagesGr({
+          pages: boxCalcPages,
+          paperGsm: boxCalcPaperGsm,
+          bindingType: boxCalcBinding,
+          formatSize: boxCalcFormat
+        });
+        const pageBooksQty = Math.max(1, Number(boxCalcPageQty || 1));
+        const pageNetGr = estBookWeightFromPagesGr * pageBooksQty;
+        const pageBoxesNeeded = pageNetGr > 0 ? Math.max(1, Math.ceil(pageNetGr / maxNetPerBoxGr)) : 0;
+        const pageGrossGr = pageNetGr + pageBoxesNeeded * tareGr;
+        const pageGrossKg = pageGrossGr / 1000;
+        const pageAvgBoxKg = pageBoxesNeeded > 0 ? pageGrossKg / pageBoxesNeeded : 0;
+
+        const activeBoxes = boxCalcMode === 'exact' ? exactBoxesNeeded : boxCalcMode === 'pages' ? pageBoxesNeeded : quickBoxesNeeded;
+        const activeBooks = boxCalcMode === 'exact' ? exactBooksCount : boxCalcMode === 'pages' ? pageBooksQty : quickBooks;
+        const activeNetKg = ((boxCalcMode === 'exact' ? exactNetGr : boxCalcMode === 'pages' ? pageNetGr : quickNetGr) / 1000).toFixed(2);
+        const activeGrossKg = (boxCalcMode === 'exact' ? exactGrossKg : boxCalcMode === 'pages' ? pageGrossKg : quickGrossKg).toFixed(2);
+        const activeAvgBoxKg = boxCalcMode === 'exact' ? exactAvgBoxKg : boxCalcMode === 'pages' ? pageAvgBoxKg : quickAvgBoxKg;
         const isOverBoxLimit = activeBoxes > 0 && (activeAvgBoxKg > maxBoxKg || (boxCalcMode === 'exact' && resolvedRows.some(r => (r.unitGr + tareGr) > maxBoxGr)));
 
         const handleCopyCourierSummary = async () => {
           const linesText = boxCalcMode === 'exact'
             ? resolvedRows.map(r => `• ${r.book.title}: ${r.qty} יח׳ (${((r.rowGr) / 1000).toFixed(2)} ק"ג)`).join('\n')
-            : `• סה"כ ספרים: ${quickBooks} (משקל ממוצע ${quickWeightGr} גרם ליח׳)`;
+            : boxCalcMode === 'pages'
+              ? `• ספר לפי ${boxCalcPages} עמ׳ (כריכה ${boxCalcBinding === 'soft' ? 'רכה' : boxCalcBinding === 'booklet' ? 'חוברת' : 'קשה'}, נייר ${boxCalcPaperGsm} גר׳): ${estBookWeightFromPagesGr} גרם ליח׳ × ${pageBooksQty} עותקים`
+              : `• סה"כ ספרים: ${quickBooks} (משקל ממוצע ${quickWeightGr} גרם ליח׳)`;
           const msg =
-            `📦 *סיכום אריזה ומשלוח לשליח — הוצאת ספרי ישיבת ירוחם*\n` +
+            `סיכום אריזה ומשלוח לשליח — הוצאת ספרי ישיבת ירוחם\n` +
             `• סה"כ פריטים: ${activeBooks} עותקים\n` +
             `• כמות ארגזים: ${activeBoxes} ארגזים (קרטון ריק: ${tareGr} גרם/ארגז)\n` +
             `• משקל ספרים נטו: ${activeNetKg} ק"ג\n` +
-            `• *משקל משלוח כולל (ברוטו): ${activeGrossKg} ק"ג* (ממוצע ~${activeAvgBoxKg.toFixed(1)} ק"ג לארגז)\n` +
-            `${linesText ? `\n*פירוט תכולה:*\n${linesText}` : ''}`;
+            `• משקל משלוח כולל (ברוטו): ${activeGrossKg} ק"ג (ממוצע ~${activeAvgBoxKg.toFixed(1)} ק"ג לארגז)\n` +
+            `${linesText ? `\nפירוט תכולה:\n${linesText}` : ''}`;
           try {
             if (navigator.clipboard?.writeText) {
               await navigator.clipboard.writeText(msg);
@@ -11616,42 +13022,61 @@ export default function App() {
           showToast('סיכום המשלוח לשליח הועתק לוואטסאפ!', 'success');
         };
 
+        const handleApplyPagesWeightToBook = async () => {
+          const targetId = boxCalcApplyBookId || inventoryList[0]?.id;
+          const targetBook = inventoryList.find(b => b.id === targetId);
+          if (!targetBook || estBookWeightFromPagesGr <= 0) return;
+          const now = Date.now();
+          setInventoryList(prev => prev.map(b => b.id === targetBook.id ? { ...b, pages: Number(boxCalcPages), weightGr: estBookWeightFromPagesGr, updatedAt: now } : b));
+          if (db && dbConnected) {
+            try { await updateDoc(getDocRef('inventory', targetBook.id), { pages: Number(boxCalcPages), weightGr: estBookWeightFromPagesGr, updatedAt: now }); } catch {}
+          }
+          showToast(`המשקל (${estBookWeightFromPagesGr} גרם · ${boxCalcPages} עמ׳) נשמר עבור "${targetBook.title}"!`, 'success');
+        };
+
         return (
           <div className="fixed inset-0 bg-slate-950/65 backdrop-blur-xs z-[98] flex items-center justify-center p-4">
-            <div className="bg-white rounded-3xl shadow-2xl ring-1 ring-stone-200 w-full max-w-xl max-h-[90vh] flex flex-col overflow-hidden" dir="rtl">
-              <div className="p-5 border-b bg-[#FAF8F5] flex justify-between items-center shrink-0">
+            <div className="bg-white rounded-3xl shadow-2xl border border-slate-200 w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden" dir="rtl">
+              <div className="p-5 border-b bg-slate-50 flex justify-between items-center shrink-0">
                 <div>
-                  <h3 className="font-editorial font-extrabold text-stone-900 flex items-center gap-2"><Boxes className="w-5 h-5 text-indigo-600" /> מחשבון משקל שילוח ואריזה חכם</h3>
-                  <p className="text-xs text-stone-500 mt-0.5">חישוב מדויק לפי קטלוג או הערכה מהירה, כולל משקל קרטון ומגבלת משקל לארגז</p>
+                  <h3 className="font-extrabold text-slate-900 flex items-center gap-2"><Boxes className="w-5 h-5 text-indigo-600" /> מחשבון משקל ספרים, עמודים ואריזה</h3>
+                  <p className="text-xs text-slate-500 mt-0.5">חישוב מדויק לפי קטלוג, לפי כמות עמודים ומפרט דפוס, או הערכה מהירה</p>
                 </div>
-                <button onClick={() => setIsBoxCalcOpen(false)} className="p-1.5 rounded-xl bg-white ring-1 ring-stone-200 text-stone-400"><X className="w-4 h-4" /></button>
+                <button onClick={() => setIsBoxCalcOpen(false)} className="p-1.5 rounded-xl bg-white border border-slate-200 text-slate-400"><X className="w-4 h-4" /></button>
               </div>
               <div className="p-5 overflow-y-auto space-y-4 flex-1">
-                <div className="grid grid-cols-2 gap-1.5 bg-slate-100 p-1.5 rounded-2xl">
+                <div className="grid grid-cols-3 gap-1.5 bg-slate-100 p-1.5 rounded-2xl">
                   <button
                     type="button"
                     onClick={() => setBoxCalcMode('exact')}
-                    className={`py-2 rounded-xl text-xs font-extrabold transition-all ${boxCalcMode === 'exact' ? 'bg-white text-indigo-700 shadow-xs' : 'text-slate-600'}`}
+                    className={`py-2 px-2 rounded-xl text-xs font-extrabold transition-all ${boxCalcMode === 'exact' ? 'bg-white text-indigo-700 shadow-xs' : 'text-slate-600'}`}
                   >
-                    חישוב מדויק לפי ספרי הקטלוג
+                    לפי ספרי הקטלוג
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setBoxCalcMode('pages')}
+                    className={`py-2 px-2 rounded-xl text-xs font-extrabold transition-all ${boxCalcMode === 'pages' ? 'bg-white text-[#B91C1C] shadow-xs' : 'text-slate-600'}`}
+                  >
+                    חישוב לפי עמודים
                   </button>
                   <button
                     type="button"
                     onClick={() => setBoxCalcMode('quick')}
-                    className={`py-2 rounded-xl text-xs font-extrabold transition-all ${boxCalcMode === 'quick' ? 'bg-white text-indigo-700 shadow-xs' : 'text-slate-600'}`}
+                    className={`py-2 px-2 rounded-xl text-xs font-extrabold transition-all ${boxCalcMode === 'quick' ? 'bg-white text-indigo-700 shadow-xs' : 'text-slate-600'}`}
                   >
-                    חישוב מהיר לפי כמות ומשקל ממוצע
+                    חישוב מהיר
                   </button>
                 </div>
 
-                <div className="grid grid-cols-2 gap-2.5 text-xs bg-slate-50/90 p-3 rounded-2xl ring-1 ring-slate-200/70">
+                <div className="grid grid-cols-2 gap-2.5 text-xs bg-slate-50 p-3 rounded-2xl border border-slate-200">
                   <div>
-                    <label className="block font-bold text-stone-600 mb-1">משקל קרטון ריק (גרם)</label>
-                    <input type="number" min="0" step="50" value={boxTareWeightGr} onChange={e => setBoxTareWeightGr(Number(e.target.value))} className="w-full p-2 border border-stone-200 rounded-xl font-bold text-center bg-white" dir="ltr" />
+                    <label className="block font-bold text-slate-600 mb-1">משקל קרטון ריק (גרם)</label>
+                    <input type="number" min="0" step="50" value={boxTareWeightGr} onChange={e => setBoxTareWeightGr(Number(e.target.value))} className="w-full p-2 border border-slate-200 rounded-xl font-bold text-center bg-white" dir="ltr" />
                   </div>
                   <div>
-                    <label className="block font-bold text-stone-600 mb-1">מגבלת משקל מקסימלית לארגז (ק"ג)</label>
-                    <input type="number" min="1" step="0.5" value={boxMaxWeightKg} onChange={e => setBoxMaxWeightKg(Number(e.target.value))} className="w-full p-2 border border-stone-200 rounded-xl font-bold text-center bg-white" dir="ltr" />
+                    <label className="block font-bold text-slate-600 mb-1">מגבלת משקל מקסימלית לארגז (ק"ג)</label>
+                    <input type="number" min="1" step="0.5" value={boxMaxWeightKg} onChange={e => setBoxMaxWeightKg(Number(e.target.value))} className="w-full p-2 border border-slate-200 rounded-xl font-bold text-center bg-white" dir="ltr" />
                   </div>
                 </div>
 
@@ -11672,7 +13097,7 @@ export default function App() {
                         const matched = inventoryList.find(b => b.id === row.bookId) || inventoryList[0];
                         const estGr = matched ? getBookEstimatedWeightGr(matched, inventoryList) : 650;
                         return (
-                          <div key={idx} className="flex items-center gap-2 bg-slate-50 p-2 rounded-xl ring-1 ring-slate-200/70 text-xs">
+                          <div key={idx} className="flex items-center gap-2 bg-slate-50 p-2 rounded-xl border border-slate-200 text-xs">
                             <select
                               value={matched?.id || ''}
                               onChange={e => setBoxCalcItems(prev => prev.map((it, i) => i === idx ? { ...it, bookId: e.target.value } : it))}
@@ -11707,19 +13132,83 @@ export default function App() {
                       })}
                     </div>
                   </div>
+                ) : boxCalcMode === 'pages' ? (
+                  <div className="space-y-3 bg-slate-50 p-4 rounded-2xl border border-slate-200 text-xs">
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                      <div>
+                        <label className="block font-bold text-slate-700 mb-1">כמות עמודים</label>
+                        <input type="number" min="8" step="16" value={boxCalcPages} onChange={e => setBoxCalcPages(Number(e.target.value))} className="w-full p-2 border border-slate-200 rounded-xl font-bold text-center bg-white" dir="ltr" />
+                      </div>
+                      <div>
+                        <label className="block font-bold text-slate-700 mb-1">סוג כריכה</label>
+                        <select value={boxCalcBinding} onChange={e => setBoxCalcBinding(e.target.value)} className="w-full p-2 border border-slate-200 rounded-xl font-bold bg-white">
+                          <option value="hard">כריכה קשה (+210g)</option>
+                          <option value="soft">כריכה רכה (+52g)</option>
+                          <option value="booklet">חוברת סיכות (+22g)</option>
+                        </select>
+                      </div>
+                      <div>
+                        <label className="block font-bold text-slate-700 mb-1">סוג נייר</label>
+                        <select value={boxCalcPaperGsm} onChange={e => setBoxCalcPaperGsm(Number(e.target.value))} className="w-full p-2 border border-slate-200 rounded-xl font-bold bg-white">
+                          <option value={80}>נטול עץ 80 גר׳</option>
+                          <option value={90}>קרם תורני 90 גר׳</option>
+                          <option value={100}>עבה 100 גר׳</option>
+                          <option value={115}>כרומו 115 גר׳</option>
+                        </select>
+                      </div>
+                      <div>
+                        <label className="block font-bold text-slate-700 mb-1">פורמט גודל</label>
+                        <select value={boxCalcFormat} onChange={e => setBoxCalcFormat(e.target.value)} className="w-full p-2 border border-slate-200 rounded-xl font-bold bg-white">
+                          <option value="compact">פורמט כיס</option>
+                          <option value="standard">סטנדרטי (17×24)</option>
+                          <option value="large">אלבומי / גדול</option>
+                        </select>
+                      </div>
+                    </div>
+
+                    <div className="flex flex-wrap items-center justify-between gap-2 bg-white p-3 rounded-xl border border-slate-200">
+                      <div>
+                        <span className="text-[11px] text-slate-500 block">משקל משוער לספר בודד:</span>
+                        <span className="text-lg font-black text-[#0F172A] tabular-nums">{estBookWeightFromPagesGr} גרם ({(estBookWeightFromPagesGr / 1000).toFixed(2)} ק"ג)</span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <label className="font-bold text-slate-600">כמות עותקים במשלוח:</label>
+                        <input type="number" min="1" value={boxCalcPageQty} onChange={e => setBoxCalcPageQty(Number(e.target.value))} className="w-20 p-2 border border-slate-200 rounded-xl text-center font-bold" dir="ltr" />
+                      </div>
+                    </div>
+
+                    {userRole === 'admin' && inventoryList.length > 0 && (
+                      <div className="flex flex-wrap items-center gap-2 pt-1">
+                        <select
+                          value={boxCalcApplyBookId || inventoryList[0]?.id || ''}
+                          onChange={e => setBoxCalcApplyBookId(e.target.value)}
+                          className="flex-1 p-2 border border-slate-200 rounded-xl bg-white font-medium"
+                        >
+                          {inventoryList.map(b => <option key={b.id} value={b.id}>{b.title}</option>)}
+                        </select>
+                        <button
+                          type="button"
+                          onClick={handleApplyPagesWeightToBook}
+                          className="bg-[#0F172A] hover:bg-slate-800 text-white px-3.5 py-2 rounded-xl font-bold shrink-0"
+                        >
+                          שמור משקל ועמודים בספר
+                        </button>
+                      </div>
+                    )}
+                  </div>
                 ) : (
                   <div className="grid grid-cols-3 gap-2.5 text-xs">
                     <div>
-                      <label className="block font-bold text-stone-600 mb-1">כמות ספרים</label>
-                      <input type="number" min="1" value={boxCalcBooksCount} onChange={e => setBoxCalcBooksCount(Number(e.target.value))} className="w-full p-2.5 border border-stone-200 rounded-xl font-bold text-center" dir="ltr" />
+                      <label className="block font-bold text-slate-600 mb-1">כמות ספרים</label>
+                      <input type="number" min="1" value={boxCalcBooksCount} onChange={e => setBoxCalcBooksCount(Number(e.target.value))} className="w-full p-2.5 border border-slate-200 rounded-xl font-bold text-center" dir="ltr" />
                     </div>
                     <div>
-                      <label className="block font-bold text-stone-600 mb-1">ספרים בארגז</label>
-                      <input type="number" min="1" value={boxCalcCapacity} onChange={e => setBoxCalcCapacity(Number(e.target.value))} className="w-full p-2.5 border border-stone-200 rounded-xl font-bold text-center" dir="ltr" />
+                      <label className="block font-bold text-slate-600 mb-1">ספרים בארגז</label>
+                      <input type="number" min="1" value={boxCalcCapacity} onChange={e => setBoxCalcCapacity(Number(e.target.value))} className="w-full p-2.5 border border-slate-200 rounded-xl font-bold text-center" dir="ltr" />
                     </div>
                     <div>
-                      <label className="block font-bold text-stone-600 mb-1">משקל ספר (גרם)</label>
-                      <input type="number" min="50" step="50" value={boxCalcAvgWeightGr} onChange={e => setBoxCalcAvgWeightGr(Number(e.target.value))} className="w-full p-2.5 border border-stone-200 rounded-xl font-bold text-center" dir="ltr" />
+                      <label className="block font-bold text-slate-600 mb-1">משקל ספר (גרם)</label>
+                      <input type="number" min="50" step="50" value={boxCalcAvgWeightGr} onChange={e => setBoxCalcAvgWeightGr(Number(e.target.value))} className="w-full p-2.5 border border-slate-200 rounded-xl font-bold text-center" dir="ltr" />
                     </div>
                   </div>
                 )}
@@ -11731,18 +13220,18 @@ export default function App() {
                   </div>
                 )}
 
-                <div className="grid grid-cols-3 gap-2.5 text-center">
-                  <div className="bg-indigo-50 p-3.5 rounded-2xl ring-1 ring-indigo-100">
+                <div className="grid grid-cols-3 gap-2.5 text-center tabular-nums">
+                  <div className="bg-indigo-50 p-3.5 rounded-2xl border border-indigo-100">
                     <span className="text-[11px] font-bold text-indigo-700 block">ארגזים נדרשים</span>
                     <span className="text-2xl font-black text-indigo-900">{activeBoxes}</span>
                     <span className="text-[10px] text-indigo-600 block mt-0.5">~{activeAvgBoxKg.toFixed(1)} ק"ג לארגז</span>
                   </div>
-                  <div className="bg-slate-50 p-3.5 rounded-2xl ring-1 ring-slate-200">
+                  <div className="bg-slate-50 p-3.5 rounded-2xl border border-slate-200">
                     <span className="text-[11px] font-bold text-slate-600 block">משקל ספרים נטו</span>
                     <span className="text-2xl font-black text-slate-800">{activeNetKg} ק"ג</span>
                     <span className="text-[10px] text-slate-500 block mt-0.5">{activeBooks} פריטים</span>
                   </div>
-                  <div className="bg-emerald-50 p-3.5 rounded-2xl ring-1 ring-emerald-200">
+                  <div className="bg-emerald-50 p-3.5 rounded-2xl border border-emerald-200">
                     <span className="text-[11px] font-bold text-emerald-700 block">ברוטו (כולל קרטונים)</span>
                     <span className="text-2xl font-black text-emerald-800">{activeGrossKg} ק"ג</span>
                     <span className="text-[10px] text-emerald-700 block mt-0.5">מוכן לשליח</span>
@@ -12695,6 +14184,530 @@ export default function App() {
           </div>
         );
       })()}
+
+      {/* 1. מודאל מחולל שוברי מתנה / זיכוי דיגיטלי אישי (Digital Gift Vouchers) */}
+      {isVouchersModalOpen && (
+        <div className="fixed inset-0 bg-slate-950/60 backdrop-blur-xs z-[98] flex items-center justify-center p-4">
+          <div className="bg-white rounded-3xl shadow-2xl border border-slate-200 w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden" dir="rtl">
+            <div className="p-5 border-b bg-slate-50 flex justify-between items-center shrink-0">
+              <div>
+                <h3 className="font-extrabold text-slate-900 flex items-center gap-2"><Ticket className="w-5 h-5 text-amber-600" /> מחולל שוברי מתנה וזיכוי אישי</h3>
+                <p className="text-xs text-slate-500 mt-0.5">הנפקת קוד ייחודי לשליחה בוואטסאפ ומימוש בקופה עם ניכוי יתרה אוטומטי</p>
+              </div>
+              <button onClick={() => setIsVouchersModalOpen(false)} className="p-1.5 rounded-xl bg-white border border-slate-200 text-slate-400"><X className="w-4 h-4" /></button>
+            </div>
+            <div className="p-5 overflow-y-auto space-y-5 flex-1">
+              {userRole === 'admin' && (
+                <form onSubmit={handleCreateVoucher} className="bg-slate-50 border border-slate-200 p-4 rounded-2xl space-y-3 text-xs">
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                    <input required placeholder="שם מקבל השובר *" value={voucherForm.recipientName} onChange={e => setVoucherForm({ ...voucherForm, recipientName: e.target.value })} className="p-2.5 border border-slate-200 rounded-xl bg-white" />
+                    <input placeholder="טלפון (לוואטסאפ)" value={voucherForm.recipientPhone} onChange={e => setVoucherForm({ ...voucherForm, recipientPhone: e.target.value })} className="p-2.5 border border-slate-200 rounded-xl bg-white" dir="ltr" />
+                    <input required type="number" min="10" step="10" placeholder="סכום זיכוי ₪ *" value={voucherForm.amount} onChange={e => setVoucherForm({ ...voucherForm, amount: Number(e.target.value) })} className="p-2.5 border border-slate-200 rounded-xl bg-white font-bold" dir="ltr" />
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <input placeholder="ברכה / הקדשה אישית על השובר..." value={voucherForm.message} onChange={e => setVoucherForm({ ...voucherForm, message: e.target.value })} className="p-2.5 border border-slate-200 rounded-xl bg-white" />
+                    <input placeholder="סיבת זיכוי / הערה פנימית..." value={voucherForm.notes} onChange={e => setVoucherForm({ ...voucherForm, notes: e.target.value })} className="p-2.5 border border-slate-200 rounded-xl bg-white" />
+                  </div>
+                  <button type="submit" className="w-full bg-[#0F172A] hover:bg-slate-800 text-white py-2.5 rounded-xl font-bold">
+                    הנפק שובר זיכוי חדש וצור קוד
+                  </button>
+                </form>
+              )}
+
+              <div className="space-y-2.5">
+                {vouchersList.length === 0 ? (
+                  <p className="text-center text-xs text-slate-400 py-8">עדיין לא הונפקו שוברי מתנה במערכת.</p>
+                ) : (
+                  vouchersList.map(v => {
+                    const bal = Number(v.remainingBalance || 0);
+                    const waVoucherText =
+                      `שובר מתנה אישי — הוצאת ספרי ישיבת ירוחם\n` +
+                      `לכבוד: ${v.recipientName}\n` +
+                      `קוד למימוש בדוכן/הזמנה: *${v.code}*\n` +
+                      `סכום זיכוי זמין: *₪${bal.toLocaleString()}*\n` +
+                      (v.message ? `\n"${v.message}"\n` : '') +
+                      `\nנשמח לראותכם בדוכן הספרים או בהזמנה מול ההוצאה.`;
+                    return (
+                      <div key={v.id} className="p-3.5 bg-white border border-slate-200 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+                        <div className="space-y-1">
+                          <div className="flex items-center gap-2">
+                            <span className="font-mono font-black bg-slate-900 text-white px-2.5 py-0.5 rounded-md" dir="ltr">{v.code}</span>
+                            <span className="font-extrabold text-slate-900">{v.recipientName}</span>
+                            <span className={`px-2 py-0.5 rounded-md text-[10px] font-bold ${bal === 0 ? 'bg-slate-100 text-slate-500' : bal < Number(v.initialAmount) ? 'bg-amber-50 text-amber-800' : 'bg-emerald-50 text-emerald-700'}`}>
+                              {bal === 0 ? 'מומש במלואו' : bal < Number(v.initialAmount) ? 'יתרה חלקית' : 'פעיל'}
+                            </span>
+                          </div>
+                          <p className="text-slate-500">הונפק ב-{v.date} · סכום מקורי: ₪{Number(v.initialAmount || 0).toLocaleString()} {v.message ? `· "${v.message}"` : ''}</p>
+                        </div>
+                        <div className="flex items-center gap-2 shrink-0 tabular-nums">
+                          <span className="text-base font-black text-emerald-700 bg-emerald-50 px-3 py-1 rounded-xl border border-emerald-200">יתרה: ₪{bal.toLocaleString()}</span>
+                          {bal > 0 && (
+                            <>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setPosVoucherCodeInput(v.code);
+                                  handleApplyPosVoucher(v.code);
+                                  setIsVouchersModalOpen(false);
+                                  setActiveTab('pos');
+                                }}
+                                className="bg-slate-100 hover:bg-slate-200 text-slate-800 px-2.5 py-1.5 rounded-xl font-bold"
+                              >
+                                החל בקופה
+                              </button>
+                              <a
+                                href={`https://wa.me/${formatWhatsAppPhone(v.recipientPhone) || ''}?text=${encodeURIComponent(waVoucherText)}`}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="bg-emerald-600 hover:bg-emerald-700 text-white px-2.5 py-1.5 rounded-xl font-bold flex items-center gap-1"
+                              >
+                                <MessageCircle className="w-3.5 h-3.5" /> שלח
+                              </a>
+                            </>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* 2. מודאל יעדי גיוס והקדשות למהדורות חדשות (Fundraising & Dedications) */}
+      {isDedicationsModalOpen && (() => {
+        const currentProjKey = dedicationForm.projectKey || 'general';
+        const targetAmount = Number(dedicationTargets[currentProjKey] || 25000);
+        const projectDedications = dedicationsList.filter(d => currentProjKey === 'ALL' || d.projectKey === currentProjKey);
+        const totalRaised = projectDedications.filter(d => d.paid).reduce((s, d) => s + Number(d.amount || 0), 0);
+        const pct = Math.min(100, targetAmount > 0 ? Math.round((totalRaised / targetAmount) * 100) : 0);
+
+        return (
+          <div className="fixed inset-0 bg-slate-950/60 backdrop-blur-xs z-[98] flex items-center justify-center p-4">
+            <div className="bg-white rounded-3xl shadow-2xl border border-slate-200 w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden" dir="rtl">
+              <div className="p-5 border-b bg-slate-50 flex justify-between items-center shrink-0">
+                <div>
+                  <h3 className="font-extrabold text-slate-900 flex items-center gap-2"><Heart className="w-5 h-5 text-[#B91C1C]" /> יעדי גיוס והקדשות למהדורות חדשות</h3>
+                  <p className="text-xs text-slate-500 mt-0.5">ניהול תורמים, הקדשות לעילוי נשמת / רפואה / זכות והגדרת יעד גיוס לכל ספר בהפקה</p>
+                </div>
+                <button onClick={() => setIsDedicationsModalOpen(false)} className="p-1.5 rounded-xl bg-white border border-slate-200 text-slate-400"><X className="w-4 h-4" /></button>
+              </div>
+              <div className="p-5 overflow-y-auto space-y-5 flex-1">
+                <div className="bg-slate-50 border border-slate-200 p-4 rounded-2xl space-y-3 text-xs tabular-nums">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <div>
+                      <label className="block font-bold text-slate-600 mb-1">ספר / פרויקט בהפקה:</label>
+                      <select
+                        value={currentProjKey}
+                        onChange={e => setDedicationForm({ ...dedicationForm, projectKey: e.target.value })}
+                        className="w-full p-2.5 border border-slate-200 rounded-xl bg-white font-bold"
+                      >
+                        <option value="general">קרן ההוצאה הכללית</option>
+                        {tasksList.map(t => <option key={t.id} value={t.id}>{t.title}</option>)}
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block font-bold text-slate-600 mb-1">יעד גיוס לפרויקט (₪):</label>
+                      <input
+                        type="number"
+                        min="0"
+                        step="500"
+                        value={targetAmount}
+                        onChange={e => handleSaveDedicationTarget(currentProjKey, e.target.value)}
+                        className="w-full p-2.5 border border-slate-200 rounded-xl bg-white font-bold"
+                        dir="ltr"
+                      />
+                    </div>
+                  </div>
+                  <div className="space-y-1.5">
+                    <div className="flex justify-between font-bold">
+                      <span>גויס ושולם: ₪{totalRaised.toLocaleString()}</span>
+                      <span>יעד: ₪{targetAmount.toLocaleString()} ({pct}%)</span>
+                    </div>
+                    <div className="w-full h-2.5 bg-slate-200 rounded-full overflow-hidden">
+                      <div className="h-full bg-[#B91C1C] transition-all duration-300" style={{ width: `${pct}%` }} />
+                    </div>
+                  </div>
+                </div>
+
+                {userRole === 'admin' && (
+                  <form onSubmit={handleAddDedication} className="bg-white border border-slate-200 p-4 rounded-2xl space-y-2.5 text-xs">
+                    <h4 className="font-extrabold text-slate-800">הוספת הקדשה ותרומה חדשה</h4>
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                      <input required placeholder="שם התורם *" value={dedicationForm.donorName} onChange={e => setDedicationForm({ ...dedicationForm, donorName: e.target.value })} className="p-2.5 border border-slate-200 rounded-xl" />
+                      <input placeholder="טלפון התורם" value={dedicationForm.donorPhone} onChange={e => setDedicationForm({ ...dedicationForm, donorPhone: e.target.value })} className="p-2.5 border border-slate-200 rounded-xl" dir="ltr" />
+                      <input required type="number" min="50" step="50" placeholder="סכום תרומה ₪ *" value={dedicationForm.amount} onChange={e => setDedicationForm({ ...dedicationForm, amount: Number(e.target.value) })} className="p-2.5 border border-slate-200 rounded-xl font-bold" dir="ltr" />
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                      <select value={dedicationForm.dedicationType} onChange={e => setDedicationForm({ ...dedicationForm, dedicationType: e.target.value })} className="p-2.5 border border-slate-200 rounded-xl font-bold bg-slate-50">
+                        <option value="לעילוי נשמת">לעילוי נשמת</option>
+                        <option value="לרפואה שלמה">לרפואה שלמה</option>
+                        <option value="לזכות והצלחה">לזכות והצלחה</option>
+                        <option value="הקדשה כללית">הקדשה כללית</option>
+                      </select>
+                      <input placeholder="נוסח מדויק להדפסה (למשל פלוני בן אלמוני)..." value={dedicationForm.dedicationText} onChange={e => setDedicationForm({ ...dedicationForm, dedicationText: e.target.value })} className="sm:col-span-2 p-2.5 border border-slate-200 rounded-xl" />
+                    </div>
+                    <div className="flex items-center justify-between pt-1">
+                      <label className="flex items-center gap-2 font-bold text-slate-700 cursor-pointer">
+                        <input type="checkbox" checked={dedicationForm.paid} onChange={e => setDedicationForm({ ...dedicationForm, paid: e.target.checked })} className="w-4 h-4 rounded" />
+                        שולם בפועל
+                      </label>
+                      <button type="submit" className="bg-[#0F172A] hover:bg-slate-800 text-white px-4 py-2 rounded-xl font-bold">
+                        שמור הקדשה
+                      </button>
+                    </div>
+                  </form>
+                )}
+
+                <div className="space-y-2">
+                  {projectDedications.length === 0 ? (
+                    <p className="text-center text-xs text-slate-400 py-6">אין הקדשות רשומות עדיין לפרויקט זה.</p>
+                  ) : (
+                    projectDedications.map(d => (
+                      <div key={d.id} className="p-3.5 bg-slate-50 border border-slate-200 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+                        <div className="space-y-0.5">
+                          <div className="flex items-center gap-2">
+                            <span className="bg-rose-50 text-[#B91C1C] border border-rose-200 px-2 py-0.5 rounded-md text-[10px] font-bold">{d.dedicationType}</span>
+                            <span className="font-extrabold text-slate-900">{d.donorName}</span>
+                            <span className="text-slate-500">({d.bookTitle})</span>
+                          </div>
+                          {d.dedicationText && <p className="text-slate-700 font-medium">נוסח להגהת דפוס: "{d.dedicationText}"</p>}
+                        </div>
+                        <div className="flex items-center gap-2 shrink-0 tabular-nums">
+                          <span className="font-black text-slate-900">₪{Number(d.amount || 0).toLocaleString()}</span>
+                          <button
+                            type="button"
+                            onClick={() => handleToggleDedicationPaid(d)}
+                            className={`px-2.5 py-1 rounded-lg font-bold ${d.paid ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-amber-50 text-amber-800 border border-amber-200'}`}
+                          >
+                            {d.paid ? 'שולם' : 'התחייבות פתוחה'}
+                          </button>
+                          <a
+                            href={`https://wa.me/${formatWhatsAppPhone(d.donorPhone) || ''}?text=${encodeURIComponent(`שלום ${d.donorName}, תודה גדולה על תרומתך למהדורת "${d.bookTitle}".\nאנא אשר כי נוסח ההקדשה מדויק לדפוס:\n"${d.dedicationType} ${d.dedicationText}"`)}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="bg-emerald-600 text-white px-2.5 py-1 rounded-lg font-bold"
+                          >
+                            אישור הגהה
+                          </a>
+                        </div>
+                      </div>
+                    ))
+                  )}
+                </div>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
+
+      {/* 3. מודאל סגירת חשבון ארגז קהילתי והחזרות למחסן */}
+      {closingBoxTarget && (
+        <div className="fixed inset-0 bg-slate-950/60 backdrop-blur-xs z-[99] flex items-center justify-center p-4">
+          <div className="bg-white rounded-3xl shadow-2xl border border-slate-200 w-full max-w-lg max-h-[90vh] flex flex-col overflow-hidden" dir="rtl">
+            <div className="p-5 border-b bg-slate-50 flex justify-between items-center shrink-0">
+              <div>
+                <h3 className="font-extrabold text-slate-900">סגירת חשבון — {closingBoxTarget.communityName}</h3>
+                <p className="text-xs text-slate-500 mt-0.5">הזן כמה עותקים מכל ספר חזרו למחסן — המערכת תחשב מכירות ותזכה את המלאי</p>
+              </div>
+              <button onClick={() => setClosingBoxTarget(null)} className="p-1.5 rounded-xl bg-white border border-slate-200 text-slate-400"><X className="w-4 h-4" /></button>
+            </div>
+            <form onSubmit={handleCloseCommunityBox} className="p-5 overflow-y-auto space-y-4 flex-1 text-xs">
+              <div className="space-y-2.5">
+                {(closingBoxTarget.items || []).map(it => {
+                  const retQty = Math.max(0, Math.min(it.sentQty, Number(closingBoxReturns[it.bookId] ?? 0)));
+                  const soldQty = Math.max(0, it.sentQty - retQty);
+                  return (
+                    <div key={it.bookId} className="p-3 bg-slate-50 border border-slate-200 rounded-xl flex items-center justify-between gap-3">
+                      <div>
+                        <p className="font-bold text-slate-900">{it.title}</p>
+                        <p className="text-slate-500">נשלחו: {it.sentQty} · נמכרו: <strong>{soldQty}</strong> (₪{(soldQty * Number(it.unitPrice || 0)).toLocaleString()})</p>
+                      </div>
+                      <div className="text-center">
+                        <label className="block text-[10px] font-bold text-slate-600 mb-1">חזרו למחסן:</label>
+                        <input
+                          type="number"
+                          min="0"
+                          max={it.sentQty}
+                          value={retQty}
+                          onChange={e => setClosingBoxReturns(prev => ({ ...prev, [it.bookId]: Number(e.target.value) }))}
+                          className="w-16 p-1.5 border border-slate-200 rounded-lg text-center font-bold bg-white"
+                          dir="ltr"
+                        />
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+              <div className="flex items-center justify-between gap-2 bg-slate-50 p-3 rounded-xl border border-slate-200">
+                <span className="font-bold text-slate-700">אמצעי תשלום מהשגריר:</span>
+                <select value={closingBoxPaymentMethod} onChange={e => setClosingBoxPaymentMethod(e.target.value)} className="p-2 border border-slate-200 rounded-lg bg-white font-bold">
+                  <option value="ביט">ביט</option>
+                  <option value="פייבוקס">פייבוקס</option>
+                  <option value="מזומן">מזומן</option>
+                  <option value="העברה בנקאית">העברה בנקאית</option>
+                </select>
+              </div>
+              <button type="submit" className="w-full bg-emerald-600 hover:bg-emerald-700 text-white py-3 rounded-xl font-extrabold">
+                אשר סגירת ארגז, זיכוי מלאי ותיעוד הכנסה
+              </button>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* 4. מודאל מצב ספירה קולית רציפה במחסן */}
+      {isContinuousVoiceCountOpen && (
+        <div className="fixed inset-0 bg-slate-950/65 backdrop-blur-xs z-[98] flex items-center justify-center p-4">
+          <div className="bg-white rounded-3xl shadow-2xl border border-slate-200 w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden" dir="rtl">
+            <div className="p-5 bg-[#0F172A] text-white flex justify-between items-center shrink-0">
+              <div>
+                <h3 className="font-extrabold flex items-center gap-2"><Mic className="w-5 h-5 text-rose-400" /> ספירה קולית רציפה במחסן</h3>
+                <p className="text-xs text-slate-300 mt-0.5">הקרא ברצף שם ספר וכמות (לדוג׳: "מסילת ישרים 40, כעץ שתול 15, להשקות את הגן 22") לעדכון מרוכז</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  if (voiceCountListening) handleToggleContinuousVoiceCount();
+                  setIsContinuousVoiceCountOpen(false);
+                }}
+                className="p-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-white"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="p-5 overflow-y-auto space-y-4 flex-1 text-xs">
+              <div className="flex flex-wrap items-center justify-between gap-2 bg-slate-50 border border-slate-200 p-3.5 rounded-2xl">
+                <button
+                  type="button"
+                  onClick={handleToggleContinuousVoiceCount}
+                  className={`px-4 py-2.5 rounded-xl font-extrabold flex items-center gap-2 ${
+                    voiceCountListening ? 'bg-[#B91C1C] text-white' : 'bg-[#0F172A] hover:bg-slate-800 text-white'
+                  }`}
+                >
+                  {voiceCountListening ? <><MicOff className="w-4 h-4" /> עצור האזנה</> : <><Mic className="w-4 h-4" /> הפעל מיקרופון לספירה</>}
+                </button>
+                <div className="flex items-center gap-1.5">
+                  <span className="font-bold text-slate-600">מצב עדכון:</span>
+                  <select value={voiceCountMode} onChange={e => setVoiceCountMode(e.target.value)} className="p-2 border border-slate-200 rounded-xl bg-white font-bold">
+                    <option value="set">קבע ככמות מדויקת במדף</option>
+                    <option value="add">הוסף למלאי הקיים</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <div className="flex justify-between items-center">
+                  <label className="font-bold text-slate-700">תמלול חי (ניתן גם להקליד או לתקן כאן ישירות):</label>
+                  <button
+                    type="button"
+                    onClick={() => setVoiceCountQueue(parseContinuousVoiceStockText(voiceCountTranscript))}
+                    className="font-bold text-indigo-700 hover:underline"
+                  >
+                    פענח שורות מהטקסט
+                  </button>
+                </div>
+                <textarea
+                  rows="3"
+                  value={voiceCountTranscript}
+                  onChange={e => {
+                    setVoiceCountTranscript(e.target.value);
+                    const parsed = parseContinuousVoiceStockText(e.target.value);
+                    if (parsed.length > 0) setVoiceCountQueue(parsed);
+                  }}
+                  placeholder="דוגמה: אותך אבקש 35, ונהר יוצא מעדן 20, כעץ שתול 50"
+                  className="w-full p-3 border border-slate-200 rounded-2xl bg-slate-50 focus:bg-white text-sm"
+                />
+              </div>
+
+              <div className="space-y-2">
+                <h4 className="font-extrabold text-slate-800">מדפים שזוהו לעדכון ({voiceCountQueue.length}):</h4>
+                {voiceCountQueue.length === 0 ? (
+                  <p className="text-center text-slate-400 bg-slate-50 border border-dashed border-slate-200 p-6 rounded-2xl">
+                    התחל לדבר או להקליד שורות בפורמט "שם ספר + מספר עותקים" — הפריטים יופיעו כאן אוטומטית.
+                  </p>
+                ) : (
+                  <div className="space-y-2 max-h-56 overflow-y-auto">
+                    {voiceCountQueue.map((row, idx) => (
+                      <div key={row.bookId} className="p-3 bg-white border border-slate-200 rounded-xl flex items-center justify-between gap-2 tabular-nums">
+                        <div>
+                          <p className="font-extrabold text-slate-900">{row.title}</p>
+                          <p className="text-[11px] text-slate-500">נוכחי במחסן: {row.currentStock} ← חדש: <strong>{voiceCountMode === 'add' ? row.currentStock + row.qty : row.qty}</strong></p>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <input
+                            type="number"
+                            min="0"
+                            value={row.qty}
+                            onChange={e => setVoiceCountQueue(prev => prev.map((it, i) => i === idx ? { ...it, qty: Number(e.target.value) } : it))}
+                            className="w-20 p-1.5 border border-slate-200 rounded-lg text-center font-bold"
+                            dir="ltr"
+                          />
+                          <button type="button" onClick={() => setVoiceCountQueue(prev => prev.filter((_, i) => i !== idx))} className="p-1 text-slate-400 hover:text-rose-600"><Trash2 className="w-4 h-4" /></button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              <button
+                type="button"
+                disabled={voiceCountQueue.length === 0}
+                onClick={handleCommitVoiceCountQueue}
+                className="w-full bg-emerald-600 hover:bg-emerald-700 disabled:opacity-40 text-white py-3 rounded-xl font-extrabold flex items-center justify-center gap-2"
+              >
+                <CheckCircle className="w-4 h-4" /> אשר ועדכן את כל המדפים בבת אחת ({voiceCountQueue.length})
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* 5. מודאל מפת חום גיאוגרפית של הקוראים והבוגרים */}
+      {isGeoHeatmapOpen && (
+        <div className="fixed inset-0 bg-slate-950/60 backdrop-blur-xs z-[98] flex items-center justify-center p-4">
+          <div className="bg-white rounded-3xl shadow-2xl border border-slate-200 w-full max-w-3xl max-h-[90vh] flex flex-col overflow-hidden" dir="rtl">
+            <div className="p-5 border-b bg-slate-50 flex justify-between items-center shrink-0">
+              <div>
+                <h3 className="font-extrabold text-slate-900 flex items-center gap-2"><Globe className="w-5 h-5 text-[#B91C1C]" /> מפת חום גיאוגרפית — ריכוזי קוראים ובוגרים בארץ</h3>
+                <p className="text-xs text-slate-500 mt-0.5">ניתוח כתובות מלקוחות קבועים, הזמנות אתר, מנויים, חנויות וארגזי קהילות ({geoHeatmapData.totalTracked} נקודות מזוהות)</p>
+              </div>
+              <button onClick={() => setIsGeoHeatmapOpen(false)} className="p-1.5 rounded-xl bg-white border border-slate-200 text-slate-400"><X className="w-4 h-4" /></button>
+            </div>
+
+            <div className="p-5 overflow-y-auto grid grid-cols-1 md:grid-cols-12 gap-5 flex-1">
+              {/* מפה סכמטית של ארץ ישראל עם נקודות חום לפי ריכוז קהל */}
+              <div className="md:col-span-5 bg-slate-50 border border-slate-200 rounded-2xl p-4 flex flex-col items-center justify-center">
+                <svg viewBox="0 0 240 340" className="w-full max-w-[230px] h-auto">
+                  <path
+                    d="M148,18 L175,32 L170,92 L182,148 L174,195 L164,232 L148,278 L132,322 L116,320 L102,258 L84,218 L92,168 L104,118 L112,68 L128,32 Z"
+                    fill="#E2E8F0"
+                    stroke="#94A3B8"
+                    strokeWidth="2"
+                  />
+                  {geoHeatmapData.regions.map(reg => {
+                    const intensity = reg.totalTouchpoints / geoHeatmapData.maxTouchpoints;
+                    const rSize = 8 + Math.round(intensity * 18);
+                    const activeSel = geoSelectedRegion === reg.name;
+                    return (
+                      <g
+                        key={reg.name}
+                        onClick={() => setGeoSelectedRegion(activeSel ? 'ALL' : reg.name)}
+                        className="cursor-pointer"
+                      >
+                        <circle
+                          cx={reg.cx}
+                          cy={reg.cy}
+                          r={rSize}
+                          fill={reg.totalTouchpoints === 0 ? '#94A3B8' : intensity > 0.6 ? '#B91C1C' : intensity > 0.25 ? '#D97706' : '#2563EB'}
+                          fillOpacity={activeSel ? 0.92 : 0.68}
+                          stroke="#FFFFFF"
+                          strokeWidth="2"
+                        />
+                        <text x={reg.cx} y={reg.cy + 3} textAnchor="middle" fill="#FFFFFF" fontSize="9" fontWeight="bold">
+                          {reg.totalTouchpoints}
+                        </text>
+                      </g>
+                    );
+                  })}
+                </svg>
+                <p className="text-[11px] text-slate-500 text-center mt-2">לחץ על אזור במפה או ברשימה לסינון ערים</p>
+              </div>
+
+              {/* פירוט אזורים וערים מרכזיות */}
+              <div className="md:col-span-7 space-y-2.5 tabular-nums">
+                {geoHeatmapData.regions.map(reg => {
+                  const pct = Math.round((reg.totalTouchpoints / geoHeatmapData.maxTouchpoints) * 100);
+                  const isSel = geoSelectedRegion === reg.name;
+                  return (
+                    <div
+                      key={reg.name}
+                      onClick={() => setGeoSelectedRegion(isSel ? 'ALL' : reg.name)}
+                      className={`p-3.5 rounded-2xl border cursor-pointer transition-all space-y-2 ${
+                        isSel ? 'bg-rose-50/70 border-[#B91C1C]' : 'bg-white border-slate-200 hover:bg-slate-50'
+                      }`}
+                    >
+                      <div className="flex justify-between items-center text-xs">
+                        <span className="font-extrabold text-slate-900">{reg.name}</span>
+                        <span className="font-black text-[#0F172A]">{reg.totalTouchpoints} נקודות קהל</span>
+                      </div>
+                      <div className="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+                        <div className="h-full bg-[#B91C1C] rounded-full" style={{ width: `${Math.max(4, pct)}%` }} />
+                      </div>
+                      <div className="flex flex-wrap gap-2 text-[11px] text-slate-600">
+                        <span>בוגרים/לקוחות: <strong>{reg.customers}</strong></span>·
+                        <span>הזמנות אתר: <strong>{reg.orders}</strong></span>·
+                        <span>מנויים: <strong>{reg.subscribers}</strong></span>·
+                        <span>חנויות: <strong>{reg.suppliers}</strong></span>·
+                        <span>ארגזי קהילה: <strong>{reg.boxes}</strong></span>
+                      </div>
+                      {reg.topCities.length > 0 && (
+                        <div className="flex flex-wrap gap-1 pt-0.5">
+                          {reg.topCities.map(([cityName, cnt]) => (
+                            <span key={cityName} className="text-[10px] bg-slate-100 text-slate-700 px-2 py-0.5 rounded-md font-bold">
+                              {cityName} ({cnt})
+                            </span>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* 6. מודאל קמפיין בזק לפי לוח השנה העברי */}
+      {flashCampaignModal && (
+        <div className="fixed inset-0 bg-slate-950/60 backdrop-blur-xs z-[99] flex items-center justify-center p-4">
+          <div className="bg-white rounded-3xl shadow-2xl border border-slate-200 w-full max-w-lg overflow-hidden" dir="rtl">
+            <div className="p-5 bg-[#0F172A] text-white flex justify-between items-center">
+              <div>
+                <h3 className="font-extrabold text-base">{flashCampaignModal.title}</h3>
+                <p className="text-xs text-slate-300 mt-0.5">{flashCampaignModal.hebrewDateText}</p>
+              </div>
+              <button onClick={() => setFlashCampaignModal(null)} className="p-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-white"><X className="w-4 h-4" /></button>
+            </div>
+            <div className="p-5 space-y-4 text-xs">
+              <div>
+                <label className="block font-bold text-slate-700 mb-1">נוסח הודעת קמפיין בזק (מוכן לעריכה ושליחה לוואטסאפ):</label>
+                <textarea
+                  rows="5"
+                  value={flashCampaignModal.draftText}
+                  onChange={e => setFlashCampaignModal(prev => ({ ...prev, draftText: e.target.value }))}
+                  className="w-full p-3 border border-slate-200 rounded-2xl bg-slate-50 focus:bg-white text-sm leading-relaxed"
+                />
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    navigator.clipboard?.writeText(flashCampaignModal.draftText);
+                    showToast('נוסח קמפיין הבזק הועתק!', 'success');
+                  }}
+                  className="bg-slate-100 hover:bg-slate-200 text-slate-800 py-2.5 rounded-xl font-bold flex items-center justify-center gap-1.5"
+                >
+                  <Copy className="w-4 h-4" /> העתק הודעה
+                </button>
+                <a
+                  href={`https://wa.me/?text=${encodeURIComponent(flashCampaignModal.draftText)}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="bg-emerald-600 hover:bg-emerald-700 text-white py-2.5 rounded-xl font-bold flex items-center justify-center gap-1.5"
+                >
+                  <MessageCircle className="w-4 h-4" /> פתח וואטסאפ לשליחה
+                </a>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
