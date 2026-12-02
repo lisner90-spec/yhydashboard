@@ -10707,7 +10707,7 @@ export default function App() {
 
         // מצב 1: חישוב מדויק לפי ספרי הקטלוג
         const resolvedRows = boxCalcItems.map(row => {
-          const book = inventoryList.find(b => b.id === row.bookId);
+          const book = inventoryList.find(b => b.id === row.bookId) || inventoryList[0];
           const qty = Math.max(0, Number(row.qty || 0));
           const unitGr = book ? getBookEstimatedWeightGr(book, inventoryList) : 650;
           return { book, qty, unitGr, rowGr: qty * unitGr };
@@ -10738,7 +10738,7 @@ export default function App() {
         const activeAvgBoxKg = boxCalcMode === 'exact' ? exactAvgBoxKg : quickAvgBoxKg;
         const isOverBoxLimit = activeBoxes > 0 && (activeAvgBoxKg > maxBoxKg || (boxCalcMode === 'exact' && resolvedRows.some(r => (r.unitGr + tareGr) > maxBoxGr)));
 
-        const handleCopyCourierSummary = () => {
+        const handleCopyCourierSummary = async () => {
           const linesText = boxCalcMode === 'exact'
             ? resolvedRows.map(r => `• ${r.book.title}: ${r.qty} יח׳ (${((r.rowGr) / 1000).toFixed(2)} ק"ג)`).join('\n')
             : `• סה"כ ספרים: ${quickBooks} (משקל ממוצע ${quickWeightGr} גרם ליח׳)`;
@@ -10749,7 +10749,22 @@ export default function App() {
             `• משקל ספרים נטו: ${activeNetKg} ק"ג\n` +
             `• *משקל משלוח כולל (ברוטו): ${activeGrossKg} ק"ג* (ממוצע ~${activeAvgBoxKg.toFixed(1)} ק"ג לארגז)\n` +
             `${linesText ? `\n*פירוט תכולה:*\n${linesText}` : ''}`;
-          navigator.clipboard?.writeText(msg);
+          try {
+            if (navigator.clipboard?.writeText) {
+              await navigator.clipboard.writeText(msg);
+            } else {
+              throw new Error('fallback');
+            }
+          } catch {
+            const ta = document.createElement('textarea');
+            ta.value = msg;
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.select();
+            try { document.execCommand('copy'); } catch {}
+            document.body.removeChild(ta);
+          }
           showToast('סיכום המשלוח לשליח הועתק לוואטסאפ!', 'success');
         };
 
@@ -10806,12 +10821,12 @@ export default function App() {
                     </div>
                     <div className="space-y-2 max-h-52 overflow-y-auto pl-1">
                       {boxCalcItems.map((row, idx) => {
-                        const matched = inventoryList.find(b => b.id === row.bookId);
+                        const matched = inventoryList.find(b => b.id === row.bookId) || inventoryList[0];
                         const estGr = matched ? getBookEstimatedWeightGr(matched, inventoryList) : 650;
                         return (
                           <div key={idx} className="flex items-center gap-2 bg-slate-50 p-2 rounded-xl ring-1 ring-slate-200/70 text-xs">
                             <select
-                              value={row.bookId}
+                              value={matched?.id || ''}
                               onChange={e => setBoxCalcItems(prev => prev.map((it, i) => i === idx ? { ...it, bookId: e.target.value } : it))}
                               className="flex-1 p-2 border border-slate-200 rounded-xl bg-white font-medium"
                             >
