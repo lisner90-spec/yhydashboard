@@ -45,25 +45,25 @@ try {
 // נתוני בסיס — מחירון ספרי ישיבת ירוחם
 // ==========================================
 const initialInventory = [
-  { id: 'book_1', title: 'אותך אבקש - שערים לימי התשובה', author: 'הוצאת ישיבת ירוחם', isbn: '', threshold: 30, publisherStock: 0, productionCost: 10.03, royaltyPct: 0, prices: { catalog: 98, general: 59, supplier: 29, yeshiva: 50, yeshivaGuest: 59 }, editions: [{ name: 'מהדורה 1', printRun: 0 }], breakdown: [], updatedAt: Date.now() },
-  { id: 'book_2', title: 'ונהר יוצא מעדן - חגי תשרי', author: 'הוצאת ישיבת ירוחם', isbn: '', threshold: 30, publisherStock: 0, productionCost: 14.04, royaltyPct: 0, prices: { catalog: 98, general: 60, supplier: 30, yeshiva: 40, yeshivaGuest: 50 }, editions: [{ name: 'מהדורה 1', printRun: 0 }], breakdown: [], updatedAt: Date.now() },
-  { id: 'book_3', title: 'ונהר יוצא מעדן - מועדי חורף', author: 'הוצאת ישיבת ירוחם', isbn: '', threshold: 30, publisherStock: 0, productionCost: 14.04, royaltyPct: 0, prices: { catalog: 98, general: 60, supplier: 30, yeshiva: 40, yeshivaGuest: 50 }, editions: [{ name: 'מהדורה 1', printRun: 0 }], breakdown: [], updatedAt: Date.now() },
-  { id: 'book_4', title: 'ונהר יוצא מעדן - חגי האביב', author: 'הוצאת ישיבת ירוחם', isbn: '', threshold: 30, publisherStock: 0, productionCost: 14.04, royaltyPct: 0, prices: { catalog: 98, general: 60, supplier: 30, yeshiva: 40, yeshivaGuest: 50 }, editions: [{ name: 'מהדורה 1', printRun: 0 }], breakdown: [], updatedAt: Date.now() },
-  { id: 'book_5', title: 'ונהר יוצא מעדן סט', author: 'הוצאת ישיבת ירוחם', isbn: '', threshold: 20, publisherStock: 0, productionCost: 42.13, royaltyPct: 0, isSet: true, setComponents: ['book_2', 'book_3', 'book_4'], prices: { catalog: 0, general: 160, supplier: 90, yeshiva: 120, yeshivaGuest: 140 }, editions: [{ name: 'מהדורה 1', printRun: 0 }], breakdown: [], updatedAt: Date.now() },
-  { id: 'book_6', title: 'ונהר יוצא מעדן - אכילה ומצוותיה', author: 'הוצאת ישיבת ירוחם', isbn: '', threshold: 30, publisherStock: 0, productionCost: 16.52, royaltyPct: 0, prices: { catalog: 98, general: 69, supplier: 32, yeshiva: 45, yeshivaGuest: 54 }, editions: [{ name: 'מהדורה 1', printRun: 0 }], breakdown: [], updatedAt: Date.now() },
-  { id: 'book_7', title: 'להשקות את הגן - סנהדרין', author: 'הוצאת ישיבת ירוחם', isbn: '', threshold: 30, publisherStock: 0, productionCost: 17.84, royaltyPct: 0, prices: { catalog: 108, general: 69, supplier: 30, yeshiva: 50, yeshivaGuest: 50 }, editions: [{ name: 'מהדורה 1', printRun: 0 }], breakdown: [], updatedAt: Date.now() },
-  { id: 'book_8', title: 'להשקות את הגן - סוכה', author: 'הוצאת ישיבת ירוחם', isbn: '', threshold: 30, publisherStock: 0, productionCost: 12.50, royaltyPct: 0, prices: { catalog: 98, general: 59, supplier: 28, yeshiva: 40, yeshivaGuest: 40 }, editions: [{ name: 'מהדורה 1', printRun: 0 }], breakdown: [], updatedAt: Date.now() },
-  { id: 'book_9', title: 'שערים למשנתו של מניטו', author: 'הוצאת ישיבת ירוחם', isbn: '', threshold: 30, publisherStock: 0, productionCost: 12.66, royaltyPct: 0, prices: { catalog: 98, general: 83, supplier: 42, yeshiva: 55, yeshivaGuest: 69 }, editions: [{ name: 'מהדורה 1', printRun: 0 }], breakdown: [], updatedAt: Date.now() },
-  { id: 'book_10', title: 'והתהלכתי בתוככם א', author: 'הוצאת ישיבת ירוחם', isbn: '', threshold: 30, publisherStock: 0, productionCost: 0, royaltyPct: 0, prices: { catalog: 98, general: 65, supplier: 35, yeshiva: 60, yeshivaGuest: 60 }, editions: [{ name: 'מהדורה 1', printRun: 0 }], breakdown: [], updatedAt: Date.now() },
-  { id: 'book_11', title: 'והתהלכתי בתוככם ב', author: 'הוצאת ישיבת ירוחם', isbn: '', threshold: 30, publisherStock: 0, productionCost: 0, royaltyPct: 0, prices: { catalog: 98, general: 65, supplier: 35, yeshiva: 60, yeshivaGuest: 60 }, editions: [{ name: 'מהדורה 1', printRun: 0 }], breakdown: [], updatedAt: Date.now() },
-  { id: 'book_12', title: 'והתהלכתי בתוככם סט', author: 'הוצאת ישיבת ירוחם', isbn: '', threshold: 20, publisherStock: 0, productionCost: 0, royaltyPct: 0, isSet: true, setComponents: ['book_10', 'book_11'], prices: { catalog: 0, general: 120, supplier: 68, yeshiva: 110, yeshivaGuest: 110 }, editions: [{ name: 'מהדורה 1', printRun: 0 }], breakdown: [], updatedAt: Date.now() },
-  { id: 'book_13', title: 'חוברת שובו אליי - הרב בלומנצווייג', author: 'הרב בלומנצווייג', isbn: '', threshold: 50, publisherStock: 0, productionCost: 0, royaltyPct: 0, prices: { catalog: 29, general: 29, supplier: 19, yeshiva: 25, yeshivaGuest: 25 }, editions: [{ name: 'מהדורה 1', printRun: 0 }], breakdown: [], updatedAt: Date.now() },
-  { id: 'book_14', title: 'חוברת כעץ שתול - תפילה', author: 'הוצאת ישיבת ירוחם', isbn: '', threshold: 50, publisherStock: 0, productionCost: 0, royaltyPct: 0, prices: { catalog: 20, general: 20, supplier: 16, yeshiva: 15, yeshivaGuest: 15 }, editions: [{ name: 'מהדורה 1', printRun: 0 }], breakdown: [], updatedAt: Date.now() },
-  { id: 'book_15', title: 'חוברת כעץ שתול - עיון', author: 'הוצאת ישיבת ירוחם', isbn: '', threshold: 50, publisherStock: 0, productionCost: 0, royaltyPct: 0, prices: { catalog: 20, general: 20, supplier: 16, yeshiva: 15, yeshivaGuest: 15 }, editions: [{ name: 'מהדורה 1', printRun: 0 }], breakdown: [], updatedAt: Date.now() },
-  { id: 'book_16', title: 'חוברת כעץ שתול - אמונה', author: 'הוצאת ישיבת ירוחם', isbn: '', threshold: 50, publisherStock: 0, productionCost: 0, royaltyPct: 0, prices: { catalog: 20, general: 20, supplier: 16, yeshiva: 15, yeshivaGuest: 15 }, editions: [{ name: 'מהדורה 1', printRun: 0 }], breakdown: [], updatedAt: Date.now() },
-  { id: 'book_17', title: 'שמיטה', author: 'הוצאת ישיבת ירוחם', isbn: '', threshold: 30, publisherStock: 0, productionCost: 0, royaltyPct: 0, prices: { catalog: 0, general: 0, supplier: 23, yeshiva: 23, yeshivaGuest: 23 }, editions: [{ name: 'מהדורה 1', printRun: 0 }], breakdown: [], updatedAt: Date.now() },
-  { id: 'book_18', title: 'חוברת כעץ שתול - סט', author: 'הוצאת ישיבת ירוחם', isbn: '', threshold: 30, publisherStock: 0, productionCost: 0, royaltyPct: 0, isSet: true, setComponents: ['book_14', 'book_15', 'book_16'], prices: { catalog: 0, general: 55, supplier: 0, yeshiva: 40, yeshivaGuest: 40 }, editions: [{ name: 'מהדורה 1', printRun: 0 }], breakdown: [], updatedAt: Date.now() },
-  { id: 'book_19', title: 'חוברת מעפר קומי', author: 'הוצאת ישיבת ירוחם', isbn: '', threshold: 40, publisherStock: 0, productionCost: 0, royaltyPct: 0, prices: { catalog: 0, general: 30, supplier: 0, yeshiva: 25, yeshivaGuest: 30 }, editions: [{ name: 'מהדורה 1', printRun: 0 }], breakdown: [], updatedAt: Date.now() },
+  { id: 'book_1', title: 'אותך אבקש - שערים לימי התשובה', author: 'הוצאת ישיבת ירוחם', isbn: '', weightGr: 580, threshold: 30, publisherStock: 0, productionCost: 10.03, royaltyPct: 0, prices: { catalog: 98, general: 59, supplier: 29, yeshiva: 50, yeshivaGuest: 59 }, editions: [{ name: 'מהדורה 1', printRun: 0 }], breakdown: [], updatedAt: Date.now() },
+  { id: 'book_2', title: 'ונהר יוצא מעדן - חגי תשרי', author: 'הוצאת ישיבת ירוחם', isbn: '', weightGr: 680, threshold: 30, publisherStock: 0, productionCost: 14.04, royaltyPct: 0, prices: { catalog: 98, general: 60, supplier: 30, yeshiva: 40, yeshivaGuest: 50 }, editions: [{ name: 'מהדורה 1', printRun: 0 }], breakdown: [], updatedAt: Date.now() },
+  { id: 'book_3', title: 'ונהר יוצא מעדן - מועדי חורף', author: 'הוצאת ישיבת ירוחם', isbn: '', weightGr: 680, threshold: 30, publisherStock: 0, productionCost: 14.04, royaltyPct: 0, prices: { catalog: 98, general: 60, supplier: 30, yeshiva: 40, yeshivaGuest: 50 }, editions: [{ name: 'מהדורה 1', printRun: 0 }], breakdown: [], updatedAt: Date.now() },
+  { id: 'book_4', title: 'ונהר יוצא מעדן - חגי האביב', author: 'הוצאת ישיבת ירוחם', isbn: '', weightGr: 680, threshold: 30, publisherStock: 0, productionCost: 14.04, royaltyPct: 0, prices: { catalog: 98, general: 60, supplier: 30, yeshiva: 40, yeshivaGuest: 50 }, editions: [{ name: 'מהדורה 1', printRun: 0 }], breakdown: [], updatedAt: Date.now() },
+  { id: 'book_5', title: 'ונהר יוצא מעדן סט', author: 'הוצאת ישיבת ירוחם', isbn: '', weightGr: 2040, threshold: 20, publisherStock: 0, productionCost: 42.13, royaltyPct: 0, isSet: true, setComponents: ['book_2', 'book_3', 'book_4'], prices: { catalog: 0, general: 160, supplier: 90, yeshiva: 120, yeshivaGuest: 140 }, editions: [{ name: 'מהדורה 1', printRun: 0 }], breakdown: [], updatedAt: Date.now() },
+  { id: 'book_6', title: 'ונהר יוצא מעדן - אכילה ומצוותיה', author: 'הוצאת ישיבת ירוחם', isbn: '', weightGr: 720, threshold: 30, publisherStock: 0, productionCost: 16.52, royaltyPct: 0, prices: { catalog: 98, general: 69, supplier: 32, yeshiva: 45, yeshivaGuest: 54 }, editions: [{ name: 'מהדורה 1', printRun: 0 }], breakdown: [], updatedAt: Date.now() },
+  { id: 'book_7', title: 'להשקות את הגן - סנהדרין', author: 'הוצאת ישיבת ירוחם', isbn: '', weightGr: 760, threshold: 30, publisherStock: 0, productionCost: 17.84, royaltyPct: 0, prices: { catalog: 108, general: 69, supplier: 30, yeshiva: 50, yeshivaGuest: 50 }, editions: [{ name: 'מהדורה 1', printRun: 0 }], breakdown: [], updatedAt: Date.now() },
+  { id: 'book_8', title: 'להשקות את הגן - סוכה', author: 'הוצאת ישיבת ירוחם', isbn: '', weightGr: 620, threshold: 30, publisherStock: 0, productionCost: 12.50, royaltyPct: 0, prices: { catalog: 98, general: 59, supplier: 28, yeshiva: 40, yeshivaGuest: 40 }, editions: [{ name: 'מהדורה 1', printRun: 0 }], breakdown: [], updatedAt: Date.now() },
+  { id: 'book_9', title: 'שערים למשנתו של מניטו', author: 'הוצאת ישיבת ירוחם', isbn: '', weightGr: 640, threshold: 30, publisherStock: 0, productionCost: 12.66, royaltyPct: 0, prices: { catalog: 98, general: 83, supplier: 42, yeshiva: 55, yeshivaGuest: 69 }, editions: [{ name: 'מהדורה 1', printRun: 0 }], breakdown: [], updatedAt: Date.now() },
+  { id: 'book_10', title: 'והתהלכתי בתוככם א', author: 'הוצאת ישיבת ירוחם', isbn: '', weightGr: 660, threshold: 30, publisherStock: 0, productionCost: 0, royaltyPct: 0, prices: { catalog: 98, general: 65, supplier: 35, yeshiva: 60, yeshivaGuest: 60 }, editions: [{ name: 'מהדורה 1', printRun: 0 }], breakdown: [], updatedAt: Date.now() },
+  { id: 'book_11', title: 'והתהלכתי בתוככם ב', author: 'הוצאת ישיבת ירוחם', isbn: '', weightGr: 660, threshold: 30, publisherStock: 0, productionCost: 0, royaltyPct: 0, prices: { catalog: 98, general: 65, supplier: 35, yeshiva: 60, yeshivaGuest: 60 }, editions: [{ name: 'מהדורה 1', printRun: 0 }], breakdown: [], updatedAt: Date.now() },
+  { id: 'book_12', title: 'והתהלכתי בתוככם סט', author: 'הוצאת ישיבת ירוחם', isbn: '', weightGr: 1320, threshold: 20, publisherStock: 0, productionCost: 0, royaltyPct: 0, isSet: true, setComponents: ['book_10', 'book_11'], prices: { catalog: 0, general: 120, supplier: 68, yeshiva: 110, yeshivaGuest: 110 }, editions: [{ name: 'מהדורה 1', printRun: 0 }], breakdown: [], updatedAt: Date.now() },
+  { id: 'book_13', title: 'חוברת שובו אליי - הרב בלומנצווייג', author: 'הרב בלומנצווייג', isbn: '', weightGr: 180, threshold: 50, publisherStock: 0, productionCost: 0, royaltyPct: 0, prices: { catalog: 29, general: 29, supplier: 19, yeshiva: 25, yeshivaGuest: 25 }, editions: [{ name: 'מהדורה 1', printRun: 0 }], breakdown: [], updatedAt: Date.now() },
+  { id: 'book_14', title: 'חוברת כעץ שתול - תפילה', author: 'הוצאת ישיבת ירוחם', isbn: '', weightGr: 140, threshold: 50, publisherStock: 0, productionCost: 0, royaltyPct: 0, prices: { catalog: 20, general: 20, supplier: 16, yeshiva: 15, yeshivaGuest: 15 }, editions: [{ name: 'מהדורה 1', printRun: 0 }], breakdown: [], updatedAt: Date.now() },
+  { id: 'book_15', title: 'חוברת כעץ שתול - עיון', author: 'הוצאת ישיבת ירוחם', isbn: '', weightGr: 140, threshold: 50, publisherStock: 0, productionCost: 0, royaltyPct: 0, prices: { catalog: 20, general: 20, supplier: 16, yeshiva: 15, yeshivaGuest: 15 }, editions: [{ name: 'מהדורה 1', printRun: 0 }], breakdown: [], updatedAt: Date.now() },
+  { id: 'book_16', title: 'חוברת כעץ שתול - אמונה', author: 'הוצאת ישיבת ירוחם', isbn: '', weightGr: 140, threshold: 50, publisherStock: 0, productionCost: 0, royaltyPct: 0, prices: { catalog: 20, general: 20, supplier: 16, yeshiva: 15, yeshivaGuest: 15 }, editions: [{ name: 'מהדורה 1', printRun: 0 }], breakdown: [], updatedAt: Date.now() },
+  { id: 'book_17', title: 'שמיטה', author: 'הוצאת ישיבת ירוחם', isbn: '', weightGr: 350, threshold: 30, publisherStock: 0, productionCost: 0, royaltyPct: 0, prices: { catalog: 0, general: 0, supplier: 23, yeshiva: 23, yeshivaGuest: 23 }, editions: [{ name: 'מהדורה 1', printRun: 0 }], breakdown: [], updatedAt: Date.now() },
+  { id: 'book_18', title: 'חוברת כעץ שתול - סט', author: 'הוצאת ישיבת ירוחם', isbn: '', weightGr: 420, threshold: 30, publisherStock: 0, productionCost: 0, royaltyPct: 0, isSet: true, setComponents: ['book_14', 'book_15', 'book_16'], prices: { catalog: 0, general: 55, supplier: 0, yeshiva: 40, yeshivaGuest: 40 }, editions: [{ name: 'מהדורה 1', printRun: 0 }], breakdown: [], updatedAt: Date.now() },
+  { id: 'book_19', title: 'חוברת מעפר קומי', author: 'הוצאת ישיבת ירוחם', isbn: '', weightGr: 190, threshold: 40, publisherStock: 0, productionCost: 0, royaltyPct: 0, prices: { catalog: 0, general: 30, supplier: 0, yeshiva: 25, yeshivaGuest: 30 }, editions: [{ name: 'מהדורה 1', printRun: 0 }], breakdown: [], updatedAt: Date.now() },
 ];
 
 const normalizeBookTitle = (str = '') =>
@@ -138,6 +138,41 @@ const getEffectiveBookPrices = (book) => {
   return { general, supplier, yeshiva, yeshivaGuest };
 };
 
+// הערכת משקל בגרם לספר, חוברת או סט
+const getBookEstimatedWeightGr = (book, inv = initialInventory) => {
+  if (!book) return 650;
+  if (Number(book.weightGr) > 0) return Number(book.weightGr);
+  const catalogMatch = findMatchingCatalogBook(book.title);
+  if (catalogMatch && Number(catalogMatch.weightGr) > 0) return Number(catalogMatch.weightGr);
+
+  const compIds = Array.isArray(book.setComponents) ? book.setComponents.filter(Boolean) : [];
+  if (compIds.length > 0 && Array.isArray(inv)) {
+    const sumComp = compIds.reduce((sum, cid) => {
+      const comp = inv.find(b => b.id === cid);
+      if (!comp) return sum + 650;
+      return sum + (Number(comp.weightGr) > 0 ? Number(comp.weightGr) : getBookEstimatedWeightGr(comp, []));
+    }, 0);
+    if (sumComp > 0) return sumComp;
+  }
+
+  const t = String(book.title || '');
+  if (t.includes('חוברת') && t.includes('סט')) return 450;
+  if (t.includes('חוברת')) return 160;
+  if (t.includes('סט') || book.isSet) return 1800;
+  if (t.includes('שמיטה')) return 350;
+  return 650;
+};
+
+const CUSTOMER_INTEREST_TAGS = [
+  'חובב מניטו',
+  'סדרת מועדים',
+  'להשקות את הגן',
+  'תורם',
+  'ישיבה',
+  'כעץ שתול',
+  'והתהלכתי בתוככם'
+];
+
 const KANBAN_COLUMNS = [
   { id: 'planned', title: 'בתכנון', color: 'bg-slate-100 border-slate-200', badge: 'bg-slate-200 text-slate-700' },
   { id: 'editing', title: 'עריכה והגהה', color: 'bg-blue-50/70 border-blue-200', badge: 'bg-blue-100 text-blue-700' },
@@ -154,6 +189,7 @@ const emptyBookForm = {
   title: '',
   author: 'הוצאת ישיבת ירוחם',
   isbn: '',
+  weightGr: 650,
   threshold: 30,
   publisherStock: 0,
   productionCost: 0,
@@ -253,6 +289,8 @@ export default function App() {
   const [prCopies, setPrCopies] = useState(() => loadLocal('yhy_erp_pr_copies', []));
   const [customersList, setCustomersList] = useState(() => loadLocal('yhy_erp_customers', []));
   const [auditLogs, setAuditLogs] = useState(() => loadLocal('yhy_erp_audit_logs', []));
+  const [waitlist, setWaitlist] = useState(() => loadLocal('yhy_erp_waitlist', []));
+  const [subscribersList, setSubscribersList] = useState(() => loadLocal('yhy_erp_subscribers', []));
 
   // --- התאמות ידניות לדאשבורד ---
   const [dashboardAdjustments, setDashboardAdjustments] = useState(() =>
@@ -381,9 +419,33 @@ export default function App() {
   const [dashboardDateFrom, setDashboardDateFrom] = useState('');
   const [dashboardDateTo, setDashboardDateTo] = useState('');
   const [isCustomersModalOpen, setIsCustomersModalOpen] = useState(false);
-  const [customerForm, setCustomerForm] = useState({ name: '', phone: '', address: '', category: 'בוגר ישיבה', notes: '' });
+  const [customerForm, setCustomerForm] = useState({ name: '', phone: '', address: '', category: 'בוגר ישיבה', notes: '', interestTags: [] });
+  const [customInterestTagDraft, setCustomInterestTagDraft] = useState('');
   const [selectedPosCustomerId, setSelectedPosCustomerId] = useState('');
   const [isAuditModalOpen, setIsAuditModalOpen] = useState(false);
+
+  // --- רשימת המתנה (Waitlist), פוסטר מחירים, מחולל השקה, דף חשבון ספק, מנויים וסימולטור הדפסה ---
+  const [waitlistModalBook, setWaitlistModalBook] = useState(null);
+  const [waitlistForm, setWaitlistForm] = useState({ customerName: '', phone: '', quantity: 1, notes: '' });
+  const [restockWaitlistAlert, setRestockWaitlistAlert] = useState(null);
+  const [isPosterModalOpen, setIsPosterModalOpen] = useState(false);
+  const [posterSelectedBookIds, setPosterSelectedBookIds] = useState([]);
+  const [posterTitle, setPosterTitle] = useState('מחירון דוכן הספרים — הוצאת ישיבת ירוחם');
+  const [launchBookId, setLaunchBookId] = useState('');
+  const [launchTagFilter, setLaunchTagFilter] = useState('ALL');
+  const [launchCatFilter, setLaunchCatFilter] = useState('ALL');
+  const [launchCustomNote, setLaunchCustomNote] = useState('');
+  const [supplierStatementTarget, setSupplierStatementTarget] = useState(null);
+  const [supplierStatementMonth, setSupplierStatementMonth] = useState('ALL');
+  const [subscriberForm, setSubscriberForm] = useState({ name: '', phone: '', address: '', planType: 'מנוי שנתי — כל ספר חדש', monthlyAmount: 50, status: 'active', notes: '' });
+  const [editingSubscriber, setEditingSubscriber] = useState(null);
+  const [dispatchBookId, setDispatchBookId] = useState('');
+  const [dispatchSentIds, setDispatchSentIds] = useState({});
+  const [isPrintPlannerOpen, setIsPrintPlannerOpen] = useState(false);
+  const [printPlannerBookId, setPrintPlannerBookId] = useState('');
+  const [printPlannerDailyPace, setPrintPlannerDailyPace] = useState('');
+  const [printPlannerTargetMonths, setPrintPlannerTargetMonths] = useState(12);
+  const [printPlannerLeadDays, setPrintPlannerLeadDays] = useState(21);
 
   // --- Advanced Suite States (Sets, Barcode Scanner, QR Payment, Daily Summary, Royalties) ---
   const [autoDecomposeSets, setAutoDecomposeSets] = useState(() => loadLocal('yhy_erp_decompose_sets', true));
@@ -449,6 +511,10 @@ export default function App() {
   const [isEventModalOpen, setIsEventModalOpen] = useState(false);
   const [eventInputDraft, setEventInputDraft] = useState('');
   const [isBoxCalcOpen, setIsBoxCalcOpen] = useState(false);
+  const [boxCalcMode, setBoxCalcMode] = useState('exact'); // 'exact' | 'quick'
+  const [boxCalcItems, setBoxCalcItems] = useState([{ bookId: 'book_1', qty: 10 }]);
+  const [boxTareWeightGr, setBoxTareWeightGr] = useState(450);
+  const [boxMaxWeightKg, setBoxMaxWeightKg] = useState(15);
   const [boxCalcBooksCount, setBoxCalcBooksCount] = useState(45);
   const [boxCalcCapacity, setBoxCalcCapacity] = useState(20);
   const [boxCalcAvgWeightGr, setBoxCalcAvgWeightGr] = useState(650);
@@ -617,6 +683,8 @@ export default function App() {
       unsubs.push(onSnapshot(getCollRef('pr_copies'), snap => setPrCopies(snap.docs.map(d => ({ id: d.id, ...d.data() }))), handleDbError));
       unsubs.push(onSnapshot(getCollRef('customers'), snap => setCustomersList(snap.docs.map(d => ({ id: d.id, ...d.data() }))), handleDbError));
       unsubs.push(onSnapshot(getCollRef('audit_logs'), snap => setAuditLogs(snap.docs.map(d => ({ id: d.id, ...d.data() }))), handleDbError));
+      unsubs.push(onSnapshot(getCollRef('waitlist'), snap => setWaitlist(snap.docs.map(d => ({ id: d.id, ...d.data() }))), handleDbError));
+      unsubs.push(onSnapshot(getCollRef('subscribers'), snap => setSubscribersList(snap.docs.map(d => ({ id: d.id, ...d.data() }))), handleDbError));
       unsubs.push(onSnapshot(getDocRef('settings', 'dashboard_adjustments'), snap => {
         if (snap.exists()) {
           setDashboardAdjustments(prev => ({ ...prev, ...snap.data() }));
@@ -654,6 +722,8 @@ export default function App() {
   useEffect(() => { try { localStorage.setItem('yhy_erp_pr_copies', JSON.stringify(prCopies)); } catch {} }, [prCopies]);
   useEffect(() => { try { localStorage.setItem('yhy_erp_customers', JSON.stringify(customersList)); } catch {} }, [customersList]);
   useEffect(() => { try { localStorage.setItem('yhy_erp_audit_logs', JSON.stringify(auditLogs)); } catch {} }, [auditLogs]);
+  useEffect(() => { try { localStorage.setItem('yhy_erp_waitlist', JSON.stringify(waitlist)); } catch {} }, [waitlist]);
+  useEffect(() => { try { localStorage.setItem('yhy_erp_subscribers', JSON.stringify(subscribersList)); } catch {} }, [subscribersList]);
   useEffect(() => { try { localStorage.setItem('yhy_erp_dashboard_adj', JSON.stringify(dashboardAdjustments)); } catch {} }, [dashboardAdjustments]);
 
   // --- תיעוד פעולות ביומן הביקורת (Audit Log) ---
@@ -868,6 +938,7 @@ export default function App() {
       title: newBookForm.title.trim(),
       author: (newBookForm.author || '').trim(),
       isbn: (newBookForm.isbn || '').trim(),
+      weightGr: Math.max(0, Number(newBookForm.weightGr || 0)),
       threshold: Number(newBookForm.threshold || 30),
       publisherStock: Math.max(0, Number(newBookForm.publisherStock || 0)),
       productionCost: Math.max(0, Number(newBookForm.productionCost || 0)),
@@ -900,6 +971,7 @@ export default function App() {
       title: editingBook.title.trim(),
       author: (editingBook.author || '').trim(),
       isbn: (editingBook.isbn || '').trim(),
+      weightGr: Math.max(0, Number(editingBook.weightGr || 0)),
       threshold: Number(editingBook.threshold || 30),
       publisherStock: Math.max(0, Number(editingBook.publisherStock || 0)),
       productionCost: Math.max(0, Number(editingBook.productionCost || 0)),
@@ -1073,6 +1145,11 @@ export default function App() {
     setIsPrintReceiptModalOpen(false);
     setPrintReceiptForm({ bookId: '', quantity: 500, totalCost: '', editionName: '', notes: '' });
     showToast(`נקלטו ${qty.toLocaleString()} עותקים של "${book.title}" למחסן!`, 'success');
+
+    const unnotifiedWaiters = waitlist.filter(w => w.bookId === book.id && !w.notified);
+    if (unnotifiedWaiters.length > 0) {
+      setRestockWaitlistAlert({ book: updatedBook, waitingEntries: unnotifiedWaiters });
+    }
   };
 
   // --- שליחת טופס הזמנה מובנה לספק בוואטסאפ ---
@@ -1449,6 +1526,32 @@ export default function App() {
     const debt = getSupplierOpenDebt(supplier.name);
     const phone = formatWhatsAppPhone(supplier.phone);
     const msg = `שלום ${supplier.contact || supplier.name},\nתזכורת נעימה מהוצאת ספרי ישיבת ירוחם לגבי יתרת חשבון פתוחה ע"ס ₪${debt.toLocaleString()}.\nנשמח לעדכון לאחר ההעברה. תודה רבה!`;
+    window.open(phone ? `https://wa.me/${phone}?text=${encodeURIComponent(msg)}` : `https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank');
+  };
+
+  const handleToggleSupplierOrderConfirmed = async (log) => {
+    const nextConfirmed = !log.supplierConfirmed;
+    const confirmedAt = nextConfirmed ? new Date().toLocaleDateString('he-IL') : '';
+    setSupplierLogs(prev => prev.map(l => l.id === log.id ? { ...l, supplierConfirmed: nextConfirmed, supplierConfirmedAt: confirmedAt } : l));
+    if (db && dbConnected && log.id) {
+      try { await updateDoc(getDocRef('supplier_logs', log.id), { supplierConfirmed: nextConfirmed, supplierConfirmedAt: confirmedAt }); } catch {}
+    }
+    logAuditAction(
+      'ספקים',
+      nextConfirmed ? `אישור קבלת סחורה מספק: ${log.supplierName}` : `ביטול אישור ספק: ${log.supplierName}`,
+      `${log.action} (${log.date})`
+    );
+    showToast(nextConfirmed ? `המשלוח סומן כ"אושר ע"י הספק" (${confirmedAt})!` : 'סימון האישור הוסר.', 'info');
+  };
+
+  const handleSendOrderDeliveryConfirmWhatsApp = (supplier, log) => {
+    const phone = formatWhatsAppPhone(supplier?.phone);
+    const msg =
+      `שלום ${supplier?.contact || supplier?.name || ''},\n` +
+      `מהוצאת ספרי ישיבת ירוחם 📚\n` +
+      `נשמח לאישורך כי המשלוח מתאריך ${log.date} התקבל בשלמותו:\n\n` +
+      `${log.details || log.action}\n\n` +
+      `אנא השב "מאשר" להודעה זו. תודה רבה!`;
     window.open(phone ? `https://wa.me/${phone}?text=${encodeURIComponent(msg)}` : `https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank');
   };
 
@@ -1874,6 +1977,87 @@ export default function App() {
     setPosCart(prev => prev.map(i => i.bookId === bookId ? { ...i, qty: i.qty + delta } : i).filter(i => i.qty > 0));
   };
 
+  const handleUpdatePosCartPrice = (bookId, val) => {
+    setPosCart(prev => prev.map(i => {
+      if (i.bookId !== bookId) return i;
+      if (val === '' || val === null || val === undefined) {
+        return { ...i, customPrice: undefined };
+      }
+      return { ...i, customPrice: val };
+    }));
+  };
+
+  const handleCompletePosSale = async () => {
+    if (posCart.length === 0) return;
+
+    const saleItems = posCart.map(item => {
+      const unitPrice = getPosCartItemPrice(item, posPriceMode);
+      const qty = Math.max(1, Number(item.qty || 1));
+      return {
+        bookId: item.bookId,
+        title: item.title,
+        qty,
+        unitPrice,
+        lineTotal: Number((unitPrice * qty).toFixed(2))
+      };
+    });
+
+    const subtotal = saleItems.reduce((s, it) => s + it.lineTotal, 0);
+    const rawDisc = Math.max(0, Number(posDiscountValue || 0));
+    const discountAmt = posDiscountType === 'pct'
+      ? Math.round((subtotal * Math.min(100, rawDisc)) / 100)
+      : Math.min(subtotal, rawDisc);
+    const totalAmount = Math.max(0, Number((subtotal - discountAmt).toFixed(2)));
+
+    const { nextInventory, updatedBooks } = applySaleInventoryDeduction(inventoryList, saleItems);
+    setInventoryList(nextInventory);
+
+    const now = Date.now();
+    const selectedCust = customersList.find(c => c.id === selectedPosCustomerId);
+    const saleObj = {
+      id: 'pos_' + now + '_' + Math.random().toString(36).slice(2, 6),
+      items: saleItems,
+      subtotal,
+      discountType: posDiscountType,
+      discountValue: rawDisc,
+      discountAmount: discountAmt,
+      totalAmount,
+      priceMode: posPriceMode,
+      paymentMethod: posPaymentMethod,
+      buyerNote: posBuyerNote.trim(),
+      buyerPhone: selectedCust?.phone || '',
+      customerId: selectedPosCustomerId || '',
+      eventName: activeEventName || '',
+      user: currentUserName,
+      date: new Date().toLocaleString('he-IL'),
+      timestamp: now
+    };
+
+    setPosSales(prev => [saleObj, ...prev]);
+    setLastPosSaleReceipt(saleObj);
+
+    if (db && dbConnected) {
+      try {
+        await setDoc(getDocRef('pos_sales', saleObj.id), saleObj);
+        await Promise.all(
+          updatedBooks.map(b => updateDoc(getDocRef('inventory', b.id), { publisherStock: b.publisherStock, updatedAt: now }))
+        );
+      } catch {}
+    }
+
+    logAuditAction(
+      'קופה',
+      `מכירה בקופה: ₪${totalAmount.toLocaleString()} (${posPaymentMethod})`,
+      saleItems.map(i => `${i.title} ×${i.qty}`).join(', ') + (saleObj.buyerNote ? ` · ${saleObj.buyerNote}` : '')
+    );
+    playPosTone('sale');
+    setPosCart([]);
+    setPosDiscountValue(0);
+    setPosBuyerNote('');
+    setSelectedPosCustomerId('');
+    showToast(`המכירה ע"ס ₪${totalAmount.toLocaleString()} נרשמה והמלאי עודכן!`, 'success');
+  };
+
   // --- מנוע עוזר AI בשפה חופשית, ניתוח עסקי וביצוע פקודות ---
   const handleAskAiAssistant = (rawQuestion) => {
     const q = String(rawQuestion || aiQueryText || '').trim();
@@ -2283,20 +2467,31 @@ export default function App() {
     e.preventDefault();
     if (!customerForm.name.trim()) return;
     const custObj = {
+      id: 'cust_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
       name: customerForm.name.trim(),
       phone: customerForm.phone.trim(),
       address: customerForm.address.trim(),
       category: customerForm.category,
       notes: customerForm.notes.trim(),
+      interestTags: Array.isArray(customerForm.interestTags) ? customerForm.interestTags : [],
       createdAt: Date.now()
     };
+    setCustomersList(prev => [custObj, ...prev]);
     if (db && dbConnected) {
-      try { await addDoc(getCollRef('customers'), custObj); } catch { setCustomersList(prev => [{ ...custObj, id: 'cust_' + Date.now() }, ...prev]); }
-    } else {
-      setCustomersList(prev => [{ ...custObj, id: 'cust_' + Date.now() }, ...prev]);
+      try { await setDoc(getDocRef('customers', custObj.id), custObj); } catch {}
     }
-    setCustomerForm({ name: '', phone: '', address: '', category: 'בוגר ישיבה', notes: '' });
+    setCustomerForm({ name: '', phone: '', address: '', category: 'בוגר ישיבה', notes: '', interestTags: [] });
+    setCustomInterestTagDraft('');
     showToast(`הלקוח "${custObj.name}" נשמר ברשימה!`, 'success');
+  };
+
+  const handleToggleCustomerInterestTag = async (cust, tag) => {
+    const prevTags = Array.isArray(cust.interestTags) ? cust.interestTags : [];
+    const nextTags = prevTags.includes(tag) ? prevTags.filter(t => t !== tag) : [...prevTags, tag];
+    setCustomersList(prev => prev.map(c => c.id === cust.id ? { ...c, interestTags: nextTags } : c));
+    if (db && dbConnected && cust.id) {
+      try { await updateDoc(getDocRef('customers', cust.id), { interestTags: nextTags }); } catch {}
+    }
   };
 
   const handleDeleteCustomer = async (cust) => {
@@ -2305,6 +2500,115 @@ export default function App() {
       try { await deleteDoc(getDocRef('customers', cust.id)); } catch {}
     }
     showToast('הלקוח הוסר מהרשימה.', 'info');
+  };
+
+  // --- רשימת המתנה לספרים שאזלו (Waitlist) ---
+  const handleAddWaitlistEntry = async (e) => {
+    e.preventDefault();
+    if (!waitlistModalBook || !waitlistForm.customerName.trim()) return;
+    const entry = {
+      id: 'wait_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+      bookId: waitlistModalBook.id,
+      bookTitle: waitlistModalBook.title,
+      customerName: waitlistForm.customerName.trim(),
+      phone: waitlistForm.phone.trim(),
+      quantity: Math.max(1, Number(waitlistForm.quantity || 1)),
+      notes: waitlistForm.notes.trim(),
+      notified: false,
+      notifiedAt: null,
+      date: new Date().toLocaleDateString('he-IL'),
+      createdAt: Date.now()
+    };
+    setWaitlist(prev => [entry, ...prev]);
+    if (db && dbConnected) {
+      try { await setDoc(getDocRef('waitlist', entry.id), entry); } catch {}
+    }
+    logAuditAction('רשימת המתנה', `נוסף ממתין לספר: ${waitlistModalBook.title}`, `${entry.customerName} (×${entry.quantity})`);
+    setWaitlistForm({ customerName: '', phone: '', quantity: 1, notes: '' });
+    showToast(`${entry.customerName} נוסף לרשימת ההמתנה עבור "${waitlistModalBook.title}"!`, 'success');
+  };
+
+  const handleMarkWaitlistNotified = async (entry) => {
+    const now = Date.now();
+    setWaitlist(prev => prev.map(w => w.id === entry.id ? { ...w, notified: true, notifiedAt: now } : w));
+    setRestockWaitlistAlert(prev => prev ? {
+      ...prev,
+      waitingEntries: (prev.waitingEntries || []).map(w => w.id === entry.id ? { ...w, notified: true, notifiedAt: now } : w)
+    } : prev);
+    if (db && dbConnected && entry.id) {
+      try { await updateDoc(getDocRef('waitlist', entry.id), { notified: true, notifiedAt: now }); } catch {}
+    }
+  };
+
+  const handleDeleteWaitlistEntry = async (entry) => {
+    setWaitlist(prev => prev.filter(w => w.id !== entry.id));
+    if (db && dbConnected && entry.id) {
+      try { await deleteDoc(getDocRef('waitlist', entry.id)); } catch {}
+    }
+    showToast('הרשומה הוסרה מרשימת ההמתנה.', 'info');
+  };
+
+  // --- מועדון מנויים שנתי לבוגרים (Subscribers) ---
+  const handleSaveSubscriber = async (e) => {
+    e.preventDefault();
+    if (!subscriberForm.name.trim()) return;
+    if (editingSubscriber) {
+      const updated = {
+        ...editingSubscriber,
+        name: subscriberForm.name.trim(),
+        phone: subscriberForm.phone.trim(),
+        address: subscriberForm.address.trim(),
+        planType: subscriberForm.planType,
+        monthlyAmount: Math.max(0, Number(subscriberForm.monthlyAmount || 0)),
+        status: subscriberForm.status,
+        notes: subscriberForm.notes.trim(),
+        updatedAt: Date.now()
+      };
+      setSubscribersList(prev => prev.map(s => s.id === updated.id ? updated : s));
+      if (db && dbConnected && updated.id) {
+        try { await updateDoc(getDocRef('subscribers', updated.id), updated); } catch {}
+      }
+      logAuditAction('מועדון מנויים', `עדכון מנוי: ${updated.name}`, `${updated.planType} · ₪${updated.monthlyAmount}/חודש`);
+      setEditingSubscriber(null);
+      showToast(`פרטי המנוי "${updated.name}" עודכנו!`, 'success');
+    } else {
+      const subObj = {
+        id: 'sub_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        name: subscriberForm.name.trim(),
+        phone: subscriberForm.phone.trim(),
+        address: subscriberForm.address.trim(),
+        planType: subscriberForm.planType,
+        monthlyAmount: Math.max(0, Number(subscriberForm.monthlyAmount || 0)),
+        status: subscriberForm.status || 'active',
+        notes: subscriberForm.notes.trim(),
+        date: new Date().toLocaleDateString('he-IL'),
+        createdAt: Date.now()
+      };
+      setSubscribersList(prev => [subObj, ...prev]);
+      if (db && dbConnected) {
+        try { await setDoc(getDocRef('subscribers', subObj.id), subObj); } catch {}
+      }
+      logAuditAction('מועדון מנויים', `הצטרפות מנוי חדש: ${subObj.name}`, `${subObj.planType} · ₪${subObj.monthlyAmount}/חודש`);
+      showToast(`המנוי "${subObj.name}" נוסף למועדון המנויים!`, 'success');
+    }
+    setSubscriberForm({ name: '', phone: '', address: '', planType: 'מנוי שנתי — כל ספר חדש', monthlyAmount: 50, status: 'active', notes: '' });
+  };
+
+  const handleToggleSubscriberStatus = async (sub) => {
+    const nextStatus = sub.status === 'active' ? 'paused' : 'active';
+    setSubscribersList(prev => prev.map(s => s.id === sub.id ? { ...s, status: nextStatus, updatedAt: Date.now() } : s));
+    if (db && dbConnected && sub.id) {
+      try { await updateDoc(getDocRef('subscribers', sub.id), { status: nextStatus, updatedAt: Date.now() }); } catch {}
+    }
+    showToast(nextStatus === 'active' ? `המנוי של ${sub.name} הופעל מחדש.` : `המנוי של ${sub.name} הושהה.`, 'info');
+  };
+
+  const handleDeleteSubscriber = async (sub) => {
+    setSubscribersList(prev => prev.filter(s => s.id !== sub.id));
+    if (db && dbConnected && sub.id) {
+      try { await deleteDoc(getDocRef('subscribers', sub.id)); } catch {}
+    }
+    showToast('המנוי הוסר מהרשימה.', 'info');
   };
 
   const handleExportFullBackup = () => {
@@ -2878,6 +3182,7 @@ export default function App() {
     { id: 'dashboard', label: 'דאשבורד ובקרה', icon: LayoutDashboard, group: 'ראשי' },
     { id: 'pos', label: 'קופה מהירה (דוכן)', icon: CreditCard, group: 'מכירות והזמנות' },
     { id: 'orders', label: 'הזמנות חנות', icon: ShoppingCart, group: 'מכירות והזמנות', badge: pendingOrders.length },
+    { id: 'subscribers', label: 'מועדון מנויים', icon: BookMarked, group: 'מכירות והזמנות', badge: subscribersList.filter(s => s.status === 'active').length },
     { id: 'inventory', label: 'ניהול מלאי', icon: Package, group: 'מלאי והפצה' },
     { id: 'suppliers', label: 'ספקים וחנויות', icon: Truck, group: 'מלאי והפצה' },
     { id: 'production', label: 'הפקת ספרים', icon: KanbanSquare, group: 'הפקה ושיווק' },
@@ -3144,6 +3449,10 @@ export default function App() {
       background-color: #FFFFFF !important;
       color: #0F172A !important;
       border-color: #CBD5E1 !important;
+    }
+    @media print {
+      body { background: #FFFFFF !important; }
+      .print-paper-surface { box-shadow: none !important; }
     }
   `;
 
@@ -3666,6 +3975,24 @@ export default function App() {
                   </button>
                   <button
                     type="button"
+                    onClick={() => { setIsMoreToolsOpen(false); setActiveTab('subscribers'); }}
+                    className="w-full text-right px-4 py-2.5 text-xs font-bold text-stone-700 hover:bg-emerald-50 flex items-center gap-2.5"
+                  >
+                    <BookMarked className="w-4 h-4 text-emerald-600" /> מועדון מנויים ({subscribersList.filter(s => s.status === 'active').length})
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsMoreToolsOpen(false);
+                      setPrintPlannerBookId(prev => prev || inventoryList[0]?.id || '');
+                      setIsPrintPlannerOpen(true);
+                    }}
+                    className="w-full text-right px-4 py-2.5 text-xs font-bold text-stone-700 hover:bg-amber-50 flex items-center gap-2.5"
+                  >
+                    <Printer className="w-4 h-4 text-amber-600" /> סימולטור הדפסה מול מלאי
+                  </button>
+                  <button
+                    type="button"
                     onClick={() => { setIsMoreToolsOpen(false); setIsAuditModalOpen(true); }}
                     className="w-full text-right px-4 py-2.5 text-xs font-bold text-stone-700 hover:bg-stone-100 flex items-center gap-2.5"
                   >
@@ -3742,11 +4069,38 @@ export default function App() {
         )}
 
         {/* Main Content Area */}
-        <main className="flex-1 p-4 pb-28 md:p-6 lg:p-8 lg:pb-10 max-w-[1600px] w-full mx-auto overflow-x-hidden">
+        <main className={`flex-1 p-4 pb-28 md:p-6 lg:p-8 lg:pb-10 max-w-[1600px] w-full mx-auto overflow-x-hidden ${(printDoc || isPosterModalOpen || supplierStatementTarget) ? 'print:hidden' : ''}`}>
           <div key={activeTab} className="animate-page-enter">
         {/* ==================== 1. DASHBOARD ==================== */}
         {activeTab === 'dashboard' && (
           <div className="space-y-6">
+            {/* באנר עדכון אחרון חי מיומן הפעולות */}
+            <div className="bg-white/95 ring-1 ring-slate-200/80 rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-3 shadow-2xs">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <span className="inline-flex items-center gap-1.5 bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200/80 px-2.5 py-1 rounded-full text-[11px] font-extrabold shrink-0">
+                  <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+                  עדכון אחרון
+                </span>
+                {auditLogs[0] ? (
+                  <div className="min-w-0 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs">
+                    <span className="font-bold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded-md">{auditLogs[0].category}</span>
+                    <span className="font-extrabold text-slate-900 truncate">{auditLogs[0].action}</span>
+                    {auditLogs[0].details && <span className="text-slate-500 truncate max-w-md">— {auditLogs[0].details}</span>}
+                    <span className="text-[11px] text-slate-400">({auditLogs[0].user} · {auditLogs[0].date})</span>
+                  </div>
+                ) : (
+                  <span className="text-xs text-slate-500">עדיין לא נרשמו פעולות אחרונות — כל עדכון מלאי, מכירה או הזמנה יופיע כאן בזמן אמת.</span>
+                )}
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsAuditModalOpen(true)}
+                className="text-xs font-bold text-indigo-600 hover:text-indigo-800 hover:bg-indigo-50 px-3 py-1.5 rounded-xl transition-colors shrink-0 flex items-center gap-1"
+              >
+                <Activity className="w-3.5 h-3.5" /> יומן פעולות מלא ({auditLogs.length})
+              </button>
+            </div>
+
             <div className="relative overflow-hidden rounded-3xl bg-gradient-to-l from-[#1C2414] via-[#2D381E] to-[#3F4E29] p-6 md:p-7 text-white shadow-lg ring-1 ring-amber-200/15">
               <div className="pointer-events-none absolute -left-16 -top-16 w-64 h-64 rounded-full bg-amber-500/15 blur-3xl" />
               <div className="pointer-events-none absolute -right-10 -bottom-20 w-64 h-64 rounded-full bg-emerald-500/15 blur-3xl" />
@@ -3768,6 +4122,15 @@ export default function App() {
                   </button>
                   <button onClick={() => setIsWhatIfOpen(true)} className="bg-white/15 hover:bg-white/25 backdrop-blur-md text-white px-4 py-2.5 rounded-xl text-xs font-bold flex items-center gap-1.5 ring-1 ring-white/20 transition-all">
                     <Sliders className="w-4 h-4 text-amber-300" /> סימולטור "מה אם?"
+                  </button>
+                  <button
+                    onClick={() => {
+                      setPrintPlannerBookId(prev => prev || inventoryList[0]?.id || '');
+                      setIsPrintPlannerOpen(true);
+                    }}
+                    className="bg-white/15 hover:bg-white/25 backdrop-blur-md text-white px-4 py-2.5 rounded-xl text-xs font-bold flex items-center gap-1.5 ring-1 ring-white/20 transition-all"
+                  >
+                    <Printer className="w-4 h-4 text-teal-300" /> סימולטור הדפסה מול מלאי
                   </button>
                   <button onClick={() => setIsPublicCardOpen(true)} className="bg-white/15 hover:bg-white/25 backdrop-blur-md text-white px-4 py-2.5 rounded-xl text-xs font-bold flex items-center gap-1.5 ring-1 ring-white/20 transition-all">
                     <QrCode className="w-4 h-4 text-sky-300" /> כרטיס ביקור & קטלוג QR
@@ -4215,6 +4578,17 @@ export default function App() {
               <div className="flex flex-wrap items-center gap-2 shrink-0">
                 <button
                   type="button"
+                  onClick={() => {
+                    setPosterSelectedBookIds(prev => prev.length > 0 ? prev : inventoryList.map(b => b.id));
+                    setIsPosterModalOpen(true);
+                  }}
+                  className="bg-indigo-50 hover:bg-indigo-100 text-indigo-800 ring-1 ring-indigo-200 px-3 py-2 rounded-xl text-xs font-extrabold flex items-center gap-1.5 transition-all"
+                  title="הפקת פוסטר מחירון A4 להדפסה ותלייה בדוכן עם QR לתשלום"
+                >
+                  <Printer className="w-3.5 h-3.5" /> פוסטר מחירים לדוכן
+                </button>
+                <button
+                  type="button"
                   onClick={() => { setEventInputDraft(activeEventName); setIsEventModalOpen(true); }}
                   className={`px-3 py-2 rounded-xl text-xs font-extrabold flex items-center gap-1.5 ring-1 transition-all ${
                     activeEventName
@@ -4500,7 +4874,7 @@ export default function App() {
                               <span className="text-[11px] text-sky-700">שלח אישור רכישה מעוצב ללקוח:</span>
                             </div>
                             <a
-                              href={`https://wa.me/?text=${encodeURIComponent(
+                              href={`https://wa.me/${formatWhatsAppPhone(lastPosSaleReceipt.buyerPhone) || ''}?text=${encodeURIComponent(
                                 `📚 *אישור רכישה — הוצאת ספרי ישיבת ירוחם*\n` +
                                 `${lastPosSaleReceipt.buyerNote ? `לכבוד: ${lastPosSaleReceipt.buyerNote}\n` : ''}` +
                                 `תאריך: ${lastPosSaleReceipt.date}\n\n` +
@@ -4896,6 +5270,8 @@ export default function App() {
                     const isLow = totalStock < Number(book.threshold || 30);
                     const effPrices = getEffectiveBookPrices(book);
                     const seriesBadge = getBookSeriesBadge(book.title);
+                    const bookWaiters = waitlist.filter(w => w.bookId === book.id && !w.notified);
+                    const showWaitlistBtn = totalStock === 0 || bookWaiters.length > 0;
                     return (
                       <div key={book.id} className={`bg-white p-4 rounded-2xl ring-1 ring-slate-200/80 shadow-2xs space-y-3 ${seriesBadge?.strip || ''}`}>
                         <div className="flex justify-between items-start gap-2">
@@ -4956,6 +5332,19 @@ export default function App() {
                             <span className="font-extrabold text-indigo-700">{book.publisherStock}</span>
                           )}
                         </div>
+                        {showWaitlistBtn && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setWaitlistForm({ customerName: '', phone: '', quantity: 1, notes: '' });
+                              setWaitlistModalBook(book);
+                            }}
+                            className="w-full py-2 px-3 rounded-xl text-xs font-bold bg-amber-50 hover:bg-amber-100 text-amber-900 ring-1 ring-amber-200/80 flex items-center justify-center gap-1.5"
+                          >
+                            <Bell className="w-3.5 h-3.5 text-amber-600" />
+                            <span>רשימת המתנה{bookWaiters.length > 0 ? ` (${bookWaiters.length})` : ''}</span>
+                          </button>
+                        )}
                       </div>
                     );
                   })}
@@ -4984,6 +5373,8 @@ export default function App() {
                         const possibleSets = (book.isSet || (book.setComponents || []).length > 0)
                           ? getPossibleSetsFromComponents(book)
                           : null;
+                        const bookWaiters = waitlist.filter(w => w.bookId === book.id && !w.notified);
+                        const showWaitlistBtn = totalStock === 0 || bookWaiters.length > 0;
 
                         return (
                           <tr key={book.id} className={`hover:bg-slate-50/80 transition-colors ${seriesBadge?.strip || ''}`}>
@@ -5009,6 +5400,19 @@ export default function App() {
                                   </span>
                                 )}
                                 {book.isbn && <span className="text-[10px] font-mono text-slate-400" dir="ltr">#{book.isbn}</span>}
+                                {showWaitlistBtn && (
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setWaitlistForm({ customerName: '', phone: '', quantity: 1, notes: '' });
+                                      setWaitlistModalBook(book);
+                                    }}
+                                    className="text-[10px] font-bold bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 px-2 py-0.5 rounded-full inline-flex items-center gap-1 print:hidden"
+                                  >
+                                    <Bell className="w-3 h-3 text-amber-600" />
+                                    רשימת המתנה{bookWaiters.length > 0 ? ` (${bookWaiters.length})` : ''}
+                                  </button>
+                                )}
                               </div>
                             </td>
 
@@ -5250,6 +5654,16 @@ export default function App() {
                             <MessageCircle className="w-3.5 h-3.5" /> שלח תזכורת גבייה בוואטסאפ
                           </button>
                         )}
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setSupplierStatementMonth('ALL');
+                            setSupplierStatementTarget(supplier);
+                          }}
+                          className="col-span-2 bg-indigo-50 hover:bg-indigo-100 text-indigo-800 ring-1 ring-indigo-200/80 py-2 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-colors"
+                        >
+                          <FileText className="w-3.5 h-3.5" /> דף חשבון / דרישת תשלום חודשית
+                        </button>
                         <button
                           type="button"
                           onClick={() => handleSendSupplierQuickOrderTemplate(supplier)}
@@ -5611,8 +6025,366 @@ export default function App() {
                 ))}
               </div>
             </div>
+
+            {/* מחולל הודעת השקה מותאמת אישית לבוגרים ותורמים */}
+            <div className="bg-white p-6 rounded-2xl shadow-xs ring-1 ring-slate-200/70 space-y-4 lg:col-span-2">
+              {(() => {
+                const selectedLaunchBook = inventoryList.find(b => b.id === launchBookId) || inventoryList[0];
+                const launchBookPrice = selectedLaunchBook ? (getEffectiveBookPrices(selectedLaunchBook).yeshiva || getEffectiveBookPrices(selectedLaunchBook).general) : 0;
+                const allTags = Array.from(new Set([
+                  ...CUSTOMER_INTEREST_TAGS,
+                  ...customersList.flatMap(c => Array.isArray(c.interestTags) ? c.interestTags : [])
+                ]));
+                const filteredAudience = customersList.filter(c => {
+                  const catOk = launchCatFilter === 'ALL' || c.category === launchCatFilter;
+                  const tags = Array.isArray(c.interestTags) ? c.interestTags : [];
+                  const tagOk = launchTagFilter === 'ALL' || tags.includes(launchTagFilter);
+                  return catOk && tagOk;
+                });
+
+                const buildPersonalLaunchMsg = (cust) => {
+                  const firstName = (cust.name || '').trim().split(/\s+/)[0] || 'חבר יקר';
+                  const bookTitle = selectedLaunchBook?.title || 'ספר חדש מבית המדרש';
+                  const extra = launchCustomNote.trim() ? `\n${launchCustomNote.trim()}\n` : '';
+                  return (
+                    `שלום ${firstName} היקר! 📚\n` +
+                    `שמחים לעדכן אותך בהוצאת ספר חדש מבית מדרשנו — הוצאת ישיבת ירוחם:\n` +
+                    `*"${bookTitle}"*${launchBookPrice > 0 ? ` (מחיר מיוחד לבוגרים ותלמידים: ₪${launchBookPrice})` : ''}\n` +
+                    `${extra}\n` +
+                    `נשמח לשמור לך עותק או לשלוח עד הבית!\n` +
+                    `לרכישה מהירה באשראי/ביט: ${paymentLinks.creditBit || DEFAULT_CREDIT_BIT_LINK}`
+                  );
+                };
+
+                return (
+                  <>
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                      <div>
+                        <h3 className="font-extrabold text-slate-900 text-lg flex items-center gap-2.5">
+                          <span className="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center"><Sparkles className="w-4 h-4" /></span>
+                          מחולל הודעת השקה מותאמת אישית
+                        </h3>
+                        <p className="text-xs text-slate-500 mt-0.5">סנן בוגרים ותורמים לפי תגיות תחומי עניין ושלח הזמנה אישית בשמם הפרטי בוואטסאפ</p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setIsCustomersModalOpen(true)}
+                        className="bg-sky-50 hover:bg-sky-100 text-sky-800 ring-1 ring-sky-200 px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 self-start"
+                      >
+                        <Users className="w-3.5 h-3.5" /> ניהול אנשי קשר ותגיות ({customersList.length})
+                      </button>
+                    </div>
+
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-3 bg-slate-50/90 p-4 rounded-2xl ring-1 ring-slate-200/70">
+                      <div>
+                        <label className="block text-xs font-bold text-slate-600 mb-1">בחר ספר להשקה</label>
+                        <select
+                          value={selectedLaunchBook?.id || ''}
+                          onChange={e => setLaunchBookId(e.target.value)}
+                          className="w-full p-2.5 border border-slate-200 rounded-xl text-xs bg-white font-bold"
+                        >
+                          {inventoryList.map(b => <option key={b.id} value={b.id}>{b.title}</option>)}
+                        </select>
+                      </div>
+                      <div>
+                        <label className="block text-xs font-bold text-slate-600 mb-1">סינון לפי תגית עניין</label>
+                        <select
+                          value={launchTagFilter}
+                          onChange={e => setLaunchTagFilter(e.target.value)}
+                          className="w-full p-2.5 border border-slate-200 rounded-xl text-xs bg-white font-bold"
+                        >
+                          <option value="ALL">כל תגיות העניין</option>
+                          {allTags.map(t => <option key={t} value={t}>#{t}</option>)}
+                        </select>
+                      </div>
+                      <div>
+                        <label className="block text-xs font-bold text-slate-600 mb-1">סינון לפי קטגוריה</label>
+                        <select
+                          value={launchCatFilter}
+                          onChange={e => setLaunchCatFilter(e.target.value)}
+                          className="w-full p-2.5 border border-slate-200 rounded-xl text-xs bg-white font-bold"
+                        >
+                          <option value="ALL">כל הקטגוריות</option>
+                          <option value="בוגר ישיבה">בוגר ישיבה</option>
+                          <option value="תלמיד">תלמיד</option>
+                          <option value="ידיד / תורם">ידיד / תורם</option>
+                          <option value="מוסד / ישיבה">מוסד / ישיבה</option>
+                        </select>
+                      </div>
+                      <div className="md:col-span-3">
+                        <label className="block text-xs font-bold text-slate-600 mb-1">שורת מבצע / פתיח אישי נוסף (אופציונלי)</label>
+                        <input
+                          type="text"
+                          value={launchCustomNote}
+                          onChange={e => setLaunchCustomNote(e.target.value)}
+                          placeholder="למשל: משלוח חינם בהזמנה עד מוצ״ש הקרוב..."
+                          className="w-full p-2.5 border border-slate-200 rounded-xl text-xs bg-white"
+                        />
+                      </div>
+                    </div>
+
+                    {filteredAudience.length === 0 ? (
+                      <div className="text-center py-8 bg-slate-50/70 rounded-2xl border border-dashed border-slate-200 space-y-2">
+                        <p className="text-xs font-bold text-slate-500">לא נמצאו אנשי קשר התואמים לסינון הנבחר.</p>
+                        <p className="text-[11px] text-slate-400">הוסף בוגרים ותורמים עם תגיות עניין דרך כפתור "ניהול אנשי קשר ותגיות" למעלה.</p>
+                      </div>
+                    ) : (
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-3 max-h-96 overflow-y-auto pl-1">
+                        {filteredAudience.map(cust => {
+                          const phone = formatWhatsAppPhone(cust.phone);
+                          const msg = buildPersonalLaunchMsg(cust);
+                          const waHref = phone ? `https://wa.me/${phone}?text=${encodeURIComponent(msg)}` : `https://wa.me/?text=${encodeURIComponent(msg)}`;
+                          return (
+                            <div key={cust.id} className="p-3.5 bg-slate-50/90 rounded-2xl ring-1 ring-slate-200/70 flex flex-col justify-between gap-2.5 text-xs">
+                              <div>
+                                <div className="flex items-center justify-between gap-2">
+                                  <span className="font-extrabold text-slate-900 text-sm">{cust.name}</span>
+                                  <span className="bg-sky-100 text-sky-800 px-2 py-0.5 rounded-full text-[10px] font-bold">{cust.category}</span>
+                                </div>
+                                {cust.phone && <p className="text-slate-500 mt-0.5" dir="ltr">{cust.phone}</p>}
+                                {(cust.interestTags || []).length > 0 && (
+                                  <div className="flex flex-wrap gap-1 mt-1.5">
+                                    {cust.interestTags.map(tag => (
+                                      <span key={tag} className="bg-indigo-50 text-indigo-700 border border-indigo-200 px-2 py-0.5 rounded-full text-[10px] font-bold">#{tag}</span>
+                                    ))}
+                                  </div>
+                                )}
+                                <p className="text-[11px] text-slate-500 bg-white p-2 rounded-xl border border-slate-100 mt-2 line-clamp-2 whitespace-pre-line">{msg}</p>
+                              </div>
+                              <a
+                                href={waHref}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="bg-emerald-600 hover:bg-emerald-700 text-white py-2 px-3 rounded-xl font-bold flex items-center justify-center gap-1.5 shadow-xs"
+                              >
+                                <MessageCircle className="w-3.5 h-3.5" /> שלח הודעת השקה ל{(cust.name || '').trim().split(/\s+/)[0]}
+                              </a>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </>
+                );
+              })()}
+            </div>
           </div>
         )}
+
+        {/* ==================== 8B. ANNUAL BOOK CLUB SUBSCRIBERS ==================== */}
+        {activeTab === 'subscribers' && (() => {
+          const activeSubs = subscribersList.filter(s => s.status === 'active');
+          const pausedSubs = subscribersList.filter(s => s.status !== 'active');
+          const monthlyRecurring = activeSubs.reduce((sum, s) => sum + Number(s.monthlyAmount || 0), 0);
+          const selectedDispatchBook = inventoryList.find(b => b.id === dispatchBookId) || inventoryList[0];
+
+          return (
+            <div className="space-y-6">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div className="bg-white p-5 rounded-2xl shadow-xs ring-1 ring-slate-200/70 flex items-center justify-between">
+                  <div>
+                    <p className="text-xs font-bold text-slate-500">מנויים פעילים</p>
+                    <p className="text-3xl font-black text-emerald-700 mt-1">{activeSubs.length}</p>
+                  </div>
+                  <span className="w-11 h-11 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center"><CheckCircle className="w-6 h-6" /></span>
+                </div>
+                <div className="bg-white p-5 rounded-2xl shadow-xs ring-1 ring-slate-200/70 flex items-center justify-between">
+                  <div>
+                    <p className="text-xs font-bold text-slate-500">מנויים מושהים</p>
+                    <p className="text-3xl font-black text-amber-700 mt-1">{pausedSubs.length}</p>
+                  </div>
+                  <span className="w-11 h-11 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center"><Clock className="w-6 h-6" /></span>
+                </div>
+                <div className="bg-white p-5 rounded-2xl shadow-xs ring-1 ring-slate-200/70 flex items-center justify-between">
+                  <div>
+                    <p className="text-xs font-bold text-slate-500">הכנסה חודשית קבועה משוערת</p>
+                    <p className="text-3xl font-black text-indigo-700 mt-1">₪{monthlyRecurring.toLocaleString()}</p>
+                  </div>
+                  <span className="w-11 h-11 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center"><Wallet className="w-6 h-6" /></span>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                <div className="lg:col-span-7 bg-white p-6 rounded-2xl shadow-xs ring-1 ring-slate-200/70 space-y-4">
+                  <h3 className="font-extrabold text-slate-900 text-lg flex items-center gap-2.5">
+                    <span className="w-8 h-8 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center"><BookMarked className="w-4 h-4" /></span>
+                    מועדון המנויים השנתי לבוגרים ({subscribersList.length})
+                  </h3>
+
+                  {userRole === 'admin' && (
+                    <form onSubmit={handleSaveSubscriber} className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 bg-slate-50/90 p-4 rounded-2xl ring-1 ring-slate-200/70">
+                      <input required placeholder="שם המנוי *" value={subscriberForm.name} onChange={e => setSubscriberForm({ ...subscriberForm, name: e.target.value })} className="p-2.5 border border-slate-200 rounded-xl text-xs bg-white" />
+                      <input placeholder="טלפון לוואטסאפ" value={subscriberForm.phone} onChange={e => setSubscriberForm({ ...subscriberForm, phone: e.target.value })} className="p-2.5 border border-slate-200 rounded-xl text-xs bg-white" dir="ltr" />
+                      <input placeholder="כתובת למשלוח ספרים *" value={subscriberForm.address} onChange={e => setSubscriberForm({ ...subscriberForm, address: e.target.value })} className="p-2.5 border border-slate-200 rounded-xl text-xs bg-white sm:col-span-2" />
+                      <select value={subscriberForm.planType} onChange={e => setSubscriberForm({ ...subscriberForm, planType: e.target.value })} className="p-2.5 border border-slate-200 rounded-xl text-xs bg-white font-bold">
+                        <option value="מנוי שנתי — כל ספר חדש">מנוי שנתי — כל ספר חדש</option>
+                        <option value="מנוי חודשי — תומך הוצאה">מנוי חודשי — תומך הוצאה</option>
+                        <option value="מנוי סטים והוצאות מיוחדות">מנוי סטים והוצאות מיוחדות</option>
+                      </select>
+                      <div className="flex gap-2">
+                        <input type="number" min="0" placeholder="סכום חודשי (₪)" value={subscriberForm.monthlyAmount} onChange={e => setSubscriberForm({ ...subscriberForm, monthlyAmount: e.target.value })} className="w-1/2 p-2.5 border border-slate-200 rounded-xl text-xs bg-white font-bold" dir="ltr" />
+                        <select value={subscriberForm.status} onChange={e => setSubscriberForm({ ...subscriberForm, status: e.target.value })} className="w-1/2 p-2.5 border border-slate-200 rounded-xl text-xs bg-white font-bold">
+                          <option value="active">פעיל</option>
+                          <option value="paused">מושהה</option>
+                        </select>
+                      </div>
+                      <input placeholder="הערות (אופציונלי)" value={subscriberForm.notes} onChange={e => setSubscriberForm({ ...subscriberForm, notes: e.target.value })} className="p-2.5 border border-slate-200 rounded-xl text-xs bg-white sm:col-span-2" />
+                      <div className="sm:col-span-2 flex gap-2">
+                        <button type="submit" className="flex-1 bg-indigo-600 hover:bg-indigo-700 text-white py-2.5 px-4 rounded-xl text-xs font-bold">
+                          {editingSubscriber ? 'שמור עדכון מנוי' : '+ הוסף מנוי למועדון'}
+                        </button>
+                        {editingSubscriber && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setEditingSubscriber(null);
+                              setSubscriberForm({ name: '', phone: '', address: '', planType: 'מנוי שנתי — כל ספר חדש', monthlyAmount: 50, status: 'active', notes: '' });
+                            }}
+                            className="px-4 py-2.5 rounded-xl text-xs font-bold bg-slate-200 text-slate-700"
+                          >
+                            ביטול
+                          </button>
+                        )}
+                      </div>
+                    </form>
+                  )}
+
+                  <div className="space-y-2.5">
+                    {subscribersList.length === 0 ? (
+                      <p className="text-center text-slate-400 text-xs py-8">עדיין לא נרשמו מנויים במועדון.</p>
+                    ) : subscribersList.map(sub => (
+                      <div key={sub.id} className="p-4 bg-slate-50/90 rounded-2xl ring-1 ring-slate-200/70 flex flex-wrap justify-between items-center gap-3 text-xs">
+                        <div className="space-y-1 min-w-0">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span className="font-extrabold text-slate-900 text-sm">{sub.name}</span>
+                            <span className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold ${sub.status === 'active' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}`}>
+                              {sub.status === 'active' ? 'פעיל' : 'מושהה'}
+                            </span>
+                            <span className="bg-indigo-50 text-indigo-700 px-2 py-0.5 rounded-full text-[10px] font-bold">{sub.planType}</span>
+                            <span className="font-bold text-slate-700">₪{Number(sub.monthlyAmount || 0).toLocaleString()}/חודש</span>
+                          </div>
+                          <p className="text-slate-600">{[sub.phone, sub.address].filter(Boolean).join(' · ') || 'ללא טלפון או כתובת'}</p>
+                          {sub.notes && <p className="text-slate-400">{sub.notes}</p>}
+                        </div>
+                        <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                          <button
+                            type="button"
+                            onClick={() => setPrintDoc({
+                              type: 'packing_slip',
+                              docTitle: 'מדבקת משלוח למנוי',
+                              orderId: new Date().toLocaleDateString('he-IL'),
+                              date: new Date().toLocaleDateString('he-IL'),
+                              recipient: `${sub.name}${sub.phone ? ` | טל׳: ${sub.phone}` : ''}${sub.address ? ` | כתובת: ${sub.address}` : ''}`,
+                              items: selectedDispatchBook ? [{ name: selectedDispatchBook.title, quantity: 1 }] : []
+                            })}
+                            className="bg-white ring-1 ring-slate-200 hover:bg-slate-100 px-2.5 py-1.5 rounded-xl font-bold text-slate-700 flex items-center gap-1"
+                          >
+                            <MapPin className="w-3.5 h-3.5 text-sky-600" /> מדבקה
+                          </button>
+                          {userRole === 'admin' && (
+                            <>
+                              <button
+                                type="button"
+                                onClick={() => handleToggleSubscriberStatus(sub)}
+                                className={`px-2.5 py-1.5 rounded-xl font-bold border ${sub.status === 'active' ? 'bg-amber-50 text-amber-800 border-amber-200 hover:bg-amber-100' : 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100'}`}
+                              >
+                                {sub.status === 'active' ? 'השהה' : 'הפעל'}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setEditingSubscriber(sub);
+                                  setSubscriberForm({
+                                    name: sub.name || '',
+                                    phone: sub.phone || '',
+                                    address: sub.address || '',
+                                    planType: sub.planType || 'מנוי שנתי — כל ספר חדש',
+                                    monthlyAmount: sub.monthlyAmount ?? 50,
+                                    status: sub.status || 'active',
+                                    notes: sub.notes || ''
+                                  });
+                                }}
+                                className="p-1.5 text-indigo-600 hover:bg-indigo-50 rounded-lg"
+                              >
+                                <Edit className="w-4 h-4" />
+                              </button>
+                              <button type="button" onClick={() => handleDeleteSubscriber(sub)} className="p-1.5 text-slate-400 hover:text-rose-600 rounded-lg">
+                                <Trash2 className="w-4 h-4" />
+                              </button>
+                            </>
+                          )}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* שיגור ספר חדש למנויים — אימות כתובת בוואטסאפ */}
+                <div className="lg:col-span-5 bg-white p-6 rounded-2xl shadow-xs ring-1 ring-slate-200/70 space-y-4">
+                  <div>
+                    <h3 className="font-extrabold text-slate-900 text-base flex items-center gap-2">
+                      <Send className="w-4 h-4 text-emerald-600" /> שיגור ספר חדש למנויים (New Book Dispatch)
+                    </h3>
+                    <p className="text-xs text-slate-500 mt-0.5">בחר ספר חדש שיצא לאור והכן הודעת אימות כתובת מהירה לכל מנוי פעיל לפני המשלוח</p>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-bold text-slate-600 mb-1">בחר ספר לשיגור</label>
+                    <select
+                      value={selectedDispatchBook?.id || ''}
+                      onChange={e => { setDispatchBookId(e.target.value); setDispatchSentIds({}); }}
+                      className="w-full p-2.5 border border-slate-200 rounded-xl text-xs bg-slate-50 font-bold"
+                    >
+                      {inventoryList.map(b => <option key={b.id} value={b.id}>{b.title} (במלאי: {b.publisherStock})</option>)}
+                    </select>
+                  </div>
+
+                  {activeSubs.length === 0 ? (
+                    <p className="text-center text-slate-400 text-xs py-6 bg-slate-50 rounded-2xl">אין מנויים פעילים כרגע.</p>
+                  ) : (
+                    <div className="space-y-2.5 max-h-[440px] overflow-y-auto pl-1">
+                      {activeSubs.map(sub => {
+                        const firstName = (sub.name || '').trim().split(/\s+/)[0] || 'חבר יקר';
+                        const bookTitle = selectedDispatchBook?.title || 'ספר חדש';
+                        const msg =
+                          `שלום ${firstName} היקר! 📚\n` +
+                          `כחבר במועדון המנויים של הוצאת ישיבת ירוחם, אנו מתכוננים לשלוח אליך את הספר החדש שיצא לאור:\n` +
+                          `*"${bookTitle}"*\n\n` +
+                          `הכתובת הרשומה אצלנו למשלוח היא:\n` +
+                          `📍 ${sub.address || '(לא הוזנה כתובת עדיין)'}\n\n` +
+                          `נשמח לאישורך שהכתובת עדכנית כדי שנוכל להוציא את המשלוח!`;
+                        const phone = formatWhatsAppPhone(sub.phone);
+                        const waHref = phone ? `https://wa.me/${phone}?text=${encodeURIComponent(msg)}` : `https://wa.me/?text=${encodeURIComponent(msg)}`;
+                        const isSent = Boolean(dispatchSentIds[sub.id]);
+
+                        return (
+                          <div key={sub.id} className={`p-3 rounded-2xl ring-1 text-xs space-y-2 ${isSent ? 'bg-emerald-50/70 ring-emerald-200' : 'bg-slate-50/90 ring-slate-200/70'}`}>
+                            <div className="flex justify-between items-center gap-2">
+                              <div>
+                                <p className="font-extrabold text-slate-900">{sub.name}</p>
+                                <p className="text-[11px] text-slate-500">{sub.address || 'ללא כתובת רשומה'}</p>
+                              </div>
+                              {isSent && <span className="text-[10px] font-bold bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full">✓ נשלח אימות</span>}
+                            </div>
+                            <a
+                              href={waHref}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              onClick={() => setDispatchSentIds(prev => ({ ...prev, [sub.id]: true }))}
+                              className="w-full bg-emerald-600 hover:bg-emerald-700 text-white py-2 px-3 rounded-xl font-bold flex items-center justify-center gap-1.5 shadow-xs"
+                            >
+                              <MessageCircle className="w-3.5 h-3.5" /> שלח אימות כתובת בוואטסאפ
+                            </a>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+          );
+        })()}
 
         {/* ==================== 9. NOTES ==================== */}
         {activeTab === 'notes' && (
@@ -5813,6 +6585,36 @@ export default function App() {
         )}
           </div>
         </main>
+
+        {/* Mobile Floating Action Button (FAB) — Barcode Scanner & Voice AI */}
+        {!isKioskMode && (
+          <div className="lg:hidden fixed bottom-20 left-4 z-30 flex flex-col gap-2.5 print:hidden">
+            <button
+              type="button"
+              onClick={() => {
+                setIsAiAssistantOpen(true);
+              }}
+              className="w-12 h-12 rounded-2xl bg-gradient-to-br from-amber-400 to-amber-500 text-slate-950 shadow-lg shadow-amber-500/30 ring-2 ring-white/80 flex items-center justify-center active:scale-95 transition-transform"
+              title="עוזר AI קולי"
+              aria-label="עוזר AI קולי"
+            >
+              <Mic className="w-5 h-5" />
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setScannerError('');
+                setManualBarcodeInput('');
+                setScannerTarget(activeTab === 'inventory' ? 'inventory' : 'pos');
+              }}
+              className="w-12 h-12 rounded-2xl bg-gradient-to-br from-indigo-600 to-violet-600 text-white shadow-lg shadow-indigo-600/35 ring-2 ring-white/80 flex items-center justify-center active:scale-95 transition-transform"
+              title="סורק ברקוד"
+              aria-label="סורק ברקוד"
+            >
+              <Camera className="w-5 h-5" />
+            </button>
+          </div>
+        )}
 
         {/* Mobile Native-Style Bottom Navigation Bar — דאשבורד במרכז */}
         {!isKioskMode && (
@@ -6311,7 +7113,7 @@ export default function App() {
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                  <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
                     <div>
                       <label className="block text-xs font-bold text-indigo-700 mb-1">מלאי במחסן הראשי</label>
                       <input type="number" min="0" value={formState.publisherStock ?? 0} onChange={e => setFormState({ ...formState, publisherStock: e.target.value })} className="w-full p-2.5 border border-indigo-200 rounded-xl text-sm font-bold" dir="ltr" />
@@ -6319,6 +7121,10 @@ export default function App() {
                     <div>
                       <label className="block text-xs font-bold text-slate-600 mb-1">רף התראת מלאי</label>
                       <input type="number" min="0" value={formState.threshold ?? 30} onChange={e => setFormState({ ...formState, threshold: e.target.value })} className="w-full p-2.5 border border-slate-200 rounded-xl text-sm" dir="ltr" />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-bold text-slate-600 mb-1">משקל (גרם)</label>
+                      <input type="number" min="0" step="10" value={formState.weightGr ?? getBookEstimatedWeightGr(formState, inventoryList)} onChange={e => setFormState({ ...formState, weightGr: e.target.value })} className="w-full p-2.5 border border-slate-200 rounded-xl text-sm font-bold" dir="ltr" />
                     </div>
                     <div>
                       <label className="block text-xs font-bold text-slate-600 mb-1">דאנאק / ברקוד</label>
@@ -6774,6 +7580,39 @@ export default function App() {
                           </div>
                         </div>
                         <div className="bg-slate-50/90 p-3 rounded-xl text-sm text-slate-700 whitespace-pre-wrap leading-relaxed">{log.details}</div>
+                        <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            {log.supplierConfirmed ? (
+                              <span className="inline-flex items-center gap-1 text-[11px] font-extrabold bg-emerald-50 text-emerald-800 border border-emerald-200 px-2.5 py-1 rounded-xl">
+                                ✓ אושר ע"י הספק {log.supplierConfirmedAt ? `(${log.supplierConfirmedAt})` : ''}
+                              </span>
+                            ) : (
+                              <span className="text-[11px] text-slate-400 font-medium">טרם אושרה קבלה ע"י הספק</span>
+                            )}
+                          </div>
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => handleSendOrderDeliveryConfirmWhatsApp(selectedSupplierForHistory, log)}
+                              className="px-2.5 py-1.5 rounded-xl text-xs font-bold bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 flex items-center gap-1 transition-colors"
+                            >
+                              <MessageCircle className="w-3.5 h-3.5" /> בקש אישור קבלה בוואטסאפ
+                            </button>
+                            {userRole === 'admin' && (
+                              <button
+                                type="button"
+                                onClick={() => handleToggleSupplierOrderConfirmed(log)}
+                                className={`px-2.5 py-1.5 rounded-xl text-xs font-bold border transition-colors ${
+                                  log.supplierConfirmed
+                                    ? 'bg-emerald-600 text-white border-emerald-600 hover:bg-emerald-700'
+                                    : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-100'
+                                }`}
+                              >
+                                {log.supplierConfirmed ? '✓ אושר ע"י הספק' : 'סמן כאושר ע"י הספק'}
+                              </button>
+                            )}
+                          </div>
+                        </div>
                         {isBillable && userRole === 'admin' && (
                           <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100">
                             <div className="flex gap-1.5">
@@ -8070,6 +8909,68 @@ export default function App() {
                     <option value="ידיד / תורם">ידיד / תורם</option>
                     <option value="מוסד / ישיבה">מוסד / ישיבה</option>
                   </select>
+                  <div className="sm:col-span-2 space-y-2 bg-white p-3 rounded-xl border border-slate-200">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="text-[11px] font-bold text-slate-600 flex items-center gap-1"><Tag className="w-3.5 h-3.5 text-indigo-600" /> תגיות תחומי עניין (למחולל הודעות השקה):</span>
+                    </div>
+                    <div className="flex flex-wrap gap-1.5">
+                      {CUSTOMER_INTEREST_TAGS.map(tag => {
+                        const selected = (customerForm.interestTags || []).includes(tag);
+                        return (
+                          <button
+                            key={tag}
+                            type="button"
+                            onClick={() => {
+                              const prev = customerForm.interestTags || [];
+                              setCustomerForm({
+                                ...customerForm,
+                                interestTags: selected ? prev.filter(t => t !== tag) : [...prev, tag]
+                              });
+                            }}
+                            className={`px-2.5 py-1 rounded-full text-[11px] font-bold border transition-all ${
+                              selected
+                                ? 'bg-indigo-600 text-white border-indigo-600 shadow-2xs'
+                                : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-indigo-50'
+                            }`}
+                          >
+                            #{tag}
+                          </button>
+                        );
+                      })}
+                      {(customerForm.interestTags || []).filter(t => !CUSTOMER_INTEREST_TAGS.includes(t)).map(tag => (
+                        <button
+                          key={tag}
+                          type="button"
+                          onClick={() => setCustomerForm({ ...customerForm, interestTags: (customerForm.interestTags || []).filter(t => t !== tag) })}
+                          className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-indigo-600 text-white border border-indigo-600"
+                        >
+                          #{tag} ×
+                        </button>
+                      ))}
+                    </div>
+                    <div className="flex gap-1.5">
+                      <input
+                        type="text"
+                        value={customInterestTagDraft}
+                        onChange={e => setCustomInterestTagDraft(e.target.value)}
+                        placeholder="הוסף תגית מותאמת אישית..."
+                        className="flex-1 p-1.5 border border-slate-200 rounded-lg text-[11px]"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const t = customInterestTagDraft.trim();
+                          if (!t) return;
+                          const prev = customerForm.interestTags || [];
+                          if (!prev.includes(t)) setCustomerForm({ ...customerForm, interestTags: [...prev, t] });
+                          setCustomInterestTagDraft('');
+                        }}
+                        className="px-3 py-1.5 rounded-lg text-[11px] font-bold bg-slate-100 hover:bg-slate-200 text-slate-700"
+                      >
+                        + תגית
+                      </button>
+                    </div>
+                  </div>
                   <button type="submit" className="bg-sky-600 hover:bg-sky-700 text-white py-2.5 rounded-xl text-xs font-bold sm:col-span-2">+ הוסף לקוח לרשימה</button>
                 </form>
               )}
@@ -8079,9 +8980,16 @@ export default function App() {
                 ) : (
                   customersList.map(cust => (
                     <div key={cust.id} className="p-3.5 bg-slate-50/90 rounded-2xl ring-1 ring-slate-200/70 flex flex-wrap justify-between items-center gap-2 text-xs">
-                      <div>
+                      <div className="space-y-1">
                         <p className="font-extrabold text-slate-900">{cust.name} <span className="bg-sky-100 text-sky-800 px-2 py-0.5 rounded-full text-[10px] mr-1">{cust.category}</span></p>
-                        <p className="text-slate-500 mt-0.5">{[cust.phone, cust.address].filter(Boolean).join(' · ') || 'ללא פרטים נוספים'}</p>
+                        <p className="text-slate-500">{[cust.phone, cust.address].filter(Boolean).join(' · ') || 'ללא פרטים נוספים'}</p>
+                        <div className="flex flex-wrap gap-1 pt-0.5">
+                          {(cust.interestTags || []).map(tag => (
+                            <span key={tag} className="bg-indigo-50 text-indigo-700 border border-indigo-200 px-2 py-0.5 rounded-full text-[10px] font-bold">
+                              #{tag}
+                            </span>
+                          ))}
+                        </div>
                       </div>
                       <div className="flex items-center gap-1.5">
                         <button
@@ -8972,46 +9880,745 @@ export default function App() {
 
       {/* מודאל מחשבון שילוח ואריזה חכם (ארגזים ומשקל) */}
       {isBoxCalcOpen && (() => {
-        const books = Math.max(1, Number(boxCalcBooksCount || 1));
-        const cap = Math.max(1, Number(boxCalcCapacity || 20));
-        const weightGr = Math.max(50, Number(boxCalcAvgWeightGr || 650));
-        const boxesNeeded = Math.ceil(books / cap);
-        const totalWeightKg = ((books * weightGr) / 1000).toFixed(1);
-        const weightPerBoxKg = ((Math.min(books, cap) * weightGr) / 1000).toFixed(1);
+        const tareGr = Math.max(0, Number(boxTareWeightGr || 0));
+        const maxBoxKg = Math.max(1, Number(boxMaxWeightKg || 15));
+        const maxBoxGr = maxBoxKg * 1000;
+
+        // מצב 1: חישוב מדויק לפי ספרי הקטלוג
+        const resolvedRows = boxCalcItems.map(row => {
+          const book = inventoryList.find(b => b.id === row.bookId);
+          const qty = Math.max(0, Number(row.qty || 0));
+          const unitGr = book ? getBookEstimatedWeightGr(book, inventoryList) : 650;
+          return { book, qty, unitGr, rowGr: qty * unitGr };
+        }).filter(r => r.book && r.qty > 0);
+
+        const exactBooksCount = resolvedRows.reduce((s, r) => s + r.qty, 0);
+        const exactNetGr = resolvedRows.reduce((s, r) => s + r.rowGr, 0);
+        const maxNetPerBoxGr = Math.max(500, maxBoxGr - tareGr);
+        const exactBoxesNeeded = exactBooksCount > 0 ? Math.max(1, Math.ceil(exactNetGr / maxNetPerBoxGr)) : 0;
+        const exactGrossGr = exactNetGr + exactBoxesNeeded * tareGr;
+        const exactGrossKg = exactGrossGr / 1000;
+        const exactAvgBoxKg = exactBoxesNeeded > 0 ? exactGrossKg / exactBoxesNeeded : 0;
+
+        // מצב 2: חישוב מהיר לפי כמות כללית ומשקל ממוצע
+        const quickBooks = Math.max(1, Number(boxCalcBooksCount || 1));
+        const quickCap = Math.max(1, Number(boxCalcCapacity || 20));
+        const quickWeightGr = Math.max(50, Number(boxCalcAvgWeightGr || 650));
+        const quickBoxesNeeded = Math.ceil(quickBooks / quickCap);
+        const quickNetGr = quickBooks * quickWeightGr;
+        const quickGrossGr = quickNetGr + quickBoxesNeeded * tareGr;
+        const quickGrossKg = quickGrossGr / 1000;
+        const quickAvgBoxKg = quickBoxesNeeded > 0 ? quickGrossKg / quickBoxesNeeded : 0;
+
+        const activeBoxes = boxCalcMode === 'exact' ? exactBoxesNeeded : quickBoxesNeeded;
+        const activeBooks = boxCalcMode === 'exact' ? exactBooksCount : quickBooks;
+        const activeNetKg = ((boxCalcMode === 'exact' ? exactNetGr : quickNetGr) / 1000).toFixed(2);
+        const activeGrossKg = (boxCalcMode === 'exact' ? exactGrossKg : quickGrossKg).toFixed(2);
+        const activeAvgBoxKg = boxCalcMode === 'exact' ? exactAvgBoxKg : quickAvgBoxKg;
+        const isOverBoxLimit = activeBoxes > 0 && (activeAvgBoxKg > maxBoxKg || (boxCalcMode === 'exact' && resolvedRows.some(r => (r.unitGr + tareGr) > maxBoxGr)));
+
+        const handleCopyCourierSummary = () => {
+          const linesText = boxCalcMode === 'exact'
+            ? resolvedRows.map(r => `• ${r.book.title}: ${r.qty} יח׳ (${((r.rowGr) / 1000).toFixed(2)} ק"ג)`).join('\n')
+            : `• סה"כ ספרים: ${quickBooks} (משקל ממוצע ${quickWeightGr} גרם ליח׳)`;
+          const msg =
+            `📦 *סיכום אריזה ומשלוח לשליח — הוצאת ספרי ישיבת ירוחם*\n` +
+            `• סה"כ פריטים: ${activeBooks} עותקים\n` +
+            `• כמות ארגזים: ${activeBoxes} ארגזים (קרטון ריק: ${tareGr} גרם/ארגז)\n` +
+            `• משקל ספרים נטו: ${activeNetKg} ק"ג\n` +
+            `• *משקל משלוח כולל (ברוטו): ${activeGrossKg} ק"ג* (ממוצע ~${activeAvgBoxKg.toFixed(1)} ק"ג לארגז)\n` +
+            `${linesText ? `\n*פירוט תכולה:*\n${linesText}` : ''}`;
+          navigator.clipboard?.writeText(msg);
+          showToast('סיכום המשלוח לשליח הועתק לוואטסאפ!', 'success');
+        };
 
         return (
           <div className="fixed inset-0 bg-slate-950/65 backdrop-blur-xs z-[98] flex items-center justify-center p-4">
-            <div className="bg-white rounded-3xl shadow-2xl ring-1 ring-stone-200 w-full max-w-md overflow-hidden" dir="rtl">
-              <div className="p-5 border-b bg-[#FAF8F5] flex justify-between items-center">
-                <h3 className="font-editorial font-extrabold text-stone-900 flex items-center gap-2"><Boxes className="w-5 h-5 text-indigo-600" /> מחשבון ארגזים ומשקל לשילוח</h3>
+            <div className="bg-white rounded-3xl shadow-2xl ring-1 ring-stone-200 w-full max-w-xl max-h-[90vh] flex flex-col overflow-hidden" dir="rtl">
+              <div className="p-5 border-b bg-[#FAF8F5] flex justify-between items-center shrink-0">
+                <div>
+                  <h3 className="font-editorial font-extrabold text-stone-900 flex items-center gap-2"><Boxes className="w-5 h-5 text-indigo-600" /> מחשבון משקל שילוח ואריזה חכם</h3>
+                  <p className="text-xs text-stone-500 mt-0.5">חישוב מדויק לפי קטלוג או הערכה מהירה, כולל משקל קרטון ומגבלת משקל לארגז</p>
+                </div>
                 <button onClick={() => setIsBoxCalcOpen(false)} className="p-1.5 rounded-xl bg-white ring-1 ring-stone-200 text-stone-400"><X className="w-4 h-4" /></button>
               </div>
-              <div className="p-5 space-y-4">
-                <div className="grid grid-cols-3 gap-2.5 text-xs">
+              <div className="p-5 overflow-y-auto space-y-4 flex-1">
+                <div className="grid grid-cols-2 gap-1.5 bg-slate-100 p-1.5 rounded-2xl">
+                  <button
+                    type="button"
+                    onClick={() => setBoxCalcMode('exact')}
+                    className={`py-2 rounded-xl text-xs font-extrabold transition-all ${boxCalcMode === 'exact' ? 'bg-white text-indigo-700 shadow-xs' : 'text-slate-600'}`}
+                  >
+                    חישוב מדויק לפי ספרי הקטלוג
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setBoxCalcMode('quick')}
+                    className={`py-2 rounded-xl text-xs font-extrabold transition-all ${boxCalcMode === 'quick' ? 'bg-white text-indigo-700 shadow-xs' : 'text-slate-600'}`}
+                  >
+                    חישוב מהיר לפי כמות ומשקל ממוצע
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-2 gap-2.5 text-xs bg-slate-50/90 p-3 rounded-2xl ring-1 ring-slate-200/70">
                   <div>
-                    <label className="block font-bold text-stone-600 mb-1">כמות ספרים</label>
-                    <input type="number" min="1" value={boxCalcBooksCount} onChange={e => setBoxCalcBooksCount(Number(e.target.value))} className="w-full p-2.5 border border-stone-200 rounded-xl font-bold text-center" dir="ltr" />
+                    <label className="block font-bold text-stone-600 mb-1">משקל קרטון ריק (גרם)</label>
+                    <input type="number" min="0" step="50" value={boxTareWeightGr} onChange={e => setBoxTareWeightGr(Number(e.target.value))} className="w-full p-2 border border-stone-200 rounded-xl font-bold text-center bg-white" dir="ltr" />
                   </div>
                   <div>
-                    <label className="block font-bold text-stone-600 mb-1">ספרים בארגז</label>
-                    <input type="number" min="1" value={boxCalcCapacity} onChange={e => setBoxCalcCapacity(Number(e.target.value))} className="w-full p-2.5 border border-stone-200 rounded-xl font-bold text-center" dir="ltr" />
-                  </div>
-                  <div>
-                    <label className="block font-bold text-stone-600 mb-1">משקל ספר (גרם)</label>
-                    <input type="number" min="50" step="50" value={boxCalcAvgWeightGr} onChange={e => setBoxCalcAvgWeightGr(Number(e.target.value))} className="w-full p-2.5 border border-stone-200 rounded-xl font-bold text-center" dir="ltr" />
+                    <label className="block font-bold text-stone-600 mb-1">מגבלת משקל מקסימלית לארגז (ק"ג)</label>
+                    <input type="number" min="1" step="0.5" value={boxMaxWeightKg} onChange={e => setBoxMaxWeightKg(Number(e.target.value))} className="w-full p-2 border border-stone-200 rounded-xl font-bold text-center bg-white" dir="ltr" />
                   </div>
                 </div>
-                <div className="grid grid-cols-2 gap-3 text-center">
-                  <div className="bg-indigo-50 p-4 rounded-2xl ring-1 ring-indigo-100">
-                    <span className="text-xs font-bold text-indigo-700 block">כמות ארגזים נדרשת</span>
-                    <span className="text-3xl font-black text-indigo-900">{boxesNeeded}</span>
-                    <span className="text-[11px] text-indigo-600 block mt-0.5">~{weightPerBoxKg} ק"ג לארגז מלא</span>
+
+                {boxCalcMode === 'exact' ? (
+                  <div className="space-y-2.5">
+                    <div className="flex justify-between items-center">
+                      <span className="text-xs font-extrabold text-slate-700">ספרים במשלוח:</span>
+                      <button
+                        type="button"
+                        onClick={() => setBoxCalcItems(prev => [...prev, { bookId: inventoryList[0]?.id || '', qty: 5 }])}
+                        className="text-xs font-bold text-indigo-600 hover:underline flex items-center gap-1"
+                      >
+                        <Plus className="w-3.5 h-3.5" /> הוסף ספר למשלוח
+                      </button>
+                    </div>
+                    <div className="space-y-2 max-h-52 overflow-y-auto pl-1">
+                      {boxCalcItems.map((row, idx) => {
+                        const matched = inventoryList.find(b => b.id === row.bookId);
+                        const estGr = matched ? getBookEstimatedWeightGr(matched, inventoryList) : 650;
+                        return (
+                          <div key={idx} className="flex items-center gap-2 bg-slate-50 p-2 rounded-xl ring-1 ring-slate-200/70 text-xs">
+                            <select
+                              value={row.bookId}
+                              onChange={e => setBoxCalcItems(prev => prev.map((it, i) => i === idx ? { ...it, bookId: e.target.value } : it))}
+                              className="flex-1 p-2 border border-slate-200 rounded-xl bg-white font-medium"
+                            >
+                              {inventoryList.map(b => (
+                                <option key={b.id} value={b.id}>{b.title} ({getBookEstimatedWeightGr(b, inventoryList)} גר׳)</option>
+                              ))}
+                            </select>
+                            <input
+                              type="number"
+                              min="1"
+                              value={row.qty}
+                              onChange={e => setBoxCalcItems(prev => prev.map((it, i) => i === idx ? { ...it, qty: Number(e.target.value) } : it))}
+                              className="w-20 p-2 border border-slate-200 rounded-xl text-center font-bold bg-white"
+                              dir="ltr"
+                            />
+                            <span className="text-[11px] font-bold text-slate-500 w-16 text-center shrink-0">
+                              {((estGr * Math.max(0, Number(row.qty || 0))) / 1000).toFixed(1)} ק"ג
+                            </span>
+                            {boxCalcItems.length > 1 && (
+                              <button
+                                type="button"
+                                onClick={() => setBoxCalcItems(prev => prev.filter((_, i) => i !== idx))}
+                                className="p-1.5 text-slate-400 hover:text-rose-600"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-3 gap-2.5 text-xs">
+                    <div>
+                      <label className="block font-bold text-stone-600 mb-1">כמות ספרים</label>
+                      <input type="number" min="1" value={boxCalcBooksCount} onChange={e => setBoxCalcBooksCount(Number(e.target.value))} className="w-full p-2.5 border border-stone-200 rounded-xl font-bold text-center" dir="ltr" />
+                    </div>
+                    <div>
+                      <label className="block font-bold text-stone-600 mb-1">ספרים בארגז</label>
+                      <input type="number" min="1" value={boxCalcCapacity} onChange={e => setBoxCalcCapacity(Number(e.target.value))} className="w-full p-2.5 border border-stone-200 rounded-xl font-bold text-center" dir="ltr" />
+                    </div>
+                    <div>
+                      <label className="block font-bold text-stone-600 mb-1">משקל ספר (גרם)</label>
+                      <input type="number" min="50" step="50" value={boxCalcAvgWeightGr} onChange={e => setBoxCalcAvgWeightGr(Number(e.target.value))} className="w-full p-2.5 border border-stone-200 rounded-xl font-bold text-center" dir="ltr" />
+                    </div>
+                  </div>
+                )}
+
+                {isOverBoxLimit && (
+                  <div className="bg-rose-50 border border-rose-200 text-rose-800 p-3 rounded-2xl text-xs font-bold flex items-center gap-2">
+                    <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0" />
+                    <span>שימו לב: המשקל הממוצע לארגז ({activeAvgBoxKg.toFixed(1)} ק"ג) חורג מהמגבלה שהוגדרה ({maxBoxKg} ק"ג)! מומלץ לפצל ליותר ארגזים.</span>
+                  </div>
+                )}
+
+                <div className="grid grid-cols-3 gap-2.5 text-center">
+                  <div className="bg-indigo-50 p-3.5 rounded-2xl ring-1 ring-indigo-100">
+                    <span className="text-[11px] font-bold text-indigo-700 block">ארגזים נדרשים</span>
+                    <span className="text-2xl font-black text-indigo-900">{activeBoxes}</span>
+                    <span className="text-[10px] text-indigo-600 block mt-0.5">~{activeAvgBoxKg.toFixed(1)} ק"ג לארגז</span>
+                  </div>
+                  <div className="bg-slate-50 p-3.5 rounded-2xl ring-1 ring-slate-200">
+                    <span className="text-[11px] font-bold text-slate-600 block">משקל ספרים נטו</span>
+                    <span className="text-2xl font-black text-slate-800">{activeNetKg} ק"ג</span>
+                    <span className="text-[10px] text-slate-500 block mt-0.5">{activeBooks} פריטים</span>
+                  </div>
+                  <div className="bg-emerald-50 p-3.5 rounded-2xl ring-1 ring-emerald-200">
+                    <span className="text-[11px] font-bold text-emerald-700 block">ברוטו (כולל קרטונים)</span>
+                    <span className="text-2xl font-black text-emerald-800">{activeGrossKg} ק"ג</span>
+                    <span className="text-[10px] text-emerald-700 block mt-0.5">מוכן לשליח</span>
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={handleCopyCourierSummary}
+                  disabled={activeBooks === 0}
+                  className="w-full bg-emerald-600 hover:bg-emerald-700 disabled:opacity-40 text-white py-3 rounded-2xl text-xs font-extrabold flex items-center justify-center gap-2 shadow-sm"
+                >
+                  <Copy className="w-4 h-4" /> העתק סיכום לשליח (וואטסאפ)
+                </button>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
+
+      {/* מודאל רשימת המתנה לספר שאזל מהמלאי (Waitlist) */}
+      {waitlistModalBook && (() => {
+        const liveBook = inventoryList.find(b => b.id === waitlistModalBook.id) || waitlistModalBook;
+        const bookWaitlist = waitlist
+          .filter(w => w.bookId === liveBook.id)
+          .sort((a, b) => Number(b.createdAt || 0) - Number(a.createdAt || 0));
+
+        return (
+          <div className="fixed inset-0 bg-slate-950/60 backdrop-blur-xs z-[96] flex items-center justify-center p-4">
+            <div className="bg-white rounded-3xl shadow-2xl ring-1 ring-slate-200/80 w-full max-w-lg max-h-[90vh] flex flex-col overflow-hidden" dir="rtl">
+              <div className="p-5 border-b bg-amber-50/70 flex justify-between items-center shrink-0">
+                <div>
+                  <h3 className="font-extrabold text-slate-900 flex items-center gap-2">
+                    <Bell className="w-5 h-5 text-amber-600" /> רשימת המתנה — {liveBook.title}
+                  </h3>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    מלאי נוכחי: <strong>{calculateTotalStock(liveBook)}</strong> · כשתקלוט הדפסה חדשה המערכת תתריע אוטומטית על הממתינים
+                  </p>
+                </div>
+                <button onClick={() => setWaitlistModalBook(null)} className="p-1.5 rounded-xl bg-white ring-1 ring-slate-200 text-slate-400"><X className="w-4 h-4" /></button>
+              </div>
+
+              <div className="p-5 overflow-y-auto space-y-4 flex-1">
+                <form onSubmit={handleAddWaitlistEntry} className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 bg-slate-50/90 p-4 rounded-2xl ring-1 ring-slate-200/70">
+                  <input required placeholder="שם הלקוח הממתין *" value={waitlistForm.customerName} onChange={e => setWaitlistForm({ ...waitlistForm, customerName: e.target.value })} className="p-2.5 border border-slate-200 rounded-xl text-xs bg-white" />
+                  <input placeholder="טלפון לוואטסאפ" value={waitlistForm.phone} onChange={e => setWaitlistForm({ ...waitlistForm, phone: e.target.value })} className="p-2.5 border border-slate-200 rounded-xl text-xs bg-white" dir="ltr" />
+                  <input type="number" min="1" required placeholder="כמות מבוקשת" value={waitlistForm.quantity} onChange={e => setWaitlistForm({ ...waitlistForm, quantity: e.target.value })} className="p-2.5 border border-slate-200 rounded-xl text-xs bg-white font-bold" dir="ltr" />
+                  <input placeholder="הערה (אופציונלי)" value={waitlistForm.notes} onChange={e => setWaitlistForm({ ...waitlistForm, notes: e.target.value })} className="p-2.5 border border-slate-200 rounded-xl text-xs bg-white" />
+                  <button type="submit" className="sm:col-span-2 bg-amber-600 hover:bg-amber-700 text-white py-2.5 rounded-xl text-xs font-extrabold shadow-xs">
+                    + רשום ממתין ברשימה
+                  </button>
+                </form>
+
+                <div className="space-y-2">
+                  {bookWaitlist.length === 0 ? (
+                    <p className="text-center text-slate-400 text-xs py-6">אין ממתינים רשומים לספר זה.</p>
+                  ) : bookWaitlist.map(w => {
+                    const phone = formatWhatsAppPhone(w.phone);
+                    const msg = `שלום ${w.customerName},\nשמחים לעדכן שהספר "${liveBook.title}" חזר למלאי בהוצאת ישיבת ירוחם! (שמרנו לך ${w.quantity} עותקים לפי בקשתך).`;
+                    const waHref = phone ? `https://wa.me/${phone}?text=${encodeURIComponent(msg)}` : `https://wa.me/?text=${encodeURIComponent(msg)}`;
+                    return (
+                      <div key={w.id} className={`p-3.5 rounded-2xl ring-1 text-xs flex flex-wrap justify-between items-center gap-2 ${w.notified ? 'bg-emerald-50/60 ring-emerald-200' : 'bg-slate-50/90 ring-slate-200/70'}`}>
+                        <div>
+                          <p className="font-extrabold text-slate-900">
+                            {w.customerName} <span className="bg-indigo-100 text-indigo-800 px-2 py-0.5 rounded-full text-[10px] mr-1">×{w.quantity}</span>
+                            {w.notified && <span className="bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full text-[10px] mr-1">✓ עודכן</span>}
+                          </p>
+                          <p className="text-slate-500 mt-0.5">{[w.phone, w.date, w.notes].filter(Boolean).join(' · ')}</p>
+                        </div>
+                        <div className="flex items-center gap-1.5">
+                          <a
+                            href={waHref}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            onClick={() => handleMarkWaitlistNotified(w)}
+                            className="bg-emerald-600 hover:bg-emerald-700 text-white px-2.5 py-1.5 rounded-xl font-bold flex items-center gap-1"
+                          >
+                            <MessageCircle className="w-3.5 h-3.5" /> הודע בוואטסאפ
+                          </a>
+                          <button type="button" onClick={() => handleDeleteWaitlistEntry(w)} className="p-1.5 text-slate-400 hover:text-rose-600"><Trash2 className="w-4 h-4" /></button>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
+
+      {/* התראת חזרה למלאי אוטומטית עם רשימת ממתינים */}
+      {restockWaitlistAlert && (() => {
+        const { book, waitingEntries = [] } = restockWaitlistAlert;
+        return (
+          <div className="fixed inset-0 bg-slate-950/65 backdrop-blur-xs z-[99] flex items-center justify-center p-4">
+            <div className="bg-white rounded-3xl shadow-2xl ring-1 ring-amber-200 w-full max-w-lg max-h-[88vh] flex flex-col overflow-hidden" dir="rtl">
+              <div className="p-5 border-b bg-gradient-to-l from-amber-50 to-emerald-50 flex justify-between items-center shrink-0">
+                <div>
+                  <h3 className="font-extrabold text-lg text-slate-900 flex items-center gap-2">
+                    <PartyPopper className="w-5 h-5 text-amber-600" />
+                    הספר חזר למלאי — יש {waitingEntries.length} ממתינים!
+                  </h3>
+                  <p className="text-xs text-slate-600 mt-0.5">
+                    "{book.title}" נקלט למחסן (מלאי חדש: {book.publisherStock} עותקים). שלח התראה מיידית לממתינים:
+                  </p>
+                </div>
+                <button onClick={() => setRestockWaitlistAlert(null)} className="p-1.5 rounded-xl bg-white ring-1 ring-slate-200 text-slate-400"><X className="w-4 h-4" /></button>
+              </div>
+              <div className="p-5 overflow-y-auto space-y-2.5 flex-1">
+                {waitingEntries.map(entry => {
+                  const phone = formatWhatsAppPhone(entry.phone);
+                  const msg =
+                    `שלום ${entry.customerName} היקר! 📚\n` +
+                    `בשורה משמחת מהוצאת ספרי ישיבת ירוחם:\n` +
+                    `הספר שחיכית לו *"${book.title}"* חזר עכשיו למלאי!\n` +
+                    `ביקשת ${entry.quantity} עותקים — נשמח לשמור לך אותם או לתאם משלוח. להזמנה השב להודעה זו!`;
+                  const waHref = phone ? `https://wa.me/${phone}?text=${encodeURIComponent(msg)}` : `https://wa.me/?text=${encodeURIComponent(msg)}`;
+                  return (
+                    <div key={entry.id} className={`p-3.5 rounded-2xl ring-1 flex flex-wrap justify-between items-center gap-2 text-xs ${entry.notified ? 'bg-emerald-50 ring-emerald-200' : 'bg-slate-50 ring-slate-200'}`}>
+                      <div>
+                        <p className="font-extrabold text-slate-900">{entry.customerName} (×{entry.quantity})</p>
+                        <p className="text-slate-500 mt-0.5">{entry.phone || 'ללא טלפון'} {entry.notes ? `· ${entry.notes}` : ''}</p>
+                      </div>
+                      {entry.notified ? (
+                        <span className="bg-emerald-100 text-emerald-800 px-3 py-1.5 rounded-xl font-extrabold flex items-center gap-1">
+                          <Check className="w-3.5 h-3.5" /> עודכן בוואטסאפ
+                        </span>
+                      ) : (
+                        <a
+                          href={waHref}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          onClick={() => handleMarkWaitlistNotified(entry)}
+                          className="bg-emerald-600 hover:bg-emerald-700 text-white px-3.5 py-2 rounded-xl font-bold flex items-center gap-1.5 shadow-xs"
+                        >
+                          <MessageCircle className="w-3.5 h-3.5" /> שלח עדכון בוואטסאפ
+                        </a>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+              <div className="p-4 border-t bg-slate-50/80 flex justify-end shrink-0">
+                <button type="button" onClick={() => setRestockWaitlistAlert(null)} className="px-5 py-2 rounded-xl text-xs font-bold bg-indigo-600 text-white hover:bg-indigo-700">סגור</button>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
+
+      {/* מודאל פוסטר מחירים להדפסה A4 לדוכן הספרים */}
+      {isPosterModalOpen && (() => {
+        const posterBooks = inventoryList
+          .filter(b => posterSelectedBookIds.includes(b.id))
+          .sort((a, b) => a.title.localeCompare(b.title, 'he'));
+        const payboxQr = `https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=${encodeURIComponent(paymentLinks.paybox || DEFAULT_PAYBOX_LINK)}`;
+        const creditQr = `https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=${encodeURIComponent(paymentLinks.creditBit || DEFAULT_CREDIT_BIT_LINK)}`;
+
+        return (
+          <div className="fixed inset-0 bg-slate-950/70 backdrop-blur-xs z-[97] flex items-center justify-center p-4 print:static print:bg-white print:p-0 print:block">
+            <div className="bg-white rounded-3xl shadow-2xl ring-1 ring-slate-200 w-full max-w-5xl max-h-[92vh] flex flex-col overflow-hidden print:max-h-none print:shadow-none print:ring-0 print:rounded-none" dir="rtl">
+              <div className="p-4 border-b bg-slate-50/90 flex flex-wrap justify-between items-center gap-3 shrink-0 print:hidden">
+                <div>
+                  <h3 className="font-extrabold text-slate-900 flex items-center gap-2"><Printer className="w-5 h-5 text-indigo-600" /> מחולל פוסטר מחירים לדוכן (A4)</h3>
+                  <p className="text-xs text-slate-500">בחר את הספרים שיופיעו בשלט והדפס עמוד A4 נקי עם שני קודי QR לתשלום</p>
+                </div>
+                <div className="flex items-center gap-2">
+                  <button type="button" onClick={() => window.print()} className="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-xl text-xs font-extrabold flex items-center gap-1.5 shadow-xs">
+                    <Printer className="w-4 h-4" /> הדפס פוסטר A4 / שמור PDF
+                  </button>
+                  <button onClick={() => setIsPosterModalOpen(false)} className="p-1.5 rounded-xl bg-white ring-1 ring-slate-200 text-slate-400"><X className="w-4 h-4" /></button>
+                </div>
+              </div>
+
+              <div className="flex-1 overflow-y-auto grid grid-cols-1 lg:grid-cols-12 print:block print:overflow-visible">
+                {/* פאנל בחירת ספרים (מוסתר בהדפסה) */}
+                <div className="lg:col-span-4 border-l border-slate-200 p-4 bg-slate-50/60 space-y-3 print:hidden">
+                  <div>
+                    <label className="block text-xs font-bold text-slate-600 mb-1">כותרת הפוסטר</label>
+                    <input
+                      type="text"
+                      value={posterTitle}
+                      onChange={e => setPosterTitle(e.target.value)}
+                      className="w-full p-2 border border-slate-200 rounded-xl text-xs bg-white font-bold"
+                    />
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    <button type="button" onClick={() => setPosterSelectedBookIds(inventoryList.map(b => b.id))} className="px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 text-[11px] font-bold hover:bg-indigo-100">בחר הכל</button>
+                    <button type="button" onClick={() => setPosterSelectedBookIds(inventoryList.filter(b => calculateTotalStock(b) > 0).map(b => b.id))} className="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 text-[11px] font-bold hover:bg-emerald-100">רק ספרים במלאי</button>
+                    <button type="button" onClick={() => setPosterSelectedBookIds([])} className="px-2.5 py-1 rounded-lg bg-slate-200 text-slate-700 text-[11px] font-bold hover:bg-slate-300">נקה בחירה</button>
+                  </div>
+                  <div className="space-y-1.5 max-h-[54vh] overflow-y-auto pl-1">
+                    {[...inventoryList].sort((a, b) => a.title.localeCompare(b.title, 'he')).map(book => {
+                      const checked = posterSelectedBookIds.includes(book.id);
+                      const eff = getEffectiveBookPrices(book);
+                      return (
+                        <label key={book.id} className={`flex items-center justify-between gap-2 p-2 rounded-xl border text-xs cursor-pointer ${checked ? 'bg-white border-indigo-400 font-bold text-slate-900' : 'bg-white/60 border-slate-200 text-slate-500'}`}>
+                          <span className="flex items-center gap-2 min-w-0">
+                            <input
+                              type="checkbox"
+                              checked={checked}
+                              onChange={e => setPosterSelectedBookIds(prev => e.target.checked ? [...prev, book.id] : prev.filter(id => id !== book.id))}
+                              className="rounded text-indigo-600"
+                            />
+                            <span className="truncate">{book.title}</span>
+                          </span>
+                          <span className="text-[11px] text-emerald-700 shrink-0">₪{eff.yeshiva}/{eff.general}</span>
+                        </label>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* תצוגת דף A4 להדפסה */}
+                <div className="lg:col-span-8 p-4 md:p-6 bg-slate-200/60 overflow-y-auto print:p-0 print:bg-white print:overflow-visible">
+                  <div className="print-paper-surface bg-white w-full max-w-[210mm] mx-auto p-6 md:p-8 rounded-2xl shadow-lg border border-stone-300 space-y-5 print:shadow-none print:border-0 print:rounded-none print:p-4">
+                    <div className="border-b-4 border-[#3D4A26] pb-4 text-center space-y-1">
+                      <p className="text-xs font-extrabold tracking-widest text-[#3D4A26] uppercase">הוצאת ספרי ישיבת ההסדר ירוחם</p>
+                      <h2 className="font-editorial text-2xl md:text-3xl font-black text-stone-900">{posterTitle}</h2>
+                      <p className="text-xs text-stone-500">מחירון רשמי לדוכן · תשלום מהיר בסריקה למטה</p>
+                    </div>
+
+                    {posterBooks.length === 0 ? (
+                      <p className="text-center text-slate-400 py-12 text-sm">בחר לפחות ספר אחד מהרשימה להצגה בפוסטר.</p>
+                    ) : (
+                      <table className="w-full text-right border-collapse text-sm">
+                        <thead>
+                          <tr className="bg-[#F3EFE6] text-stone-900 border-y-2 border-[#3D4A26]">
+                            <th className="py-2.5 px-3 font-extrabold">שם הספר / הסדרה</th>
+                            <th className="py-2.5 px-3 font-extrabold text-center w-32">מחיר תלמיד ישיבה</th>
+                            <th className="py-2.5 px-3 font-extrabold text-center w-32">מחיר אורח / כללי</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-stone-200">
+                          {posterBooks.map((book, idx) => {
+                            const eff = getEffectiveBookPrices(book);
+                            return (
+                              <tr key={book.id} className={idx % 2 === 1 ? 'bg-stone-50/70' : 'bg-white'}>
+                                <td className="py-2 px-3 font-bold text-stone-900">{book.title}</td>
+                                <td className="py-2 px-3 text-center font-black text-emerald-800 text-base">
+                                  {eff.yeshiva > 0 ? `₪${eff.yeshiva}` : '—'}
+                                </td>
+                                <td className="py-2 px-3 text-center font-extrabold text-stone-800 text-base">
+                                  {eff.general > 0 ? `₪${eff.general}` : eff.yeshivaGuest > 0 ? `₪${eff.yeshivaGuest}` : '—'}
+                                </td>
+                              </tr>
+                            );
+                          })}
+                        </tbody>
+                      </table>
+                    )}
+
+                    <div className="border-t-2 border-stone-300 pt-4 grid grid-cols-2 gap-4 items-center text-center">
+                      <div className="p-3 rounded-2xl border border-stone-200 bg-stone-50/60 space-y-1.5">
+                        <p className="font-extrabold text-sky-900 text-sm">תשלום מהיר בפייבוקס (PayBox)</p>
+                        <img src={payboxQr} alt="QR PayBox" className="w-32 h-32 mx-auto rounded-lg border border-stone-200 bg-white p-1" />
+                        <p className="text-[10px] text-stone-500">סרוק עם מצלמת הטלפון לתשלום בפייבוקס</p>
+                      </div>
+                      <div className="p-3 rounded-2xl border border-stone-200 bg-stone-50/60 space-y-1.5">
+                        <p className="font-extrabold text-indigo-900 text-sm">תשלום באשראי / ביט</p>
+                        <img src={creditQr} alt="QR Credit Bit" className="w-32 h-32 mx-auto rounded-lg border border-stone-200 bg-white p-1" />
+                        <p className="text-[10px] text-stone-500">סרוק לסליקת כרטיס אשראי או ביט</p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
+
+      {/* מודאל דף חשבון / דרישת תשלום חודשית לספק */}
+      {supplierStatementTarget && (() => {
+        const sup = supplierStatementTarget;
+        const allSupLogs = supplierLogs
+          .filter(l => (l.supplierName || '').trim() === (sup.name || '').trim())
+          .sort((a, b) => Number(a.timestamp || 0) - Number(b.timestamp || 0));
+
+        const getMonthKey = (log) => {
+          const ts = Number(log.timestamp || 0);
+          if (ts > 0) {
+            const d = new Date(ts);
+            return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+          }
+          return 'אחר';
+        };
+        const availableMonths = Array.from(new Set(allSupLogs.map(getMonthKey)));
+        const filteredLogs = supplierStatementMonth === 'ALL'
+          ? allSupLogs
+          : allSupLogs.filter(l => getMonthKey(l) === supplierStatementMonth);
+
+        const totalCharges = filteredLogs.filter(l => l.type !== 'return').reduce((s, l) => s + Number(l.totalAmount || 0), 0);
+        const totalPaid = filteredLogs.filter(l => l.type !== 'return').reduce((s, l) => {
+          if (l.paymentStatus === 'paid') return s + Number(l.totalAmount || 0);
+          if (l.paymentStatus === 'partial') return s + Math.min(Number(l.totalAmount || 0), Number(l.paidAmount || 0));
+          return s;
+        }, 0);
+        const periodOpenBalance = Math.max(0, totalCharges - totalPaid);
+        const totalAccountDebt = getSupplierOpenDebt(sup.name);
+
+        const phone = formatWhatsAppPhone(sup.phone);
+        const waText =
+          `📄 *דף חשבון / דרישת תשלום — הוצאת ספרי ישיבת ירוחם*\n` +
+          `לכבוד: ${sup.name}${sup.contact ? ` (${sup.contact})` : ''}\n` +
+          `תקופה: ${supplierStatementMonth === 'ALL' ? 'כל התנועות הפתוחות וההיסטוריה' : supplierStatementMonth}\n\n` +
+          `• סה"כ חיובים בתקופה: ₪${totalCharges.toLocaleString()}\n` +
+          `• סה"כ תשלומים שהתקבלו: ₪${totalPaid.toLocaleString()}\n` +
+          `• *יתרה סופית פתוחה לתשלום: ₪${periodOpenBalance.toLocaleString()}*\n` +
+          `${supplierStatementMonth !== 'ALL' && totalAccountDebt !== periodOpenBalance ? `(יתרה מצטברת כוללת בכרטסת: ₪${totalAccountDebt.toLocaleString()})\n` : ''}\n` +
+          `פירוט תנועות אחרונות:\n` +
+          `${filteredLogs.slice(-8).map(l => `- ${l.date}: ${l.action} — ₪${Number(l.totalAmount || 0).toLocaleString()} (יתרה: ₪${getLogRemainingDebt(l).toLocaleString()})`).join('\n')}\n\n` +
+          `נשמח לעדכון לאחר העברה. תודה רבה!`;
+        const waHref = phone ? `https://wa.me/${phone}?text=${encodeURIComponent(waText)}` : `https://wa.me/?text=${encodeURIComponent(waText)}`;
+
+        return (
+          <div className="fixed inset-0 bg-slate-950/65 backdrop-blur-xs z-[97] flex items-center justify-center p-4 print:static print:bg-white print:p-0 print:block">
+            <div className="bg-white rounded-3xl shadow-2xl ring-1 ring-slate-200 w-full max-w-3xl max-h-[90vh] flex flex-col overflow-hidden print:max-h-none print:shadow-none print:ring-0 print:rounded-none" dir="rtl">
+              <div className="p-4 border-b bg-slate-50/90 flex flex-wrap justify-between items-center gap-2 shrink-0 print:hidden">
+                <div className="flex items-center gap-2">
+                  <FileText className="w-5 h-5 text-indigo-600" />
+                  <h3 className="font-extrabold text-slate-900">דף חשבון חודשי — {sup.name}</h3>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <select
+                    value={supplierStatementMonth}
+                    onChange={e => setSupplierStatementMonth(e.target.value)}
+                    className="p-2 border border-slate-200 rounded-xl text-xs font-bold bg-white"
+                  >
+                    <option value="ALL">כל התקופות</option>
+                    {availableMonths.map(m => <option key={m} value={m}>{m}</option>)}
+                  </select>
+                  <a
+                    href={waHref}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="bg-emerald-600 hover:bg-emerald-700 text-white px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5"
+                  >
+                    <MessageCircle className="w-4 h-4" /> שלח בוואטסאפ
+                  </a>
+                  <button
+                    type="button"
+                    onClick={() => window.print()}
+                    className="bg-indigo-600 hover:bg-indigo-700 text-white px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5"
+                  >
+                    <Printer className="w-4 h-4" /> הדפס / PDF
+                  </button>
+                  <button onClick={() => setSupplierStatementTarget(null)} className="p-1.5 rounded-xl bg-white ring-1 ring-slate-200 text-slate-400"><X className="w-4 h-4" /></button>
+                </div>
+              </div>
+
+              <div className="print-paper-surface p-6 overflow-y-auto space-y-5 flex-1 print:overflow-visible print:p-4">
+                <div className="border-b-2 border-slate-800 pb-4 flex justify-between items-start">
+                  <div>
+                    <h2 className="text-xl font-black text-slate-900">הוצאת ספרי ישיבת ההסדר ירוחם</h2>
+                    <p className="text-sm font-bold text-indigo-800 mt-0.5">דף חשבון / דרישת תשלום לספק</p>
+                  </div>
+                  <div className="text-left text-xs text-slate-600">
+                    <p>תאריך הפקה: {new Date().toLocaleDateString('he-IL')}</p>
+                    <p>תקופה: {supplierStatementMonth === 'ALL' ? 'מצטבר מלא' : supplierStatementMonth}</p>
+                  </div>
+                </div>
+
+                <div className="bg-slate-50 p-3.5 rounded-xl border border-slate-200 text-xs flex flex-wrap justify-between gap-2">
+                  <div>
+                    <p><strong>לכבוד:</strong> {sup.name}</p>
+                    {sup.contact && <p><strong>איש קשר:</strong> {sup.contact}</p>}
+                  </div>
+                  <div className="text-left">
+                    {sup.phone && <p><strong>טלפון:</strong> {sup.phone}</p>}
+                    {sup.address && <p><strong>כתובת:</strong> {sup.address}</p>}
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-3 gap-3 text-center">
+                  <div className="p-3 rounded-xl border border-slate-200 bg-slate-50">
+                    <span className="text-[11px] text-slate-500 block">סה"כ חיובים</span>
+                    <strong className="text-lg text-slate-900">₪{totalCharges.toLocaleString()}</strong>
+                  </div>
+                  <div className="p-3 rounded-xl border border-emerald-200 bg-emerald-50">
+                    <span className="text-[11px] text-emerald-700 block">שולם / חלקי</span>
+                    <strong className="text-lg text-emerald-800">₪{totalPaid.toLocaleString()}</strong>
+                  </div>
+                  <div className="p-3 rounded-xl border border-rose-200 bg-rose-50">
+                    <span className="text-[11px] text-rose-700 block">יתרה פתוחה לתשלום</span>
+                    <strong className="text-xl text-rose-800">₪{periodOpenBalance.toLocaleString()}</strong>
+                  </div>
+                </div>
+
+                {filteredLogs.length === 0 ? (
+                  <p className="text-center text-slate-400 text-xs py-8">אין תנועות בתקופה שנבחרה.</p>
+                ) : (
+                  <table className="w-full text-right border-collapse border border-slate-300 text-xs">
+                    <thead className="bg-slate-100">
+                      <tr>
+                        <th className="border border-slate-300 p-2">תאריך</th>
+                        <th className="border border-slate-300 p-2">תיאור פעולה</th>
+                        <th className="border border-slate-300 p-2 text-center">סכום חיוב</th>
+                        <th className="border border-slate-300 p-2 text-center">שולם</th>
+                        <th className="border border-slate-300 p-2 text-center">יתרה לתשלום</th>
+                        <th className="border border-slate-300 p-2 text-center">אישור ספק</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {filteredLogs.map((log, i) => {
+                        const isReturn = log.type === 'return';
+                        const total = isReturn ? 0 : Number(log.totalAmount || 0);
+                        const paid = isReturn ? 0 : log.paymentStatus === 'paid' ? total : log.paymentStatus === 'partial' ? Math.min(total, Number(log.paidAmount || 0)) : 0;
+                        const rem = getLogRemainingDebt(log);
+                        return (
+                          <tr key={log.id || i}>
+                            <td className="border border-slate-300 p-2 whitespace-nowrap">{log.date}</td>
+                            <td className="border border-slate-300 p-2">
+                              <div className="font-bold">{log.action}</div>
+                              {log.details && <div className="text-[11px] text-slate-500 whitespace-pre-line mt-0.5">{log.details}</div>}
+                            </td>
+                            <td className="border border-slate-300 p-2 text-center font-bold">{isReturn ? 'זיכוי/החזרה' : `₪${total.toLocaleString()}`}</td>
+                            <td className="border border-slate-300 p-2 text-center text-emerald-700 font-bold">₪{paid.toLocaleString()}</td>
+                            <td className="border border-slate-300 p-2 text-center text-rose-700 font-extrabold">₪{rem.toLocaleString()}</td>
+                            <td className="border border-slate-300 p-2 text-center">{log.supplierConfirmed ? `✓ ${log.supplierConfirmedAt || 'אושר'}` : '—'}</td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                )}
+              </div>
+            </div>
+          </div>
+        );
+      })()}
+
+      {/* מודאל סימולטור הדפסה מול מלאי קיים (Print Run Planner) */}
+      {isPrintPlannerOpen && (() => {
+        const selectedBook = inventoryList.find(b => b.id === printPlannerBookId) || inventoryList[0];
+        if (!selectedBook) return null;
+        const normTarget = normalizeBookTitle(selectedBook.title);
+        const totalStock = calculateTotalStock(selectedBook);
+
+        let soldAll = 0;
+        posSales.forEach(s => (s.items || []).forEach(it => {
+          if (it.bookId === selectedBook.id || normalizeBookTitle(it.title) === normTarget) soldAll += Number(it.qty || 0);
+        }));
+        ordersList.filter(o => !o.isTest).forEach(o => (o.items || []).forEach(it => {
+          if (normalizeBookTitle(it.name) === normTarget) soldAll += Number(it.quantity || 0);
+        }));
+        supplierLogs.filter(l => l.type !== 'return').forEach(log => {
+          String(log.details || '').split('\n').forEach(line => {
+            const m = line.match(/^\d+\.\s*(.+?)\s*[—–-]\s*(\d+)\s*עותקים/);
+            if (m && normalizeBookTitle(m[1]) === normTarget) soldAll += Number(m[2] || 0);
+          });
+        });
+
+        const observedPace = soldAll > 0 ? Number(Math.max(0.1, soldAll / 60).toFixed(2)) : 0.5;
+        const dailyPace = printPlannerDailyPace !== '' && Number(printPlannerDailyPace) > 0
+          ? Number(printPlannerDailyPace)
+          : observedPace;
+        const targetMonths = Math.max(1, Number(printPlannerTargetMonths || 12));
+        const leadDays = Math.max(0, Number(printPlannerLeadDays || 21));
+
+        const daysUntilOut = dailyPace > 0 ? Math.floor(totalStock / dailyPace) : 0;
+        const stockoutDate = new Date(Date.now() + daysUntilOut * 24 * 60 * 60 * 1000).toLocaleDateString('he-IL');
+        const neededGross = Math.max(0, (targetMonths * 30 + leadDays) * dailyPace - totalStock);
+        const recommendedPrintRun = Math.max(100, Math.ceil(neededGross / 50) * 50);
+        const unitCost = Number(selectedBook.productionCost || findMatchingCatalogBook(selectedBook.title)?.productionCost || 14);
+        const estimatedBudget = Math.round(recommendedPrintRun * unitCost);
+
+        return (
+          <div className="fixed inset-0 bg-slate-950/65 backdrop-blur-xs z-[98] flex items-center justify-center p-4">
+            <div className="bg-white rounded-3xl shadow-2xl ring-1 ring-slate-200 w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden" dir="rtl">
+              <div className="p-5 border-b bg-gradient-to-l from-teal-50 to-indigo-50 flex justify-between items-center shrink-0">
+                <div>
+                  <h3 className="font-extrabold text-lg text-slate-900 flex items-center gap-2">
+                    <Printer className="w-5 h-5 text-teal-600" /> סימולטור הדפסה מול מלאי קיים
+                  </h3>
+                  <p className="text-xs text-slate-500 mt-0.5">תחזית אזילת מלאי לפי קצב מכירה יומי והמלצה לכמות הדפסה אופטימלית למהדורה הבאה</p>
+                </div>
+                <button onClick={() => setIsPrintPlannerOpen(false)} className="p-1.5 rounded-xl bg-white ring-1 ring-slate-200 text-slate-400"><X className="w-4 h-4" /></button>
+              </div>
+
+              <div className="p-5 overflow-y-auto space-y-4 flex-1">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-slate-50/90 p-4 rounded-2xl ring-1 ring-slate-200/70 text-xs">
+                  <div className="sm:col-span-2">
+                    <label className="block font-bold text-slate-600 mb-1">בחר ספר לבדיקה ותכנון מהדורה</label>
+                    <select
+                      value={selectedBook.id}
+                      onChange={e => { setPrintPlannerBookId(e.target.value); setPrintPlannerDailyPace(''); }}
+                      className="w-full p-2.5 border border-slate-200 rounded-xl bg-white font-bold text-sm"
+                    >
+                      {inventoryList.map(b => <option key={b.id} value={b.id}>{b.title} (מלאי כולל: {calculateTotalStock(b)})</option>)}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block font-bold text-slate-600 mb-1">קצב מכירה יומי (עותקים/יום — נמדד: {observedPace})</label>
+                    <input
+                      type="number"
+                      min="0.1"
+                      step="0.1"
+                      value={printPlannerDailyPace !== '' ? printPlannerDailyPace : observedPace}
+                      onChange={e => setPrintPlannerDailyPace(e.target.value)}
+                      className="w-full p-2.5 border border-slate-200 rounded-xl bg-white font-bold text-center"
+                      dir="ltr"
+                    />
+                  </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    <div>
+                      <label className="block font-bold text-slate-600 mb-1">יעד כיסוי (חודשים)</label>
+                      <input type="number" min="1" max="36" value={printPlannerTargetMonths} onChange={e => setPrintPlannerTargetMonths(Number(e.target.value))} className="w-full p-2.5 border border-slate-200 rounded-xl bg-white font-bold text-center" dir="ltr" />
+                    </div>
+                    <div>
+                      <label className="block font-bold text-slate-600 mb-1">זמן דפוס (ימים)</label>
+                      <input type="number" min="0" max="120" value={printPlannerLeadDays} onChange={e => setPrintPlannerLeadDays(Number(e.target.value))} className="w-full p-2.5 border border-slate-200 rounded-xl bg-white font-bold text-center" dir="ltr" />
+                    </div>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-center">
+                  <div className={`p-4 rounded-2xl ring-1 ${daysUntilOut <= leadDays ? 'bg-rose-50 ring-rose-200' : 'bg-amber-50 ring-amber-200'}`}>
+                    <span className="text-[11px] font-bold text-slate-600 block">ימים עד אזילת המלאי</span>
+                    <span className={`text-3xl font-black mt-1 block ${daysUntilOut <= leadDays ? 'text-rose-700' : 'text-amber-800'}`}>{daysUntilOut}</span>
+                    <span className="text-[11px] text-slate-500 block mt-0.5">תאריך משוער: {stockoutDate}</span>
+                  </div>
+                  <div className="bg-indigo-50 p-4 rounded-2xl ring-1 ring-indigo-200">
+                    <span className="text-[11px] font-bold text-indigo-700 block">כמות מומלצת להדפסה</span>
+                    <span className="text-3xl font-black text-indigo-900 mt-1 block">{recommendedPrintRun.toLocaleString()}</span>
+                    <span className="text-[11px] text-indigo-600 block mt-0.5">לכיסוי {targetMonths} חודשים קדימה</span>
                   </div>
                   <div className="bg-emerald-50 p-4 rounded-2xl ring-1 ring-emerald-200">
-                    <span className="text-xs font-bold text-emerald-700 block">משקל משלוח כולל</span>
-                    <span className="text-3xl font-black text-emerald-800">{totalWeightKg} ק"ג</span>
-                    <span className="text-[11px] text-emerald-700 block mt-0.5">מוכן לתיאום חברת שליחויות</span>
+                    <span className="text-[11px] font-bold text-emerald-700 block">תקציב הדפסה משוער</span>
+                    <span className="text-3xl font-black text-emerald-800 mt-1 block">₪{estimatedBudget.toLocaleString()}</span>
+                    <span className="text-[11px] text-emerald-700 block mt-0.5">לפי ~₪{unitCost.toFixed(2)} לעותק</span>
                   </div>
+                </div>
+
+                {daysUntilOut <= leadDays && (
+                  <div className="bg-rose-50 border border-rose-200 text-rose-800 p-3.5 rounded-2xl text-xs font-bold flex items-center gap-2">
+                    <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0" />
+                    <span>התראת תזמון: המלאי הקיים ({totalStock} עותקים) צפוי להספיק ל-{daysUntilOut} ימים בלבד — פחות מזמן האספקה מהדפוס ({leadDays} ימים). מומלץ להוציא הזמנת הדפסה בהקדם!</span>
+                  </div>
+                )}
+
+                <div className="flex flex-wrap gap-2 pt-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setQuoteForm(prev => ({
+                        ...prev,
+                        projectTitle: selectedBook.title,
+                        copies: recommendedPrintRun,
+                        totalPrice: String(estimatedBudget)
+                      }));
+                      setIsPrintPlannerOpen(false);
+                      setActiveTab('print_quotes');
+                      setIsAddQuoteModalOpen(true);
+                    }}
+                    className="flex-1 bg-indigo-600 hover:bg-indigo-700 text-white py-3 px-4 rounded-2xl text-xs font-extrabold flex items-center justify-center gap-2 shadow-sm"
+                  >
+                    <Scale className="w-4 h-4" /> פתח הצעת מחיר לדפוס עם כמות זו ({recommendedPrintRun.toLocaleString()})
+                  </button>
                 </div>
               </div>
             </div>
