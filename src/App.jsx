@@ -173,6 +173,31 @@ const CUSTOMER_INTEREST_TAGS = [
   'והתהלכתי בתוככם'
 ];
 
+// זיהוי ספרים עונתיים לחגים, שבוע הספר וסוף זמן
+const isSeasonalTitle = (title = '') => {
+  const t = String(title || '');
+  return (
+    t.includes('אותך אבקש') ||
+    t.includes('ונהר יוצא מעדן') ||
+    t.includes('חגי תשרי') ||
+    t.includes('חגי האביב') ||
+    t.includes('מועדי חורף') ||
+    t.includes('סוכה') ||
+    t.includes('מניטו')
+  );
+};
+
+// זיהוי אוטומטי של חלון עונה בוערת (כ-30 יום לפני חגים עיקריים / שבוע הספר)
+const detectAutoPeakSeason = () => {
+  try {
+    const hebrewMonth = new Intl.DateTimeFormat('en-u-ca-hebrew', { month: 'long' }).format(new Date());
+    if (['Elul', 'Tishrei', 'Adar', 'Adar I', 'Adar II', 'Nisan', 'Iyar', 'Sivan'].includes(hebrewMonth)) {
+      return { active: true, label: hebrewMonth === 'Elul' || hebrewMonth === 'Tishrei' ? 'תקופת אלול וחגי תשרי' : hebrewMonth === 'Adar' || hebrewMonth === 'Adar I' || hebrewMonth === 'Adar II' || hebrewMonth === 'Nisan' ? 'תקופת פורים ופסח' : 'תקופת שבוע הספר וסוף זמן' };
+    }
+  } catch {}
+  return { active: false, label: '' };
+};
+
 const KANBAN_COLUMNS = [
   { id: 'planned', title: 'בתכנון', color: 'bg-slate-100 border-slate-200', badge: 'bg-slate-200 text-slate-700' },
   { id: 'editing', title: 'עריכה והגהה', color: 'bg-blue-50/70 border-blue-200', badge: 'bg-blue-100 text-blue-700' },
@@ -291,6 +316,7 @@ export default function App() {
   const [auditLogs, setAuditLogs] = useState(() => loadLocal('yhy_erp_audit_logs', []));
   const [waitlist, setWaitlist] = useState(() => loadLocal('yhy_erp_waitlist', []));
   const [subscribersList, setSubscribersList] = useState(() => loadLocal('yhy_erp_subscribers', []));
+  const [internalLoans, setInternalLoans] = useState(() => loadLocal('yhy_erp_internal_loans', []));
 
   // --- התאמות ידניות לדאשבורד ---
   const [dashboardAdjustments, setDashboardAdjustments] = useState(() =>
@@ -446,6 +472,28 @@ export default function App() {
   const [printPlannerDailyPace, setPrintPlannerDailyPace] = useState('');
   const [printPlannerTargetMonths, setPrintPlannerTargetMonths] = useState(12);
   const [printPlannerLeadDays, setPrintPlannerLeadDays] = useState(21);
+
+  // --- עונה בוערת, תחקור מדדים (Drill-Down), השאלות בישיבה וקישור תשלום מהיר ---
+  const [peakSeasonMode, setPeakSeasonMode] = useState(() => loadLocal('yhy_erp_peak_season', false));
+  const [kpiDrilldownModal, setKpiDrilldownModal] = useState(null); // 'copies' | 'valuation' | 'revenue' | 'debt' | null
+  const [kpiRevenueTab, setKpiRevenueTab] = useState('summary'); // 'summary' | 'pos' | 'web' | 'suppliers'
+  const [internalLoanForm, setInternalLoanForm] = useState({
+    borrowerName: '',
+    roleOrDept: 'ר"מ בישיבה',
+    bookId: '',
+    quantity: 1,
+    loanDate: new Date().toISOString().slice(0, 10),
+    returnDueDate: '',
+    notes: ''
+  });
+  const [internalLoanFilter, setInternalLoanFilter] = useState('loaned'); // 'loaned' | 'returned' | 'all'
+  const [isQuickPayLinkOpen, setIsQuickPayLinkOpen] = useState(false);
+  const [quickPayItems, setQuickPayItems] = useState([{ bookId: 'book_1', qty: 1 }]);
+  const [quickPayDiscountType, setQuickPayDiscountType] = useState('pct'); // 'pct' | 'fixed'
+  const [quickPayDiscountValue, setQuickPayDiscountValue] = useState(15);
+  const [quickPayBuyerName, setQuickPayBuyerName] = useState('');
+  const [quickPayBuyerPhone, setQuickPayBuyerPhone] = useState('');
+  const [quickPayNotes, setQuickPayNotes] = useState('');
 
   // --- Advanced Suite States (Sets, Barcode Scanner, QR Payment, Daily Summary, Royalties) ---
   const [autoDecomposeSets, setAutoDecomposeSets] = useState(() => loadLocal('yhy_erp_decompose_sets', true));
@@ -605,7 +653,10 @@ export default function App() {
     posSales,
     printQuotes,
     campaigns: campaignsList,
-    prCopies
+    prCopies,
+    waitlist,
+    subscribers: subscribersList,
+    internalLoans
   };
 
   useEffect(() => {
@@ -685,6 +736,7 @@ export default function App() {
       unsubs.push(onSnapshot(getCollRef('audit_logs'), snap => setAuditLogs(snap.docs.map(d => ({ id: d.id, ...d.data() }))), handleDbError));
       unsubs.push(onSnapshot(getCollRef('waitlist'), snap => setWaitlist(snap.docs.map(d => ({ id: d.id, ...d.data() }))), handleDbError));
       unsubs.push(onSnapshot(getCollRef('subscribers'), snap => setSubscribersList(snap.docs.map(d => ({ id: d.id, ...d.data() }))), handleDbError));
+      unsubs.push(onSnapshot(getCollRef('internal_loans'), snap => setInternalLoans(snap.docs.map(d => ({ id: d.id, ...d.data() }))), handleDbError));
       unsubs.push(onSnapshot(getDocRef('settings', 'dashboard_adjustments'), snap => {
         if (snap.exists()) {
           setDashboardAdjustments(prev => ({ ...prev, ...snap.data() }));
@@ -724,6 +776,8 @@ export default function App() {
   useEffect(() => { try { localStorage.setItem('yhy_erp_audit_logs', JSON.stringify(auditLogs)); } catch {} }, [auditLogs]);
   useEffect(() => { try { localStorage.setItem('yhy_erp_waitlist', JSON.stringify(waitlist)); } catch {} }, [waitlist]);
   useEffect(() => { try { localStorage.setItem('yhy_erp_subscribers', JSON.stringify(subscribersList)); } catch {} }, [subscribersList]);
+  useEffect(() => { try { localStorage.setItem('yhy_erp_internal_loans', JSON.stringify(internalLoans)); } catch {} }, [internalLoans]);
+  useEffect(() => { try { localStorage.setItem('yhy_erp_peak_season', JSON.stringify(peakSeasonMode)); } catch {} }, [peakSeasonMode]);
   useEffect(() => { try { localStorage.setItem('yhy_erp_dashboard_adj', JSON.stringify(dashboardAdjustments)); } catch {} }, [dashboardAdjustments]);
 
   // --- תיעוד פעולות ביומן הביקורת (Audit Log) ---
@@ -2058,16 +2112,21 @@ export default function App() {
     showToast(`המכירה ע"ס ₪${totalAmount.toLocaleString()} נרשמה והמלאי עודכן!`, 'success');
   };
 
-  // --- מנוע עוזר AI בשפה חופשית, ניתוח עסקי וביצוע פקודות ---
+  // --- מנוע עוזר AI בשפה חופשית, ניתוח עסקי מתקדם וביצוע פקודות ---
   const handleAskAiAssistant = (rawQuestion) => {
     const q = String(rawQuestion || aiQueryText || '').trim();
     if (!q) return;
     setAiQueryText('');
     const normQ = q.toLowerCase();
     let answer = '';
+    let actions = [];
 
-    // 1. פקודות ניווט וביצוע פעולות מהירות מתוך הצ'אט
-    if (normQ.includes('פתח קופה') || normQ.includes('עבור לקופה') || normQ.includes('דוכן')) {
+    const autoSeason = detectAutoPeakSeason();
+    const isPeak = peakSeasonMode || autoSeason.active;
+    const effThreshold = (b) => (isPeak && isSeasonalTitle(b?.title)) ? Math.max(150, Number(b?.threshold || 30)) : Number(b?.threshold || 30);
+
+    // 1. פקודות ביצוע וקישורים ישירים
+    if (normQ.includes('פתח קופה') || normQ.includes('עבור לקופה') || (normQ.includes('דוכן') && normQ.includes('פתח'))) {
       setActiveTab('pos');
       setIsAiAssistantOpen(false);
       showToast('עברנו למסך הקופה המהירה!', 'success');
@@ -2078,6 +2137,54 @@ export default function App() {
       setIsAiAssistantOpen(false);
       return;
     }
+    if (normQ.includes('הראה ספרים שאזלו') || normQ.includes('ספרים שאזלו') || normQ.includes('אזלו מהמלאי')) {
+      const outBooks = inventoryList.filter(b => calculateTotalStock(b) === 0);
+      answer = outBooks.length === 0
+        ? '✅ אין כרגע ספרים עם מלאי 0 מוחלט במערכת!'
+        : `🚨 ${outBooks.length} ספרים אזלו מהמלאי:\n${outBooks.map(b => `• ${b.title} (מחסן: 0, ממתינים: ${waitlist.filter(w => w.bookId === b.id && !w.notified).length})`).join('\n')}`;
+      actions = [
+        { label: 'עבור למלאי (סינון מלאי נמוך)', type: 'filter_low' },
+        { label: 'פתח סימולטור הדפסה', type: 'open_print_planner' }
+      ];
+      setAiHistory(prev => [...prev, { role: 'user', text: q }, { role: 'bot', text: answer, actions }]);
+      return;
+    }
+    if (normQ.includes('דף חשבון') && (normQ.includes('ספק') || suppliersList.some(s => s.name && normQ.includes(s.name.toLowerCase())))) {
+      const supMatch = suppliersList.find(s => s.name && normQ.includes(s.name.toLowerCase())) || suppliersList.find(s => getSupplierOpenDebt(s.name) > 0) || suppliersList[0];
+      if (supMatch) {
+        answer = `📄 מוכן לפתוח את דף החשבון החודשי של "${supMatch.name}" (יתרה פתוחה: ₪${getSupplierOpenDebt(supMatch.name).toLocaleString()}).`;
+        actions = [{ label: `פתח דף חשבון: ${supMatch.name}`, type: 'open_statement', payload: supMatch.id }];
+        setAiHistory(prev => [...prev, { role: 'user', text: q }, { role: 'bot', text: answer, actions }]);
+        return;
+      }
+    }
+    if (normQ.includes('רשימת המתנה') || normQ.includes('הוסף לממתינים') || normQ.includes('ממתינים')) {
+      const bookMatch = inventoryList.find(b => normalizeBookTitle(b.title).split(' ').filter(w => w.length >= 3).some(w => normQ.includes(w.toLowerCase())));
+      if (bookMatch && (normQ.includes('הוסף') || normQ.includes('פתח'))) {
+        answer = `🔔 אפשר לרשום לקוח לרשימת ההמתנה עבור "${bookMatch.title}" ישירות בלחיצה למטה:`;
+        actions = [{ label: `פתח רשימת המתנה: ${bookMatch.title}`, type: 'open_waitlist', payload: bookMatch.id }];
+        setAiHistory(prev => [...prev, { role: 'user', text: q }, { role: 'bot', text: answer, actions }]);
+        return;
+      }
+      const pendingWaiters = waitlist.filter(w => !w.notified);
+      answer = pendingWaiters.length === 0
+        ? '✅ אין כרגע לקוחות ממתינים שטרם עודכנו.'
+        : `🔔 יש ${pendingWaiters.length} בקשות ממתינים פתוחות:\n${pendingWaiters.slice(0, 8).map(w => `• ${w.customerName} (×${w.quantity}) — ${w.bookTitle}`).join('\n')}`;
+      actions = [{ label: 'עבור לניהול מלאי', type: 'go_tab', payload: 'inventory' }];
+      setAiHistory(prev => [...prev, { role: 'user', text: q }, { role: 'bot', text: answer, actions }]);
+      return;
+    }
+    if (normQ.includes('להיום') || normQ.includes('מכירות היום') || normQ.includes('סיכום יומי')) {
+      answer =
+        `📅 סיכום פעילות להיום (${dailySummaryData.dateLabel}):\n` +
+        `• עסקאות בדוכן (POS): ${dailySummaryData.posCount} עסקאות — ₪${dailySummaryData.posTotal.toLocaleString()}\n` +
+        `• הזמנות מאתר הישיבה: ${dailySummaryData.ordersCount} הזמנות — ₪${dailySummaryData.webTotal.toLocaleString()}\n` +
+        `• סה"כ הכנסות היום: ₪${dailySummaryData.grandTotal.toLocaleString()}` +
+        (dailySummaryData.booksSold.length > 0 ? `\n\nספרים שנמכרו היום:\n${dailySummaryData.booksSold.map(b => `• ${b.title}: ${b.qty}`).join('\n')}` : '');
+      actions = [{ label: 'פתח דוח סיכום יומי לוואטסאפ', type: 'open_daily_report' }];
+      setAiHistory(prev => [...prev, { role: 'user', text: q }, { role: 'bot', text: answer, actions }]);
+      return;
+    }
     if (normQ.includes('צור גיבוי') || normQ.includes('שמור גיבוי')) {
       createAutoSnapshot('גיבוי יזום דרך עוזר AI', false);
       answer = '🛡️ נוצרה ונשמרה נקודת שחזור חדשה למערכת בהצלחה!';
@@ -2085,7 +2192,72 @@ export default function App() {
       return;
     }
 
-    // 2. שאלות על ספק ספציפי (מלאי מוחזק + יתרת חוב)
+    // 2. אנליטיקת רווחיות השוואתית ותחזית אזילה
+    if (normQ.includes('שולי רווח') || normQ.includes('השווא') || normQ.includes('הכי רווחי')) {
+      const marginList = inventoryList
+        .map(b => {
+          const eff = getEffectiveBookPrices(b);
+          const cost = Number(b.productionCost || findMatchingCatalogBook(b.title)?.productionCost || 0);
+          const price = eff.general || eff.yeshiva || 0;
+          const margin = price > 0 ? Math.round(((price - cost) / price) * 100) : 0;
+          return { title: b.title, price, cost, margin, profitPerUnit: Number((price - cost).toFixed(2)) };
+        })
+        .filter(x => x.price > 0)
+        .sort((a, b) => b.margin - a.margin)
+        .slice(0, 6);
+      answer = `📈 השוואת שולי רווח בין ספרי ההוצאה (מחיר צרכן מול עלות הפקה):\n` +
+        marginList.map((m, idx) => `${idx + 1}. ${m.title}: רווח ${m.margin}% (₪${m.profitPerUnit} ליח׳ | מחיר ₪${m.price}, הפקה ₪${m.cost.toFixed(1)})`).join('\n');
+      actions = [{ label: 'פתח פירוט רווחיות בדאשבורד', type: 'drilldown', payload: 'revenue' }];
+      setAiHistory(prev => [...prev, { role: 'user', text: q }, { role: 'bot', text: answer, actions }]);
+      return;
+    }
+
+    if (normQ.includes('מתי ייגמר') || normQ.includes('אזיל') || normQ.includes('תחזית') || normQ.includes('קצב')) {
+      const forecasts = inventoryList.map(b => {
+        const normT = normalizeBookTitle(b.title);
+        let sold = 0;
+        posSales.forEach(s => (s.items || []).forEach(it => { if (it.bookId === b.id || normalizeBookTitle(it.title) === normT) sold += Number(it.qty || 0); }));
+        ordersList.filter(o => !o.isTest).forEach(o => (o.items || []).forEach(it => { if (normalizeBookTitle(it.name) === normT) sold += Number(it.quantity || 0); }));
+        const pace = sold > 0 ? Math.max(0.1, sold / 60) : 0.25;
+        const stock = calculateTotalStock(b);
+        return { id: b.id, title: b.title, stock, daysLeft: Math.round(stock / pace) };
+      }).sort((a, b) => a.daysLeft - b.daysLeft).slice(0, 5);
+      answer = `⏳ תחזית אזילת מלאי (5 הספרים הקרובים ביותר להדפסה):\n` +
+        forecasts.map(f => `• ${f.title}: ${f.stock} עותקים (~${f.daysLeft} ימים עד אזילה)`).join('\n');
+      actions = [{ label: 'פתח סימולטור הדפסה מול מלאי', type: 'open_print_planner' }];
+      setAiHistory(prev => [...prev, { role: 'user', text: q }, { role: 'bot', text: answer, actions }]);
+      return;
+    }
+
+    if (normQ.includes('תקוע') || normQ.includes('אטי') || normQ.includes('ללא תנועה')) {
+      const now = Date.now();
+      const dayMs = 24 * 60 * 60 * 1000;
+      const staleSups = suppliersList.map(s => {
+        const held = getSupplierInventoryItems(s.name).reduce((sum, x) => sum + x.amount, 0);
+        const lastSale = supplierLogs.filter(l => (l.supplierName || '').trim() === (s.name || '').trim() && l.type === 'sale').sort((a, b) => Number(b.timestamp || 0) - Number(a.timestamp || 0))[0];
+        const days = Math.floor((now - Number(lastSale?.timestamp || s.updatedAt || s.createdAt || now)) / dayMs);
+        return { id: s.id, name: s.name, held, days };
+      }).filter(x => x.held > 0 && x.days >= 30).sort((a, b) => b.days - a.days);
+      answer = staleSups.length === 0
+        ? '✅ אין כרגע מלאי קונסיגנציה אטי/תקוע אצל ספקים מעל 30 יום.'
+        : `📦 ספקים עם מלאי מוחזק ללא דיווח מכירה לאחרונה:\n${staleSups.map(s => `• ${s.name}: ${s.held} עותקים (${s.days} ימים)`).join('\n')}`;
+      actions = [{ label: 'עבור למסך ספקים', type: 'go_tab', payload: 'suppliers' }];
+      setAiHistory(prev => [...prev, { role: 'user', text: q }, { role: 'bot', text: answer, actions }]);
+      return;
+    }
+
+    if (normQ.includes('השאל') || normQ.includes('בישיבה')) {
+      const activeLoans = internalLoans.filter(l => l.status !== 'returned');
+      const totalOut = activeLoans.reduce((s, l) => s + Number(l.quantity || 0), 0);
+      answer = activeLoans.length === 0
+        ? '✅ כל הספרים שהושאלו בישיבה הוחזרו למלאי!'
+        : `📖 יש כרגע ${activeLoans.length} השאלות פתוחות (${totalOut} עותקים):\n${activeLoans.slice(0, 6).map(l => `• ${l.borrowerName} (${l.roleOrDept}) — ${l.bookTitle} ×${l.quantity}`).join('\n')}`;
+      actions = [{ label: 'עבור למעקב השאלות בישיבה', type: 'go_tab', payload: 'internal_loans' }];
+      setAiHistory(prev => [...prev, { role: 'user', text: q }, { role: 'bot', text: answer, actions }]);
+      return;
+    }
+
+    // 3. שאלות על ספק ספציפי (מלאי מוחזק + יתרת חוב)
     const matchedSupplier = suppliersList.find(s =>
       s.name && (normQ.includes(s.name.toLowerCase()) || s.name.toLowerCase().includes(normQ.replace(/ספק|חנות|כמה|חוב|מלאי/g, '').trim()))
     );
@@ -2100,11 +2272,12 @@ export default function App() {
         (held.length > 0
           ? held.map(h => `  - ${h.title}: ${h.amount} עותקים`).join('\n')
           : '  - אין כרגע ספרים רשומים אצל ספק זה.');
-      setAiHistory(prev => [...prev, { role: 'user', text: q }, { role: 'bot', text: answer }]);
+      actions = [{ label: `פתח דף חשבון: ${matchedSupplier.name}`, type: 'open_statement', payload: matchedSupplier.id }];
+      setAiHistory(prev => [...prev, { role: 'user', text: q }, { role: 'bot', text: answer, actions }]);
       return;
     }
 
-    // 3. שאלות על ספר ספציפי (מלאי / מחיר / ספקים / עלות הפקה)
+    // 4. שאלות על ספר ספציפי (מלאי / מחיר / ספקים / עלות הפקה)
     const matchedBook = inventoryList.find(b => {
       const words = normalizeBookTitle(b.title).split(' ').filter(w => w.length >= 3);
       return words.some(w => normQ.includes(w.toLowerCase()));
@@ -2119,47 +2292,117 @@ export default function App() {
         `📚 "${matchedBook.title}":\n` +
         `• במחסן הראשי: ${matchedBook.publisherStock} עותקים\n` +
         `• אצל ספקים: ${supStock} עותקים${supListStr ? ` (${supListStr})` : ''}\n` +
-        `• סה"כ במערכת: ${total} עותקים\n` +
+        `• סה"כ במערכת: ${total} עותקים (רף התראה: ${effThreshold(matchedBook)})\n` +
         `• מחירים: צרכן ₪${eff.general} | תלמיד ₪${eff.yeshiva} | ספק ₪${eff.supplier}` +
         (Number(matchedBook.productionCost) > 0 ? `\n• עלות הפקה לעותק: ₪${Number(matchedBook.productionCost).toFixed(2)}` : '');
+      actions = [{ label: 'פתח כרטסת ספר 360°', type: 'open_book360', payload: matchedBook.id }];
     } else if (normQ.includes('רב מכר') || normQ.includes('הכי נמכר') || normQ.includes('מוביל')) {
       answer = salesAnalytics.topBooks.length === 0
         ? 'עדיין לא נרשמו מספיק מכירות לדירוג רבי-מכר.'
         : `🏆 רבי-המכר המובילים שלנו:\n${salesAnalytics.topBooks.map((b, i) => `${i + 1}. ${b.title} — ${b.units} עותקים (₪${Math.round(b.revenue).toLocaleString()})`).join('\n')}`;
-    } else if (normQ.includes('רווח') || normQ.includes('הכנס') || normQ.includes('מכיר') || normQ.includes('כסף')) {
+      actions = [{ label: 'פירוט הכנסות ורווח בדאשבורד', type: 'drilldown', payload: 'revenue' }];
+    } else if (normQ.includes('רווח') || normQ.includes('הכנס') || normQ.includes('מכיר') || normQ.includes('כסף') || normQ.includes('חודש')) {
       answer =
         `💰 תמונת הכנסות ורווחיות:\n` +
         `• הכנסות מאתר הישיבה: ₪${liveStoreRevenue.toLocaleString()}\n` +
         `• הכנסות מספקים וחנויות: ₪${liveSupplierRevenue.toLocaleString()}\n` +
         `• הכנסות מקופת דוכן: ₪${livePosRevenue.toLocaleString()}\n` +
         `• סה"כ הכנסות ברוטו: ₪${Math.round(salesAnalytics.totalGrossRevenue).toLocaleString()}\n` +
-        `• רווח נקי משוער (לאחר הפקה ושיווק): ₪${Math.round(salesAnalytics.netProfitEstimate).toLocaleString()}`;
-    } else if (normQ.includes('חוב') || normQ.includes('גבייה') || normQ.includes('ספק')) {
+        `• רווח נקי משוער (לאחר הפקה, שיווק ותמלוגים): ₪${Math.round(salesAnalytics.netProfitEstimate).toLocaleString()}`;
+      actions = [
+        { label: 'תחקור הכנסות ורווח', type: 'drilldown', payload: 'revenue' },
+        { label: 'ייצא דוח הנהלת חשבונות CSV', type: 'export_accounting' }
+      ];
+    } else if (normQ.includes('חוב') || normQ.includes('גבייה') || normQ.includes('ספק') || normQ.includes('איחור')) {
+      const now = Date.now();
+      const dayMs = 24 * 60 * 60 * 1000;
       const debtors = suppliersList
-        .map(s => ({ name: s.name, debt: getSupplierOpenDebt(s.name) }))
+        .map(s => {
+          const oldest = supplierLogs.filter(l => (l.supplierName || '').trim() === (s.name || '').trim() && getLogRemainingDebt(l) > 0).sort((a, b) => Number(a.timestamp || 0) - Number(b.timestamp || 0))[0];
+          const ageDays = oldest ? Math.floor((now - Number(oldest.timestamp || now)) / dayMs) : 0;
+          return { name: s.name, debt: getSupplierOpenDebt(s.name), ageDays };
+        })
         .filter(x => x.debt > 0)
         .sort((a, b) => b.debt - a.debt);
       answer = debtors.length === 0
         ? '✅ אין כרגע חובות פתוחים מספקים!'
-        : `🚚 יתרת חוב פתוחה כוללת: ₪${totalOpenSupplierDebt.toLocaleString()}\nהספקים עם יתרה פתוחה:\n${debtors.map(d => `• ${d.name}: ₪${d.debt.toLocaleString()}`).join('\n')}`;
+        : `🚚 יתרת חוב פתוחה כוללת: ₪${totalOpenSupplierDebt.toLocaleString()}\nהספקים עם יתרה פתוחה:\n${debtors.map(d => `• ${d.name}: ₪${d.debt.toLocaleString()}${d.ageDays >= 30 ? ` (בפיגור ${d.ageDays} יום)` : ''}`).join('\n')}`;
+      actions = [{ label: 'פתח פירוט חובות וגבייה', type: 'drilldown', payload: 'debt' }];
     } else if (normQ.includes('מלאי נמוך') || normQ.includes('חסר') || normQ.includes('להדפיס')) {
       answer = lowStockBooks.length === 0
         ? '✅ כל הספרים מעל רף המלאי המינימלי!'
-        : `⚠️ ${lowStockBooks.length} ספרים מתחת לרף ההתראה:\n${lowStockBooks.map(b => `• ${b.title} (${calculateTotalStock(b)} / רף ${b.threshold || 30})`).join('\n')}`;
+        : `⚠️ ${lowStockBooks.length} ספרים מתחת לרף ההתראה${isPeak ? ' (כולל מצב עונה בוערת)' : ''}:\n${lowStockBooks.map(b => `• ${b.title} (${calculateTotalStock(b)} / רף ${effThreshold(b)})`).join('\n')}`;
+      actions = [
+        { label: 'הצג ספרים במלאי נמוך', type: 'filter_low' },
+        { label: 'פתח סימולטור הדפסה', type: 'open_print_planner' }
+      ];
     } else if (normQ.includes('שווי') || normQ.includes('ערך')) {
       answer = `📦 שווי המלאי הנוכחי:\n• לפי מחיר צרכן: ₪${totalRetailValue.toLocaleString()}\n• לפי עלות הדפסה והפקה: ₪${totalProductionValue.toLocaleString()}\n• סה"כ עותקים במערכת: ${totalCopiesInSystem.toLocaleString()}`;
+      actions = [{ label: 'פתח פירוט שווי מלאי', type: 'drilldown', payload: 'valuation' }];
     } else if (normQ.includes('הזמנ')) {
       answer = `📦 יש כרגע ${pendingOrders.length} הזמנות פתוחות מהאתר (סה"כ ${aggregatedPickingItems.reduce((s, i) => s + i.totalQty, 0)} ספרים לליקוט) ו-${shippedOrders.length} הזמנות שכבר נשלחו.`;
+      actions = [{ label: 'עבור להזמנות חנות', type: 'go_tab', payload: 'orders' }];
     } else {
       answer =
-        `📊 סיכום מצב ההוצאה:\n` +
+        `📊 סיכום מצב ההוצאה${isPeak ? ' (🔥 מצב עונה בוערת פעיל)' : ''}:\n` +
         `• מלאי כולל: ${totalCopiesInSystem.toLocaleString()} עותקים (שווי צרכן ₪${totalRetailValue.toLocaleString()})\n` +
-        `• הזמנות פתוחות מהאתר: ${pendingOrders.length}\n` +
+        `• הזמנות פתוחות מהאתר: ${pendingOrders.length} | השאלות בישיבה: ${internalLoans.filter(l => l.status !== 'returned').length}\n` +
         `• יתרת גבייה מספקים: ₪${totalOpenSupplierDebt.toLocaleString()}\n\n` +
-        `💡 אפשר לשאול אותי על ספר או ספק ספציפי, רבי-מכר, רווחיות, או לכתוב "פתח קופה" / "צור גיבוי".`;
+        `💡 אפשר לשאול אותי על שולי רווח, מלאי תקוע אצל ספקים, תחזית אזילה, השאלות בישיבה, או לבקש "סכם מכירות להיום" / "הראה ספרים שאזלו" / "פתח דף חשבון לספק...".`;
+      actions = [
+        { label: 'סיכום היום', type: 'ask', payload: 'סכם מכירות להיום' },
+        { label: 'השוואת שולי רווח', type: 'ask', payload: 'השוואת שולי רווח בין ספרים' }
+      ];
     }
 
-    setAiHistory(prev => [...prev, { role: 'user', text: q }, { role: 'bot', text: answer }]);
+    setAiHistory(prev => [...prev, { role: 'user', text: q }, { role: 'bot', text: answer, actions }]);
+  };
+
+  const handleExecuteAiAction = (act) => {
+    if (!act) return;
+    if (act.type === 'ask') {
+      handleAskAiAssistant(act.payload);
+    } else if (act.type === 'go_tab') {
+      setActiveTab(act.payload);
+      setIsAiAssistantOpen(false);
+    } else if (act.type === 'filter_low') {
+      setInventoryFilterChip('low');
+      setActiveTab('inventory');
+      setIsAiAssistantOpen(false);
+    } else if (act.type === 'open_print_planner') {
+      setPrintPlannerBookId(prev => prev || inventoryList[0]?.id || '');
+      setIsAiAssistantOpen(false);
+      setIsPrintPlannerOpen(true);
+    } else if (act.type === 'open_daily_report') {
+      setIsAiAssistantOpen(false);
+      setIsDailyReportOpen(true);
+    } else if (act.type === 'drilldown') {
+      setActiveTab('dashboard');
+      setIsAiAssistantOpen(false);
+      setKpiDrilldownModal(act.payload);
+    } else if (act.type === 'export_accounting') {
+      handleExportAccountingCSV();
+    } else if (act.type === 'open_statement') {
+      const sup = suppliersList.find(s => s.id === act.payload);
+      if (sup) {
+        setSupplierStatementMonth('ALL');
+        setSupplierStatementTarget(sup);
+        setIsAiAssistantOpen(false);
+      }
+    } else if (act.type === 'open_waitlist') {
+      const b = inventoryList.find(x => x.id === act.payload);
+      if (b) {
+        setWaitlistForm({ customerName: '', phone: '', quantity: 1, notes: '' });
+        setWaitlistModalBook(b);
+        setIsAiAssistantOpen(false);
+      }
+    } else if (act.type === 'open_book360') {
+      const b = inventoryList.find(x => x.id === act.payload);
+      if (b) {
+        setDrawerBook360(b);
+        setIsAiAssistantOpen(false);
+      }
+    }
   };
 
   const handleStartVoiceRecognition = () => {
@@ -2611,11 +2854,165 @@ export default function App() {
     showToast('המנוי הוסר מהרשימה.', 'info');
   };
 
+  // --- השאלות והחזרות בתוך הישיבה (Internal Loans) ---
+  const handleAddInternalLoan = async (e) => {
+    e.preventDefault();
+    const book = inventoryList.find(b => b.id === internalLoanForm.bookId) || inventoryList[0];
+    if (!book || !internalLoanForm.borrowerName.trim()) return;
+    const qty = Math.max(1, Number(internalLoanForm.quantity || 1));
+    const now = Date.now();
+    const nextStock = Math.max(0, Number(book.publisherStock || 0) - qty);
+    const loanObj = {
+      id: 'loan_' + now + '_' + Math.random().toString(36).slice(2, 6),
+      borrowerName: internalLoanForm.borrowerName.trim(),
+      roleOrDept: internalLoanForm.roleOrDept || 'ר"מ בישיבה',
+      bookId: book.id,
+      bookTitle: book.title,
+      quantity: qty,
+      loanDate: internalLoanForm.loanDate || new Date().toISOString().slice(0, 10),
+      returnDueDate: internalLoanForm.returnDueDate || '',
+      notes: (internalLoanForm.notes || '').trim(),
+      status: 'loaned',
+      returnedAt: null,
+      createdAt: now
+    };
+
+    setInventoryList(prev => prev.map(b => b.id === book.id ? { ...b, publisherStock: nextStock, updatedAt: now } : b));
+    setInternalLoans(prev => [loanObj, ...prev]);
+
+    if (db && dbConnected) {
+      try {
+        await setDoc(getDocRef('internal_loans', loanObj.id), loanObj);
+        await updateDoc(getDocRef('inventory', book.id), { publisherStock: nextStock, updatedAt: now });
+      } catch {}
+    }
+
+    logAuditAction('השאלות בישיבה', `השאלה פנימית: ${book.title} (×${qty})`, `ל-${loanObj.borrowerName} (${loanObj.roleOrDept})`);
+    setInternalLoanForm({
+      borrowerName: '',
+      roleOrDept: 'ר"מ בישיבה',
+      bookId: book.id,
+      quantity: 1,
+      loanDate: new Date().toISOString().slice(0, 10),
+      returnDueDate: '',
+      notes: ''
+    });
+    showToast(`נרשמה השאלה של ${qty} עותקים ל-${loanObj.borrowerName}!`, 'success');
+  };
+
+  const handleMarkInternalLoanReturned = async (loan) => {
+    if (!loan || loan.status === 'returned') return;
+    const now = Date.now();
+    const qty = Math.max(1, Number(loan.quantity || 1));
+    const book = inventoryList.find(b => b.id === loan.bookId);
+    const nextStock = book ? Number(book.publisherStock || 0) + qty : null;
+
+    if (book && nextStock !== null) {
+      setInventoryList(prev => prev.map(b => b.id === book.id ? { ...b, publisherStock: nextStock, updatedAt: now } : b));
+    }
+    setInternalLoans(prev => prev.map(l => l.id === loan.id ? { ...l, status: 'returned', returnedAt: new Date().toLocaleDateString('he-IL') } : l));
+
+    if (db && dbConnected) {
+      try {
+        await updateDoc(getDocRef('internal_loans', loan.id), { status: 'returned', returnedAt: new Date().toLocaleDateString('he-IL') });
+        if (book && nextStock !== null) {
+          await updateDoc(getDocRef('inventory', book.id), { publisherStock: nextStock, updatedAt: now });
+        }
+      } catch {}
+    }
+
+    logAuditAction('השאלות בישיבה', `החזרה למלאי: ${loan.bookTitle} (×${qty})`, `הוחזר ע"י ${loan.borrowerName}`);
+    showToast(`${qty} עותקים של "${loan.bookTitle}" הוחזרו למלאי המחסן!`, 'success');
+  };
+
+  const handleDeleteInternalLoan = async (loan) => {
+    setInternalLoans(prev => prev.filter(l => l.id !== loan.id));
+    if (db && dbConnected && loan.id) {
+      try { await deleteDoc(getDocRef('internal_loans', loan.id)); } catch {}
+    }
+    showToast('רשומת ההשאלה הוסרה.', 'info');
+  };
+
+  // --- סימון כל חוב פתוח של ספק כשולם מתוך תחקור הדאשבורד ---
+  const handleMarkAllSupplierDebtPaid = async (supplierName) => {
+    const targetLogs = supplierLogs.filter(l => (l.supplierName || '').trim() === (supplierName || '').trim() && getLogRemainingDebt(l) > 0);
+    if (targetLogs.length === 0) return;
+    setSupplierLogs(prev => prev.map(l => {
+      if ((l.supplierName || '').trim() === (supplierName || '').trim() && getLogRemainingDebt(l) > 0) {
+        return { ...l, paymentStatus: 'paid', paidAmount: Number(l.totalAmount || 0) };
+      }
+      return l;
+    }));
+    if (db && dbConnected) {
+      try {
+        await Promise.all(targetLogs.map(l => updateDoc(getDocRef('supplier_logs', l.id), { paymentStatus: 'paid', paidAmount: Number(l.totalAmount || 0) })));
+      } catch {}
+    }
+    logAuditAction('גבייה מספקים', `סגירת יתרת חוב: ${supplierName}`, `${targetLogs.length} תנועות סומנו כשולם`);
+    showToast(`כל החוב הפתוח של "${supplierName}" סומן כשולם!`, 'success');
+  };
+
+  // --- ייצוא דוח חודשי להנהלת חשבונות (CSV מוכן ל-Excel עם UTF-8 BOM) ---
+  const handleExportAccountingCSV = () => {
+    const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+    const rangeLabel =
+      dashboardDatePreset === 'all' ? 'כל הזמן' :
+      dashboardDatePreset === 'month' ? 'החודש הנוכחי' :
+      dashboardDatePreset === '30d' ? '30 ימים אחרונים' :
+      `${dashboardDateFrom || '...'} עד ${dashboardDateTo || '...'}`;
+
+    const lines = [];
+    lines.push(['דוח הנהלת חשבונות ומנהלים — הוצאת ספרי ישיבת ירוחם', `טווח: ${rangeLabel}`, `הופק: ${new Date().toLocaleString('he-IL')}`].map(esc).join(','));
+    lines.push('');
+    lines.push(['סעיף כספי', 'סכום (₪)', 'הערות'].map(esc).join(','));
+    lines.push(['הכנסות אתר הישיבה', Math.round(liveStoreRevenue), `${filteredDashboardOrders.length} הזמנות`].map(esc).join(','));
+    lines.push(['הכנסות ספקים וחנויות', Math.round(liveSupplierRevenue), `${filteredDashboardSupplierLogs.filter(l => l.type !== 'return').length} חיובים`].map(esc).join(','));
+    lines.push(['הכנסות קופת דוכן (POS)', Math.round(livePosRevenue), `${filteredDashboardPosSales.length} עסקאות`].map(esc).join(','));
+    lines.push(['סה"כ הכנסות ברוטו', Math.round(salesAnalytics.totalGrossRevenue), ''].map(esc).join(','));
+    lines.push(['עלות הפקת ספרים שנמכרו', -Math.round(salesAnalytics.totalBooksProductionCost), ''].map(esc).join(','));
+    lines.push(['הוצאות שיווק וקמפיינים', -Math.round(salesAnalytics.totalMarketingSpent), `${campaignsList.length} קמפיינים`].map(esc).join(','));
+    lines.push(['תמלוגים צבורים למחברים', -Math.round(salesAnalytics.totalRoyaltiesDue), ''].map(esc).join(','));
+    lines.push(['רווח נקי משוער', Math.round(salesAnalytics.netProfitEstimate), ''].map(esc).join(','));
+    lines.push(['יתרת חוב פתוחה לגבייה מספקים', Math.round(totalOpenSupplierDebt), ''].map(esc).join(','));
+    lines.push(['שווי מלאי נוכחי (מחיר צרכן)', Math.round(totalRetailValue), `${totalCopiesInSystem} עותקים`].map(esc).join(','));
+    lines.push(['שווי מלאי נוכחי (עלות הפקה)', Math.round(totalProductionValue), ''].map(esc).join(','));
+
+    lines.push('');
+    lines.push(['פירוט עסקאות קופה (POS)', 'תאריך', 'אמצעי תשלום', 'סכום (₪)', 'קונה / הערה', 'פריטים'].map(esc).join(','));
+    filteredDashboardPosSales.forEach(s => {
+      lines.push(['POS', s.date, s.paymentMethod, Number(s.totalAmount || 0), s.buyerNote || '', (s.items || []).map(i => `${i.title} x${i.qty}`).join(' | ')].map(esc).join(','));
+    });
+
+    lines.push('');
+    lines.push(['פירוט הזמנות אתר', 'תאריך', 'לקוח', 'סכום (₪)', 'סטטוס', 'פריטים'].map(esc).join(','));
+    filteredDashboardOrders.filter(o => !o.isTest).forEach(o => {
+      lines.push([`#${String(o.orderId || '').replace(/^#/, '')}`, o.date, o.customerName, Number(o.total || 0), o.status === 'shipped' ? 'נשלח' : 'ממתין', (o.items || []).map(i => `${i.name} x${i.quantity}`).join(' | ')].map(esc).join(','));
+    });
+
+    lines.push('');
+    lines.push(['פירוט תנועות ספקים', 'תאריך', 'ספק', 'פעולה', 'סכום (₪)', 'סטטוס תשלום', 'יתרה פתוחה (₪)'].map(esc).join(','));
+    filteredDashboardSupplierLogs.forEach(l => {
+      const statusLabel = l.type === 'return' ? 'החזרה' : l.paymentStatus === 'paid' ? 'שולם' : l.paymentStatus === 'partial' ? `חלקי (שולם ₪${l.paidAmount || 0})` : 'טרם שולם';
+      lines.push(['ספק', l.date, l.supplierName, l.action, Number(l.totalAmount || 0), statusLabel, getLogRemainingDebt(l)].map(esc).join(','));
+    });
+
+    const csvContent = '\uFEFF' + lines.join('\r\n');
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `yhy_accounting_report_${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+    logAuditAction('הנהלת חשבונות', 'ייצוא דוח הנהלת חשבונות חודשי (CSV)', `טווח: ${rangeLabel}`);
+    showToast('דוח הנהלת החשבונות (CSV מוכן ל-Excel) ירד בהצלחה!', 'success');
+  };
+
   const handleExportFullBackup = () => {
     const payload = {
-      version: '3.2',
+      version: '3.3',
       exportedAt: new Date().toISOString(),
-      data: { inventory: inventoryList, suppliers: suppliersList, tasks: tasksList, orders: ordersList, notes: notesList, supplierLogs, giftLogs, posSales, printQuotes, campaigns: campaignsList, prCopies, dashboardAdjustments }
+      data: { inventory: inventoryList, suppliers: suppliersList, tasks: tasksList, orders: ordersList, notes: notesList, supplierLogs, giftLogs, posSales, printQuotes, campaigns: campaignsList, prCopies, waitlist, subscribers: subscribersList, internalLoans, dashboardAdjustments }
     };
     const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json;charset=utf-8' });
     const url = URL.createObjectURL(blob);
@@ -2658,6 +3055,9 @@ export default function App() {
             if (d.printQuotes) setPrintQuotes(d.printQuotes);
             if (d.campaigns) setCampaignsList(d.campaigns);
             if (d.prCopies) setPrCopies(d.prCopies);
+            if (d.waitlist) setWaitlist(d.waitlist);
+            if (d.subscribers) setSubscribersList(d.subscribers);
+            if (d.internalLoans) setInternalLoans(d.internalLoans);
             if (d.dashboardAdjustments) setDashboardAdjustments(d.dashboardAdjustments);
             showToast('הנתונים שוחזרו בהצלחה!', 'success');
           }
@@ -2822,6 +3222,16 @@ export default function App() {
   // ==========================================
   // רשימות מסוננות וממוינות ומדדי דאשבורד חיים
   // ==========================================
+  const autoPeakSeasonInfo = useMemo(() => detectAutoPeakSeason(), []);
+  const isPeakSeasonActive = peakSeasonMode || autoPeakSeasonInfo.active;
+  const getEffectiveBookThreshold = (book) => {
+    const base = Number(book?.threshold || 30);
+    if (isPeakSeasonActive && isSeasonalTitle(book?.title)) {
+      return Math.max(150, base);
+    }
+    return base;
+  };
+
   const sortedInventory = useMemo(() => {
     return [...inventoryList]
       .filter(b => {
@@ -2830,7 +3240,7 @@ export default function App() {
           (b.author || '').toLowerCase().includes(searchQuery.toLowerCase()) ||
           (b.isbn || '').toLowerCase().includes(searchQuery.toLowerCase());
         if (!matchesSearch) return false;
-        if (inventoryFilterChip === 'low') return calculateTotalStock(b) < Number(b.threshold || 30);
+        if (inventoryFilterChip === 'low') return calculateTotalStock(b) < getEffectiveBookThreshold(b);
         if (inventoryFilterChip === 'sets') return Boolean(b.isSet || (b.setComponents || []).length > 0);
         if (inventoryFilterChip === 'nahar') return (b.title || '').includes('ונהר יוצא מעדן');
         if (inventoryFilterChip === 'gan') return (b.title || '').includes('להשקות את הגן');
@@ -2842,7 +3252,7 @@ export default function App() {
         if (inventorySort === 'alphabetical') return (a.title || '').localeCompare(b.title || '', 'he');
         return Number(b.updatedAt || 0) - Number(a.updatedAt || 0);
       });
-  }, [inventoryList, searchQuery, inventorySort, inventoryFilterChip]);
+  }, [inventoryList, searchQuery, inventorySort, inventoryFilterChip, isPeakSeasonActive]);
 
   const sortedSuppliers = useMemo(() => {
     return [...suppliersList]
@@ -2965,7 +3375,7 @@ export default function App() {
     () => Math.max(0, supplierLogs.reduce((sum, l) => sum + getLogRemainingDebt(l), 0) + Number(dashboardAdjustments.extraOpenDebt || 0)),
     [supplierLogs, dashboardAdjustments.extraOpenDebt]
   );
-  const lowStockBooks = useMemo(() => inventoryList.filter(b => calculateTotalStock(b) < Number(b.threshold || 30)), [inventoryList]);
+  const lowStockBooks = useMemo(() => inventoryList.filter(b => calculateTotalStock(b) < getEffectiveBookThreshold(b)), [inventoryList, isPeakSeasonActive]);
 
   // מרכז התראות חכם (מלאי נמוך + הזמנות מתעכבות + חובות ספקים מעל 30 יום)
   const smartNotifications = useMemo(() => {
@@ -2974,11 +3384,12 @@ export default function App() {
     const dayMs = 24 * 60 * 60 * 1000;
 
     lowStockBooks.forEach(b => {
+      const effThresh = getEffectiveBookThreshold(b);
       items.push({
         id: 'low_' + b.id,
         type: 'warning',
-        title: `מלאי נמוך: ${b.title}`,
-        desc: `נותרו ${calculateTotalStock(b)} עותקים (מתחת לרף ${b.threshold || 30})`,
+        title: `מלאי נמוך${isPeakSeasonActive && isSeasonalTitle(b.title) ? ' (כותר עונתי)' : ''}: ${b.title}`,
+        desc: `נותרו ${calculateTotalStock(b)} עותקים (מתחת לרף ${effThresh})`,
         tab: 'inventory'
       });
     });
@@ -3184,6 +3595,7 @@ export default function App() {
     { id: 'orders', label: 'הזמנות חנות', icon: ShoppingCart, group: 'מכירות והזמנות', badge: pendingOrders.length },
     { id: 'subscribers', label: 'מועדון מנויים', icon: BookMarked, group: 'מכירות והזמנות', badge: subscribersList.filter(s => s.status === 'active').length },
     { id: 'inventory', label: 'ניהול מלאי', icon: Package, group: 'מלאי והפצה' },
+    { id: 'internal_loans', label: 'השאלות בישיבה', icon: ArrowLeftRight, group: 'מלאי והפצה', badge: internalLoans.filter(l => l.status !== 'returned').length },
     { id: 'suppliers', label: 'ספקים וחנויות', icon: Truck, group: 'מלאי והפצה' },
     { id: 'production', label: 'הפקת ספרים', icon: KanbanSquare, group: 'הפקה ושיווק' },
     { id: 'print_quotes', label: 'השוואת דפוסים', icon: Scale, group: 'הפקה ושיווק' },
@@ -3303,53 +3715,82 @@ export default function App() {
     }
     .erp-shell {
       font-feature-settings: "tnum" on, "lnum" on;
-      background-color: #FAF8F5;
-      background-image: radial-gradient(at 100% 0%, rgba(61, 74, 38, 0.06) 0px, transparent 45%),
-                        radial-gradient(at 0% 100%, rgba(180, 83, 9, 0.05) 0px, transparent 45%);
+      font-variant-numeric: tabular-nums;
+      background-color: #FAF7F2;
+      background-image: radial-gradient(at 100% 0%, rgba(61, 74, 38, 0.065) 0px, transparent 48%),
+                        radial-gradient(at 0% 100%, rgba(180, 83, 9, 0.055) 0px, transparent 48%);
       background-attachment: fixed;
     }
+    .erp-shell:not(.erp-dark) .bg-white,
+    .erp-shell:not(.erp-dark) .bg-white\\/95 {
+      background-color: #FFFDF9;
+    }
+    .erp-shell:not(.erp-dark) .ring-slate-200\\/70,
+    .erp-shell:not(.erp-dark) .ring-slate-200\\/80 {
+      --tw-ring-color: #EAE3D5;
+    }
+    .erp-shell:not(.erp-dark) .shadow-xs,
+    .erp-shell:not(.erp-dark) .shadow-sm {
+      box-shadow: 0 8px 30px rgb(45 38 24 / 0.04);
+    }
     .erp-shell.erp-dark {
-      background-color: #0B0E0A;
-      background-image: radial-gradient(at 100% 0%, rgba(101, 112, 44, 0.14) 0px, transparent 45%),
-                        radial-gradient(at 0% 100%, rgba(180, 83, 9, 0.09) 0px, transparent 45%);
+      background-color: #0E110D;
+      background-image: radial-gradient(at 100% 0%, rgba(82, 99, 52, 0.14) 0px, transparent 48%),
+                        radial-gradient(at 0% 100%, rgba(180, 83, 9, 0.08) 0px, transparent 48%);
     }
     .erp-shell button {
-      transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.2s ease, color 0.2s ease, box-shadow 0.22s ease, border-color 0.2s ease;
+      transition: transform 0.16s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.2s ease, color 0.2s ease, box-shadow 0.22s ease, border-color 0.2s ease;
     }
     .erp-shell button:active:not(:disabled) {
       transform: scale(0.97);
+    }
+    @media (max-width: 639px) {
+      .erp-shell .fixed.inset-0.items-center:not(.print\\:static) {
+        align-items: flex-end !important;
+        padding: 0 !important;
+      }
+      .erp-shell .fixed.inset-0.items-center:not(.print\\:static) > div {
+        border-bottom-left-radius: 0 !important;
+        border-bottom-right-radius: 0 !important;
+        max-height: 92vh !important;
+        width: 100% !important;
+      }
+      .erp-shell main button {
+        min-height: 44px;
+      }
     }
     .erp-shell ::-webkit-scrollbar { width: 7px; height: 7px; }
     .erp-shell ::-webkit-scrollbar-track { background: transparent; }
     .erp-shell ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.35); border-radius: 9999px; }
     .erp-shell ::-webkit-scrollbar-thumb:hover { background: rgba(100, 116, 139, 0.55); }
 
-    .erp-dark { color-scheme: dark; }
+    .erp-dark { color-scheme: dark; color: #F5F2EB; }
     .erp-dark .bg-white,
     .erp-dark .bg-white\\/95,
     .erp-dark .bg-white\\/80 {
-      background-color: #0F172A !important;
-      color: #F1F5F9 !important;
+      background-color: #161B14 !important;
+      color: #F5F2EB !important;
     }
     .erp-dark .bg-slate-50,
     .erp-dark .bg-slate-50\\/90,
     .erp-dark .bg-slate-50\\/80,
     .erp-dark .bg-slate-50\\/70,
-    .erp-dark .bg-slate-50\\/50 {
-      background-color: #162033 !important;
+    .erp-dark .bg-slate-50\\/50,
+    .erp-dark .bg-stone-50 {
+      background-color: #1D231A !important;
     }
     .erp-dark .bg-slate-100,
     .erp-dark .bg-slate-100\\/90 {
-      background-color: #1E293B !important;
+      background-color: #242B20 !important;
     }
-    .erp-dark .bg-slate-200 { background-color: #334155 !important; }
+    .erp-dark .bg-slate-200 { background-color: #2F382B !important; }
     .erp-dark .bg-indigo-50,
     .erp-dark .bg-indigo-50\\/80,
     .erp-dark .bg-indigo-50\\/70,
     .erp-dark .bg-indigo-50\\/50,
     .erp-dark .bg-indigo-50\\/40,
     .erp-dark .bg-indigo-50\\/20 {
-      background-color: rgba(79, 70, 229, 0.16) !important;
+      background-color: rgba(82, 99, 52, 0.22) !important;
     }
     .erp-dark .bg-emerald-50,
     .erp-dark .bg-emerald-50\\/80,
@@ -3361,7 +3802,7 @@ export default function App() {
     .erp-dark .bg-amber-50\\/70,
     .erp-dark .bg-amber-50\\/30,
     .erp-dark .from-amber-50 {
-      background-color: rgba(245, 158, 11, 0.14) !important;
+      background-color: rgba(217, 119, 6, 0.16) !important;
     }
     .erp-dark .bg-rose-50,
     .erp-dark .bg-rose-50\\/80,
@@ -3378,14 +3819,19 @@ export default function App() {
     .erp-dark .bg-blue-50\\/70 { background-color: rgba(59, 130, 246, 0.14) !important; }
 
     .erp-dark .text-slate-900,
-    .erp-dark .text-slate-800 { color: #F8FAFC !important; }
-    .erp-dark .text-slate-700 { color: #E2E8F0 !important; }
-    .erp-dark .text-slate-600 { color: #CBD5E1 !important; }
-    .erp-dark .text-slate-500 { color: #94A3B8 !important; }
+    .erp-dark .text-slate-800,
+    .erp-dark .text-stone-900,
+    .erp-dark .text-stone-800 { color: #F5F2EB !important; }
+    .erp-dark .text-slate-700,
+    .erp-dark .text-stone-700 { color: #E2DDD2 !important; }
+    .erp-dark .text-slate-600,
+    .erp-dark .text-stone-600 { color: #C9C3B6 !important; }
+    .erp-dark .text-slate-500,
+    .erp-dark .text-stone-500 { color: #9E988B !important; }
     .erp-dark .text-indigo-900,
     .erp-dark .text-indigo-800,
     .erp-dark .text-indigo-700,
-    .erp-dark .text-indigo-600 { color: #A5B4FC !important; }
+    .erp-dark .text-indigo-600 { color: #BFD19A !important; }
     .erp-dark .text-emerald-900,
     .erp-dark .text-emerald-700,
     .erp-dark .text-emerald-600 { color: #6EE7B7 !important; }
@@ -3404,24 +3850,26 @@ export default function App() {
     .erp-dark .border-slate-200\\/80,
     .erp-dark .border-slate-200\\/70,
     .erp-dark .border-slate-300,
+    .erp-dark .border-stone-200,
     .erp-dark .divide-slate-100 > :not([hidden]) ~ :not([hidden]) {
-      border-color: rgba(51, 65, 85, 0.75) !important;
+      border-color: rgba(234, 227, 213, 0.12) !important;
     }
     .erp-dark [class*="ring-slate-200"],
     .erp-dark [class*="ring-slate-100"],
-    .erp-dark [class*="ring-slate-300"] {
-      --tw-ring-color: rgba(51, 65, 85, 0.85) !important;
+    .erp-dark [class*="ring-slate-300"],
+    .erp-dark [class*="ring-stone-200"] {
+      --tw-ring-color: rgba(234, 227, 213, 0.14) !important;
     }
     .erp-dark [class*="ring-indigo-100"],
     .erp-dark [class*="ring-indigo-200"] {
-      --tw-ring-color: rgba(99, 102, 241, 0.35) !important;
+      --tw-ring-color: rgba(145, 173, 92, 0.35) !important;
     }
     .erp-dark [class*="ring-emerald-200"],
     .erp-dark [class*="ring-emerald-100"] {
       --tw-ring-color: rgba(16, 185, 129, 0.35) !important;
     }
     .erp-dark [class*="ring-amber-200"] {
-      --tw-ring-color: rgba(245, 158, 11, 0.35) !important;
+      --tw-ring-color: rgba(217, 119, 6, 0.35) !important;
     }
     .erp-dark [class*="ring-rose-200"],
     .erp-dark [class*="ring-rose-100"] {
@@ -3433,16 +3881,16 @@ export default function App() {
     .erp-dark input,
     .erp-dark select,
     .erp-dark textarea {
-      background-color: #1E293B !important;
-      color: #F8FAFC !important;
-      border-color: #334155 !important;
+      background-color: #1D231A !important;
+      color: #F5F2EB !important;
+      border-color: rgba(234, 227, 213, 0.18) !important;
     }
     .erp-dark input::placeholder,
     .erp-dark textarea::placeholder {
-      color: #64748B !important;
+      color: #847F73 !important;
     }
     .erp-dark tr:hover {
-      background-color: rgba(30, 41, 59, 0.65) !important;
+      background-color: rgba(36, 43, 32, 0.72) !important;
     }
     .erp-dark .print-paper-surface,
     .erp-dark .print-paper-surface * {
@@ -3982,6 +4430,20 @@ export default function App() {
                   </button>
                   <button
                     type="button"
+                    onClick={() => { setIsMoreToolsOpen(false); setActiveTab('internal_loans'); }}
+                    className="w-full text-right px-4 py-2.5 text-xs font-bold text-stone-700 hover:bg-amber-50 flex items-center gap-2.5"
+                  >
+                    <ArrowLeftRight className="w-4 h-4 text-amber-600" /> השאלות בישיבה ({internalLoans.filter(l => l.status !== 'returned').length})
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => { setIsMoreToolsOpen(false); setIsQuickPayLinkOpen(true); }}
+                    className="w-full text-right px-4 py-2.5 text-xs font-bold text-stone-700 hover:bg-indigo-50 flex items-center gap-2.5"
+                  >
+                    <CreditCard className="w-4 h-4 text-indigo-600" /> קישור תשלום מהיר לבוגרים
+                  </button>
+                  <button
+                    type="button"
                     onClick={() => {
                       setIsMoreToolsOpen(false);
                       setPrintPlannerBookId(prev => prev || inventoryList[0]?.id || '');
@@ -4144,6 +4606,26 @@ export default function App() {
                   <button onClick={() => setIsRoyaltiesModalOpen(true)} className="bg-white/15 hover:bg-white/25 backdrop-blur-md text-white px-4 py-2.5 rounded-xl text-xs font-bold flex items-center gap-1.5 ring-1 ring-white/20 transition-all">
                     <Percent className="w-4 h-4 text-purple-300" /> תמלוגי מחברים
                   </button>
+                  <button
+                    type="button"
+                    onClick={() => setPeakSeasonMode(prev => !prev)}
+                    className={`px-4 py-2.5 rounded-xl text-xs font-extrabold flex items-center gap-1.5 ring-1 transition-all ${
+                      isPeakSeasonActive
+                        ? 'bg-amber-500 text-slate-950 ring-amber-300 shadow-md'
+                        : 'bg-white/15 hover:bg-white/25 text-white ring-white/20'
+                    }`}
+                    title={autoPeakSeasonInfo.active ? `זוהה אוטומטית: ${autoPeakSeasonInfo.label}` : 'העלה רף התראה ל-150 עותקים לספרי חגים ומועדים'}
+                  >
+                    <Flame className={`w-4 h-4 ${isPeakSeasonActive ? 'text-rose-700' : 'text-amber-300'}`} />
+                    <span>{isPeakSeasonActive ? 'מצב עונה בוערת / חגים: פעיל' : 'מצב עונה בוערת / חגים'}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleExportAccountingCSV}
+                    className="bg-emerald-500/90 hover:bg-emerald-400 text-slate-950 px-4 py-2.5 rounded-xl text-xs font-black flex items-center gap-1.5 shadow-sm transition-all"
+                  >
+                    <Download className="w-4 h-4" /> ייצוא דוח חודשי להנהלת חשבונות
+                  </button>
                   {userRole === 'admin' && (
                     <button onClick={() => setIsDashboardEditOpen(true)} className="bg-white/15 hover:bg-white/25 text-amber-200 px-4 py-2.5 rounded-xl text-xs font-extrabold flex items-center gap-1.5 ring-1 ring-amber-300/30 transition-all">
                       <Edit className="w-4 h-4" /> ערוך מדדים
@@ -4200,8 +4682,13 @@ export default function App() {
                   <span className="text-xs text-slate-400 font-medium">משוקלל מכירות דוכן והזמנות אתר</span>
                 </div>
                 {salesAnalytics.topBooks.length === 0 ? (
-                  <div className="bg-slate-50 rounded-xl p-6 text-center text-xs text-slate-400">
-                    עדיין לא נרשמו מכירות בקופה או באתר — ברגע שיירשמו מכירות, דירוג רבי-המכר יופיע כאן אוטומטית.
+                  <div className="bg-[#FAF7F2] border border-dashed border-[#EAE3D5] rounded-2xl p-6 text-center space-y-2.5">
+                    <BookOpen className="w-8 h-8 text-amber-600/70 mx-auto" />
+                    <p className="text-xs font-bold text-slate-700">עדיין לא נרשמו מכירות בטווח הנבחר</p>
+                    <p className="text-[11px] text-slate-500">ברגע שתיפתח הזמנה או מכירה בדוכן, דירוג רבי-המכר יופיע כאן בזמן אמת.</p>
+                    <button type="button" onClick={() => setActiveTab('pos')} className="inline-flex items-center gap-1.5 bg-[#3D4A26] hover:bg-[#526334] text-amber-50 px-3.5 py-2 rounded-xl text-xs font-bold">
+                      <CreditCard className="w-3.5 h-3.5" /> פתח קופה מהירה
+                    </button>
                   </div>
                 ) : (
                   <div className="space-y-3">
@@ -4229,10 +4716,19 @@ export default function App() {
                 )}
               </div>
 
-              <div className="bg-white p-6 rounded-2xl shadow-xs ring-1 ring-emerald-200/80 flex flex-col justify-between space-y-4">
+              <div
+                role="button"
+                tabIndex={0}
+                onClick={() => { setKpiRevenueTab('summary'); setKpiDrilldownModal('revenue'); }}
+                onKeyDown={e => { if (e.key === 'Enter') { setKpiRevenueTab('summary'); setKpiDrilldownModal('revenue'); } }}
+                className="bg-white p-6 rounded-2xl shadow-xs ring-1 ring-emerald-200/80 hover:ring-[#3D4A26]/50 cursor-pointer flex flex-col justify-between space-y-4 transition-all"
+              >
                 <div className="space-y-3">
                   <div className="flex items-center justify-between">
-                    <h3 className="font-extrabold text-slate-800 text-sm">אומדן רווחיות נקי</h3>
+                    <h3 className="font-extrabold text-slate-800 text-sm flex items-center gap-1.5">
+                      <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+                      אומדן רווחיות נקי
+                    </h3>
                     <span className="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center"><Award className="w-4 h-4" /></span>
                   </div>
                   <p className={`text-3xl font-extrabold tracking-tight ${salesAnalytics.netProfitEstimate >= 0 ? 'text-emerald-700' : 'text-rose-600'}`}>
@@ -4248,10 +4744,11 @@ export default function App() {
                       <div className="flex justify-between"><span>תמלוגים צבורים למחברים:</span><strong className="text-purple-700">-₪{salesAnalytics.totalRoyaltiesDue.toLocaleString()}</strong></div>
                     )}
                   </div>
+                  <p className="text-[11px] font-bold text-[#3D4A26]">לחץ לפירוט מלא ←</p>
                 </div>
                 <button
                   type="button"
-                  onClick={() => setIsDailyReportOpen(true)}
+                  onClick={e => { e.stopPropagation(); setIsDailyReportOpen(true); }}
                   className="w-full bg-indigo-50 hover:bg-indigo-100 text-indigo-700 py-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-colors"
                 >
                   <FileText className="w-4 h-4" /> הפק דוח סיכום יומי לוואטסאפ
@@ -4260,9 +4757,18 @@ export default function App() {
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-              <div className="premium-card bg-white p-5 rounded-2xl shadow-xs ring-1 ring-slate-200/70">
+              <div
+                role="button"
+                tabIndex={0}
+                onClick={() => setKpiDrilldownModal('copies')}
+                onKeyDown={e => { if (e.key === 'Enter') setKpiDrilldownModal('copies'); }}
+                className="premium-card bg-white p-6 rounded-2xl shadow-xs ring-1 ring-slate-200/70 hover:ring-[#3D4A26]/50 cursor-pointer"
+              >
                 <div className="flex items-center justify-between">
-                  <p className="text-xs font-bold text-slate-500">סה"כ עותקים במערכת</p>
+                  <p className="text-xs font-bold text-slate-500 flex items-center gap-1.5">
+                    <span className="w-2 h-2 rounded-full bg-indigo-500 animate-pulse" />
+                    סה"כ עותקים במערכת
+                  </p>
                   <div className="w-9 h-9 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center"><BookOpen className="w-4 h-4" /></div>
                 </div>
                 <div className="flex items-end justify-between gap-2 mt-2">
@@ -4271,15 +4777,28 @@ export default function App() {
                     <path d="M2 24 L16 19 L30 22 L46 12 L62 15 L78 5" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
                   </svg>
                 </div>
-                <div className="mt-3 pt-2.5 border-t border-slate-100 flex justify-between text-xs text-slate-500">
+                <div className="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden mt-3 flex">
+                  <div className="bg-[#3D4A26] h-full" style={{ width: `${totalCopiesInSystem > 0 ? Math.min(100, Math.round((totalWarehouseCopies / totalCopiesInSystem) * 100)) : 50}%` }} />
+                </div>
+                <div className="mt-2.5 pt-2 border-t border-slate-100 flex justify-between text-xs text-slate-500">
                   <span>במחסן: <strong className="text-indigo-700">{totalWarehouseCopies.toLocaleString()}</strong></span>
                   <span>אצל ספקים: <strong className="text-emerald-700">{totalSuppliersCopies.toLocaleString()}</strong></span>
                 </div>
+                <p className="text-[10px] font-bold text-[#3D4A26] mt-1.5">לחץ לפירוט מלא ←</p>
               </div>
 
-              <div className="premium-card bg-white p-5 rounded-2xl shadow-xs ring-1 ring-slate-200/70">
+              <div
+                role="button"
+                tabIndex={0}
+                onClick={() => setKpiDrilldownModal('valuation')}
+                onKeyDown={e => { if (e.key === 'Enter') setKpiDrilldownModal('valuation'); }}
+                className="premium-card bg-white p-6 rounded-2xl shadow-xs ring-1 ring-slate-200/70 hover:ring-[#3D4A26]/50 cursor-pointer"
+              >
                 <div className="flex items-center justify-between">
-                  <p className="text-xs font-bold text-slate-500">שווי מלאי & בריאות קטלוג</p>
+                  <p className="text-xs font-bold text-slate-500 flex items-center gap-1.5">
+                    <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+                    שווי מלאי & בריאות קטלוג
+                  </p>
                   {(() => {
                     const healthyCount = Math.max(0, inventoryList.length - lowStockBooks.length);
                     const healthPct = inventoryList.length > 0 ? Math.round((healthyCount / inventoryList.length) * 100) : 100;
@@ -4300,11 +4819,21 @@ export default function App() {
                   <span>הדפסה: <strong className="text-rose-700">₪{totalProductionValue.toLocaleString()}</strong></span>
                   <span className="text-emerald-700 font-bold">{inventoryList.length - lowStockBooks.length}/{inventoryList.length} תקינים</span>
                 </div>
+                <p className="text-[10px] font-bold text-[#3D4A26] mt-1.5">לחץ לפירוט מלא ←</p>
               </div>
 
-              <div className="premium-card bg-white p-5 rounded-2xl shadow-xs ring-1 ring-slate-200/70">
+              <div
+                role="button"
+                tabIndex={0}
+                onClick={() => { setKpiRevenueTab('summary'); setKpiDrilldownModal('revenue'); }}
+                onKeyDown={e => { if (e.key === 'Enter') { setKpiRevenueTab('summary'); setKpiDrilldownModal('revenue'); } }}
+                className="premium-card bg-white p-6 rounded-2xl shadow-xs ring-1 ring-slate-200/70 hover:ring-[#3D4A26]/50 cursor-pointer"
+              >
                 <div className="flex items-center justify-between">
-                  <p className="text-xs font-bold text-slate-500">סה"כ הכנסות מתועדות</p>
+                  <p className="text-xs font-bold text-slate-500 flex items-center gap-1.5">
+                    <span className="w-2 h-2 rounded-full bg-purple-500 animate-pulse" />
+                    סה"כ הכנסות מתועדות
+                  </p>
                   <div className="w-9 h-9 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center"><TrendingUp className="w-4 h-4" /></div>
                 </div>
                 <div className="flex items-end justify-between gap-2 mt-2">
@@ -4318,16 +4847,33 @@ export default function App() {
                   <span>ספקים ₪{liveSupplierRevenue.toLocaleString()}</span>·
                   <span>דוכן ₪{livePosRevenue.toLocaleString()}</span>
                 </div>
+                <p className="text-[10px] font-bold text-[#3D4A26] mt-1.5">לחץ לפירוט מלא ←</p>
               </div>
 
-              <div className="premium-card bg-white p-5 rounded-2xl shadow-xs ring-1 ring-slate-200/70">
+              <div
+                role="button"
+                tabIndex={0}
+                onClick={() => setKpiDrilldownModal('debt')}
+                onKeyDown={e => { if (e.key === 'Enter') setKpiDrilldownModal('debt'); }}
+                className="premium-card bg-white p-6 rounded-2xl shadow-xs ring-1 ring-slate-200/70 hover:ring-[#3D4A26]/50 cursor-pointer"
+              >
                 <div className="flex items-center justify-between">
-                  <p className="text-xs font-bold text-slate-500">יתרת חוב פתוחה מספקים</p>
+                  <p className="text-xs font-bold text-slate-500 flex items-center gap-1.5">
+                    <span className={`w-2 h-2 rounded-full ${totalOpenSupplierDebt > 0 ? 'bg-rose-500 animate-pulse' : 'bg-emerald-500'}`} />
+                    יתרת חוב פתוחה מספקים
+                  </p>
                   <div className="w-9 h-9 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center"><Wallet className="w-4 h-4" /></div>
                 </div>
                 <p className="text-3xl font-extrabold text-rose-600 mt-2 tracking-tight">₪{totalOpenSupplierDebt.toLocaleString()}</p>
-                <div className="mt-3 pt-2.5 border-t border-slate-100">
-                  <button onClick={() => setActiveTab('suppliers')} className="text-xs text-indigo-600 font-bold hover:underline">למסך ספקים וגבייה ←</button>
+                <div className="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between">
+                  <span className="text-[11px] font-bold text-[#3D4A26]">לחץ לפירוט וגבייה ←</span>
+                  <button
+                    type="button"
+                    onClick={e => { e.stopPropagation(); setActiveTab('suppliers'); }}
+                    className="text-xs text-indigo-600 font-bold hover:underline"
+                  >
+                    לספקים
+                  </button>
                 </div>
               </div>
             </div>
@@ -4522,9 +5068,14 @@ export default function App() {
                   <div className="space-y-2 max-h-72 overflow-y-auto pl-1">
                     {lowStockBooks.map(b => (
                       <div key={b.id} className="flex justify-between items-center p-3 bg-slate-50/80 hover:bg-amber-50/60 border border-slate-200/70 rounded-xl text-sm transition-colors">
-                        <span className="font-semibold text-slate-800">{b.title}</span>
+                        <span className="font-semibold text-slate-800">
+                          {b.title}
+                          {isPeakSeasonActive && isSeasonalTitle(b.title) && (
+                            <span className="text-[10px] font-bold bg-amber-100 text-amber-900 px-2 py-0.5 rounded-full mr-1.5">🔥 עונתי</span>
+                          )}
+                        </span>
                         <span className="font-bold text-amber-800 bg-amber-100 px-2.5 py-0.5 rounded-lg text-xs shrink-0">
-                          {calculateTotalStock(b)} / רף {b.threshold || 30}
+                          {calculateTotalStock(b)} / רף {getEffectiveBookThreshold(b)}
                         </span>
                       </div>
                     ))}
@@ -4576,6 +5127,14 @@ export default function App() {
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setIsQuickPayLinkOpen(true)}
+                  className="bg-emerald-50 hover:bg-emerald-100 text-emerald-800 ring-1 ring-emerald-200 px-3 py-2 rounded-xl text-xs font-extrabold flex items-center gap-1.5 transition-all"
+                  title="מחולל קישור תשלום מהיר לבוגרים והזמנות טלפוניות"
+                >
+                  <Send className="w-3.5 h-3.5" /> קישור תשלום מהיר לבוגרים
+                </button>
                 <button
                   type="button"
                   onClick={() => {
@@ -5171,6 +5730,23 @@ export default function App() {
 
               <div className="flex flex-wrap items-center gap-2 pt-3 border-t border-slate-100 print:hidden">
                 <button
+                  type="button"
+                  onClick={() => setPeakSeasonMode(prev => !prev)}
+                  className={`px-3 py-1.5 rounded-xl text-xs font-extrabold flex items-center gap-1.5 transition-all ${
+                    isPeakSeasonActive ? 'bg-amber-500 text-white shadow-sm' : 'bg-amber-50 hover:bg-amber-100 text-amber-900 ring-1 ring-amber-200/80'
+                  }`}
+                  title="העלה את רף ההתראה ל-150 עותקים לספרי חגים ומועדים"
+                >
+                  <Flame className="w-3.5 h-3.5" /> {isPeakSeasonActive ? 'עונה בוערת / חגים: פעיל (רף 150)' : 'מצב עונה בוערת / חגים'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('internal_loans')}
+                  className="bg-sky-50 hover:bg-sky-100 text-sky-800 ring-1 ring-sky-200/80 px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-colors"
+                >
+                  <ArrowLeftRight className="w-3.5 h-3.5" /> השאלות בישיבה ({internalLoans.filter(l => l.status !== 'returned').length})
+                </button>
+                <button
                   onClick={() => setIsWarehouseMode(!isWarehouseMode)}
                   className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all ${isWarehouseMode ? 'bg-amber-500 text-white shadow-sm' : 'bg-amber-50 hover:bg-amber-100 text-amber-800 ring-1 ring-amber-200/80'}`}
                 >
@@ -5267,18 +5843,23 @@ export default function App() {
                 <div className="md:hidden p-3.5 space-y-3 bg-slate-50/50">
                   {sortedInventory.map(book => {
                     const totalStock = calculateTotalStock(book);
-                    const isLow = totalStock < Number(book.threshold || 30);
+                    const effThreshold = getEffectiveBookThreshold(book);
+                    const isLow = totalStock < effThreshold;
+                    const isSeasonal = isSeasonalTitle(book.title);
                     const effPrices = getEffectiveBookPrices(book);
                     const seriesBadge = getBookSeriesBadge(book.title);
                     const bookWaiters = waitlist.filter(w => w.bookId === book.id && !w.notified);
                     const showWaitlistBtn = totalStock === 0 || bookWaiters.length > 0;
                     return (
-                      <div key={book.id} className={`bg-white p-4 rounded-2xl ring-1 ring-slate-200/80 shadow-2xs space-y-3 ${seriesBadge?.strip || ''}`}>
+                      <div key={book.id} className={`bg-white p-4 rounded-2xl ring-1 shadow-2xs space-y-3 ${isPeakSeasonActive && isSeasonal ? 'ring-amber-300 bg-amber-50/20' : 'ring-slate-200/80'} ${seriesBadge?.strip || ''}`}>
                         <div className="flex justify-between items-start gap-2">
                           <div onClick={() => setDrawerBook360(book)} className="cursor-pointer">
                             <h4 className="font-extrabold text-slate-900 text-sm leading-snug hover:text-indigo-600">{book.title}</h4>
                             <div className="flex flex-wrap gap-1 mt-1">
                               {seriesBadge && <span className={`text-[10px] font-bold px-2 py-0.5 rounded border ${seriesBadge.cls}`}>{seriesBadge.label}</span>}
+                              {isPeakSeasonActive && isSeasonal && (
+                                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-900">🔥 כותר עונתי (רף {effThreshold})</span>
+                              )}
                               <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${isLow ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-700'}`}>
                                 סה"כ: {totalStock}
                               </span>
@@ -5367,7 +5948,9 @@ export default function App() {
                     <tbody className="divide-y divide-slate-100">
                       {sortedInventory.map(book => {
                         const totalStock = calculateTotalStock(book);
-                        const isLow = totalStock < Number(book.threshold || 30);
+                        const effThreshold = getEffectiveBookThreshold(book);
+                        const isLow = totalStock < effThreshold;
+                        const isSeasonal = isSeasonalTitle(book.title);
                         const effPrices = getEffectiveBookPrices(book);
                         const seriesBadge = getBookSeriesBadge(book.title);
                         const possibleSets = (book.isSet || (book.setComponents || []).length > 0)
@@ -5377,7 +5960,7 @@ export default function App() {
                         const showWaitlistBtn = totalStock === 0 || bookWaiters.length > 0;
 
                         return (
-                          <tr key={book.id} className={`hover:bg-slate-50/80 transition-colors ${seriesBadge?.strip || ''}`}>
+                          <tr key={book.id} className={`hover:bg-slate-50/80 transition-colors ${isPeakSeasonActive && isSeasonal ? 'bg-amber-50/25' : ''} ${seriesBadge?.strip || ''}`}>
                             <td className="py-4 px-4">
                               <button
                                 type="button"
@@ -5392,6 +5975,11 @@ export default function App() {
                                 {seriesBadge && (
                                   <span className={`text-[10px] font-bold px-2 py-0.5 rounded border ${seriesBadge.cls}`}>
                                     {seriesBadge.label}
+                                  </span>
+                                )}
+                                {isPeakSeasonActive && isSeasonal && (
+                                  <span className="text-[10px] font-bold bg-amber-100 text-amber-900 border border-amber-300 px-2 py-0.5 rounded-full">
+                                    🔥 כותר עונתי · רף {effThreshold}
                                   </span>
                                 )}
                                 {possibleSets !== null && (
@@ -5498,6 +6086,194 @@ export default function App() {
             )}
           </div>
         )}
+
+        {/* ==================== 4B. INTERNAL YESHIVA LOANS & RETURNS ==================== */}
+        {activeTab === 'internal_loans' && (() => {
+          const activeLoans = internalLoans.filter(l => l.status !== 'returned');
+          const returnedLoans = internalLoans.filter(l => l.status === 'returned');
+          const totalOutCopies = activeLoans.reduce((s, l) => s + Number(l.quantity || 0), 0);
+          const visibleLoans = internalLoans
+            .filter(l => internalLoanFilter === 'all' ? true : internalLoanFilter === 'returned' ? l.status === 'returned' : l.status !== 'returned')
+            .sort((a, b) => Number(b.createdAt || 0) - Number(a.createdAt || 0));
+
+          return (
+            <div className="space-y-6">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div className="bg-white p-5 rounded-2xl shadow-xs ring-1 ring-slate-200/70 flex items-center justify-between">
+                  <div>
+                    <p className="text-xs font-bold text-slate-500">השאלות פעילות כעת</p>
+                    <p className="text-3xl font-black text-amber-700 mt-1">{activeLoans.length}</p>
+                  </div>
+                  <span className="w-11 h-11 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center"><ArrowLeftRight className="w-6 h-6" /></span>
+                </div>
+                <div className="bg-white p-5 rounded-2xl shadow-xs ring-1 ring-slate-200/70 flex items-center justify-between">
+                  <div>
+                    <p className="text-xs font-bold text-slate-500">עותקים מושאלים בישיבה</p>
+                    <p className="text-3xl font-black text-indigo-700 mt-1">{totalOutCopies}</p>
+                  </div>
+                  <span className="w-11 h-11 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center"><BookOpen className="w-6 h-6" /></span>
+                </div>
+                <div className="bg-white p-5 rounded-2xl shadow-xs ring-1 ring-slate-200/70 flex items-center justify-between">
+                  <div>
+                    <p className="text-xs font-bold text-slate-500">ספרים שהוחזרו למלאי</p>
+                    <p className="text-3xl font-black text-emerald-700 mt-1">{returnedLoans.length}</p>
+                  </div>
+                  <span className="w-11 h-11 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center"><CheckCircle className="w-6 h-6" /></span>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                <div className="lg:col-span-5 bg-white p-6 rounded-2xl shadow-xs ring-1 ring-slate-200/70 space-y-4">
+                  <div>
+                    <h3 className="font-extrabold text-slate-900 text-lg flex items-center gap-2">
+                      <span className="w-8 h-8 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center"><ArrowLeftRight className="w-4 h-4" /></span>
+                      השאלה פנימית בישיבה
+                    </h3>
+                    <p className="text-xs text-slate-500 mt-0.5">רישום השאלת ספרים לר"מים, אברכים, ספריית הישיבה ומכוני מחקר — מופרד ממתנות תורמים ומוחזר אוטומטית למלאי בעת החזרה</p>
+                  </div>
+
+                  {userRole === 'admin' ? (
+                    <form onSubmit={handleAddInternalLoan} className="space-y-3 bg-slate-50/90 p-4 rounded-2xl ring-1 ring-slate-200/70">
+                      <input
+                        required
+                        placeholder="שם השואל (למשל הרב פלוני / ספריית הישיבה) *"
+                        value={internalLoanForm.borrowerName}
+                        onChange={e => setInternalLoanForm({ ...internalLoanForm, borrowerName: e.target.value })}
+                        className="w-full p-2.5 border border-slate-200 rounded-xl text-xs bg-white"
+                      />
+                      <div className="grid grid-cols-2 gap-2.5">
+                        <select
+                          value={internalLoanForm.roleOrDept}
+                          onChange={e => setInternalLoanForm({ ...internalLoanForm, roleOrDept: e.target.value })}
+                          className="p-2.5 border border-slate-200 rounded-xl text-xs bg-white font-bold"
+                        >
+                          <option value='ר"מ בישיבה'>ר"מ בישיבה</option>
+                          <option value="אברך כולל">אברך כולל</option>
+                          <option value="ספריית הישיבה">ספריית הישיבה</option>
+                          <option value="מכון מחקר חיצוני">מכון מחקר חיצוני</option>
+                          <option value="תלמיד / אחר">תלמיד / אחר</option>
+                        </select>
+                        <input
+                          required
+                          type="number"
+                          min="1"
+                          placeholder="כמות"
+                          value={internalLoanForm.quantity}
+                          onChange={e => setInternalLoanForm({ ...internalLoanForm, quantity: e.target.value })}
+                          className="p-2.5 border border-slate-200 rounded-xl text-xs bg-white font-bold text-center"
+                          dir="ltr"
+                        />
+                      </div>
+                      <select
+                        required
+                        value={internalLoanForm.bookId || inventoryList[0]?.id || ''}
+                        onChange={e => setInternalLoanForm({ ...internalLoanForm, bookId: e.target.value })}
+                        className="w-full p-2.5 border border-slate-200 rounded-xl text-xs bg-white font-bold"
+                      >
+                        {inventoryList.map(b => (
+                          <option key={b.id} value={b.id}>{b.title} (במחסן: {b.publisherStock})</option>
+                        ))}
+                      </select>
+                      <div className="grid grid-cols-2 gap-2.5 text-xs">
+                        <div>
+                          <label className="block font-bold text-slate-600 mb-1">תאריך השאלה</label>
+                          <input type="date" value={internalLoanForm.loanDate} onChange={e => setInternalLoanForm({ ...internalLoanForm, loanDate: e.target.value })} className="w-full p-2 border border-slate-200 rounded-xl bg-white" dir="ltr" />
+                        </div>
+                        <div>
+                          <label className="block font-bold text-slate-600 mb-1">תאריך יעד להחזרה</label>
+                          <input type="date" value={internalLoanForm.returnDueDate} onChange={e => setInternalLoanForm({ ...internalLoanForm, returnDueDate: e.target.value })} className="w-full p-2 border border-slate-200 rounded-xl bg-white" dir="ltr" />
+                        </div>
+                      </div>
+                      <input
+                        placeholder="הערה (למשל: לצורך שיעור כללי / הגהה)"
+                        value={internalLoanForm.notes}
+                        onChange={e => setInternalLoanForm({ ...internalLoanForm, notes: e.target.value })}
+                        className="w-full p-2.5 border border-slate-200 rounded-xl text-xs bg-white"
+                      />
+                      <button type="submit" className="w-full bg-[#3D4A26] hover:bg-[#526334] text-amber-50 py-2.5 rounded-xl text-xs font-extrabold shadow-xs">
+                        + תעד השאלה והפחת ממלאי המחסן
+                      </button>
+                    </form>
+                  ) : (
+                    <p className="text-xs text-slate-400">רק מנהל מערכת יכול להוסיף השאלות חדשות.</p>
+                  )}
+                </div>
+
+                <div className="lg:col-span-7 bg-white p-6 rounded-2xl shadow-xs ring-1 ring-slate-200/70 space-y-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h3 className="font-extrabold text-slate-900 text-base">מעקב השאלות והחזרות ({visibleLoans.length})</h3>
+                    <div className="bg-slate-100 p-1 rounded-xl flex gap-1 text-xs">
+                      {[
+                        { id: 'loaned', label: `מושאל (${activeLoans.length})` },
+                        { id: 'returned', label: `הוחזר (${returnedLoans.length})` },
+                        { id: 'all', label: `הכל (${internalLoans.length})` }
+                      ].map(tab => (
+                        <button
+                          key={tab.id}
+                          type="button"
+                          onClick={() => setInternalLoanFilter(tab.id)}
+                          className={`px-3 py-1.5 rounded-lg font-bold transition-all ${internalLoanFilter === tab.id ? 'bg-white text-indigo-700 shadow-2xs' : 'text-slate-600'}`}
+                        >
+                          {tab.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {visibleLoans.length === 0 ? (
+                    <div className="bg-[#FAF7F2] border border-dashed border-[#EAE3D5] rounded-2xl p-10 text-center space-y-2">
+                      <BookOpen className="w-9 h-9 text-amber-600/60 mx-auto" />
+                      <p className="text-xs font-bold text-slate-700">אין רשומות בסינון זה</p>
+                      <p className="text-[11px] text-slate-500">כאשר ר"מ, אברך או הספרייה ישאילו ספרים מהמחסן, תוכלו לעקוב ולהחזיר אותם למלאי בלחיצה אחת.</p>
+                    </div>
+                  ) : (
+                    <div className="space-y-2.5 max-h-[540px] overflow-y-auto pl-1">
+                      {visibleLoans.map(loan => {
+                        const isReturned = loan.status === 'returned';
+                        const isOverdue = !isReturned && loan.returnDueDate && new Date(loan.returnDueDate + 'T23:59:59').getTime() < Date.now();
+                        return (
+                          <div key={loan.id} className={`p-4 rounded-2xl ring-1 text-xs flex flex-wrap justify-between items-center gap-3 ${isReturned ? 'bg-emerald-50/50 ring-emerald-200/80' : isOverdue ? 'bg-rose-50/70 ring-rose-200' : 'bg-slate-50/90 ring-slate-200/70'}`}>
+                            <div className="space-y-1 min-w-0">
+                              <div className="flex flex-wrap items-center gap-1.5">
+                                <span className="font-extrabold text-slate-900 text-sm">{loan.borrowerName}</span>
+                                <span className="bg-indigo-50 text-indigo-800 px-2 py-0.5 rounded-full text-[10px] font-bold">{loan.roleOrDept}</span>
+                                <span className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold ${isReturned ? 'bg-emerald-100 text-emerald-800' : isOverdue ? 'bg-rose-100 text-rose-800' : 'bg-amber-100 text-amber-800'}`}>
+                                  {isReturned ? `הוחזר (${loan.returnedAt || ''})` : isOverdue ? 'מושאל · עבר מועד ההחזרה' : 'מושאל'}
+                                </span>
+                              </div>
+                              <p className="font-bold text-slate-700">{loan.bookTitle} · <span className="text-indigo-700">×{loan.quantity} עותקים</span></p>
+                              <p className="text-slate-500">
+                                הושאל: {loan.loanDate}
+                                {loan.returnDueDate ? ` · יעד להחזרה: ${loan.returnDueDate}` : ''}
+                                {loan.notes ? ` · ${loan.notes}` : ''}
+                              </p>
+                            </div>
+                            <div className="flex items-center gap-1.5 shrink-0">
+                              {!isReturned && userRole === 'admin' && (
+                                <button
+                                  type="button"
+                                  onClick={() => handleMarkInternalLoanReturned(loan)}
+                                  className="bg-emerald-600 hover:bg-emerald-700 text-white px-3.5 py-2 rounded-xl font-bold flex items-center gap-1.5 shadow-xs"
+                                >
+                                  <RotateCcw className="w-3.5 h-3.5" /> סמן כהוחזר למלאי
+                                </button>
+                              )}
+                              {userRole === 'admin' && (
+                                <button type="button" onClick={() => handleDeleteInternalLoan(loan)} className="p-2 text-slate-400 hover:text-rose-600 rounded-xl">
+                                  <Trash2 className="w-4 h-4" />
+                                </button>
+                              )}
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+          );
+        })()}
 
         {/* ==================== 5. SUPPLIERS & DISTRIBUTION ==================== */}
         {activeTab === 'suppliers' && (
@@ -5892,6 +6668,21 @@ export default function App() {
         {/* ==================== 8. MARKETING & PR ==================== */}
         {activeTab === 'marketing' && (
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div className="lg:col-span-2 bg-gradient-to-l from-[#1C2414] via-[#2D381E] to-[#3F4E29] text-white p-5 rounded-2xl shadow-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+              <div>
+                <h3 className="font-editorial text-lg font-extrabold text-amber-50 flex items-center gap-2">
+                  <CreditCard className="w-5 h-5 text-amber-300" /> מחולל קישור תשלום מהיר להזמנה טלפונית / בוגרים
+                </h3>
+                <p className="text-xs text-stone-200/85 mt-0.5">הרכב סל ספרים, החל הנחת בוגר מותאמת אישית ושלח הודעת וואטסאפ עם פירוט וקישורי סליקה ישירים</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsQuickPayLinkOpen(true)}
+                className="bg-amber-400 hover:bg-amber-300 text-slate-950 px-4 py-2.5 rounded-xl text-xs font-black flex items-center gap-1.5 shadow-md shrink-0"
+              >
+                <Send className="w-4 h-4" /> פתח מחולל קישור תשלום מהיר
+              </button>
+            </div>
             <div className="bg-white p-6 rounded-2xl shadow-xs ring-1 ring-slate-200/70 space-y-4">
               <div className="flex items-center justify-between gap-2">
                 <h3 className="font-extrabold text-slate-900 text-lg flex items-center gap-2.5">
@@ -6472,6 +7263,9 @@ export default function App() {
                 <div className="flex flex-wrap gap-2.5">
                   <button type="button" onClick={handleExportFullBackup} className="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2.5 rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-xs">
                     <Download className="w-4 h-4" /> הורד קובץ גיבוי מלא
+                  </button>
+                  <button type="button" onClick={handleExportAccountingCSV} className="bg-amber-500 hover:bg-amber-600 text-slate-950 px-4 py-2.5 rounded-xl text-xs font-extrabold flex items-center gap-1.5 shadow-xs">
+                    <FileText className="w-4 h-4" /> ייצוא דוח חודשי להנהלת חשבונות (CSV)
                   </button>
                   {userRole === 'admin' && (
                     <label className="bg-indigo-50 hover:bg-indigo-100 text-indigo-700 ring-1 ring-indigo-200 px-4 py-2.5 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer">
@@ -9065,34 +9859,61 @@ export default function App() {
             <div className="p-4 overflow-y-auto space-y-3 flex-1 bg-[#FAF8F5]">
               {aiHistory.map((msg, idx) => (
                 <div key={idx} className={`flex ${msg.role === 'user' ? 'justify-start' : 'justify-end'}`}>
-                  <div className={`max-w-[85%] p-3.5 rounded-2xl text-xs whitespace-pre-wrap leading-relaxed shadow-2xs ${
+                  <div className={`max-w-[88%] p-3.5 rounded-2xl text-xs whitespace-pre-wrap leading-relaxed shadow-2xs space-y-2 ${
                     msg.role === 'user'
                       ? 'bg-[#3D4A26] text-amber-50 font-bold rounded-tr-sm'
                       : 'bg-white text-stone-800 ring-1 ring-stone-200/80 rounded-tl-sm'
                   }`}>
-                    {msg.text}
+                    <div>{msg.text}</div>
+                    {Array.isArray(msg.actions) && msg.actions.length > 0 && (
+                      <div className="flex flex-wrap gap-1.5 pt-1.5 border-t border-stone-200/70">
+                        {msg.actions.map((act, aIdx) => (
+                          <button
+                            key={aIdx}
+                            type="button"
+                            onClick={() => handleExecuteAiAction(act)}
+                            className="bg-[#F3EFE6] hover:bg-amber-100 text-[#3D4A26] px-2.5 py-1 rounded-xl text-[11px] font-extrabold ring-1 ring-[#DFD8C8] transition-colors"
+                          >
+                            ← {act.label}
+                          </button>
+                        ))}
+                      </div>
+                    )}
                   </div>
                 </div>
               ))}
             </div>
 
             <div className="px-4 py-2.5 bg-stone-50 border-t border-stone-200/70 flex flex-wrap gap-1.5 shrink-0">
-              {[
-                'מה הרווח שלנו?',
-                'מי הספקים עם חוב?',
-                'אילו ספרים במלאי נמוך?',
-                'מי רבי-המכר?',
-                'מה שווי המלאי?'
-              ].map(prompt => (
-                <button
-                  key={prompt}
-                  type="button"
-                  onClick={() => handleAskAiAssistant(prompt)}
-                  className="text-[11px] font-bold bg-white hover:bg-amber-50 text-stone-700 hover:text-[#3D4A26] px-2.5 py-1 rounded-full ring-1 ring-stone-200 transition-colors"
-                >
-                  {prompt}
-                </button>
-              ))}
+              {(() => {
+                const dynamicChips = [
+                  'סכם מכירות להיום',
+                  'השוואת שולי רווח בין ספרים',
+                  'מתי ייגמר המלאי?'
+                ];
+                if (lowStockBooks.length > 0) {
+                  dynamicChips.unshift(`אילו ספרים במלאי נמוך? (${lowStockBooks.length})`);
+                }
+                if (totalOpenSupplierDebt > 0) {
+                  dynamicChips.push('מי הספקים עם חוב?');
+                }
+                if (smartNotifications.some(n => n.type === 'warning' && n.id.startsWith('stale_'))) {
+                  dynamicChips.push('איזה מלאי תקוע אצל ספקים?');
+                }
+                if (internalLoans.some(l => l.status !== 'returned')) {
+                  dynamicChips.push('מה מושאל כרגע בישיבה?');
+                }
+                return dynamicChips.slice(0, 6).map(prompt => (
+                  <button
+                    key={prompt}
+                    type="button"
+                    onClick={() => handleAskAiAssistant(prompt)}
+                    className="text-[11px] font-bold bg-white hover:bg-amber-50 text-stone-700 hover:text-[#3D4A26] px-2.5 py-1 rounded-full ring-1 ring-stone-200 transition-colors"
+                  >
+                    {prompt}
+                  </button>
+                ));
+              })()}
             </div>
 
             <form
@@ -10619,6 +11440,392 @@ export default function App() {
                   >
                     <Scale className="w-4 h-4" /> פתח הצעת מחיר לדפוס עם כמות זו ({recommendedPrintRun.toLocaleString()})
                   </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
+
+      {/* מודאל תחקור מדדי דאשבורד לעומק (Interactive KPI Drill-Down) */}
+      {kpiDrilldownModal && (() => {
+        const titlesMap = {
+          copies: { title: 'פירוט מלאי עותקים במערכת', sub: `סה"כ ${totalCopiesInSystem.toLocaleString()} עותקים (${totalWarehouseCopies.toLocaleString()} במחסן · ${totalSuppliersCopies.toLocaleString()} אצל ספקים)` },
+          valuation: { title: 'שווי מלאי והערכת עלויות הדפסה', sub: `שווי לצרכן: ₪${totalRetailValue.toLocaleString()} · שווי הפקה: ₪${totalProductionValue.toLocaleString()}` },
+          revenue: { title: 'פירוט הכנסות מתועדות ורווח נקי', sub: `ברוטו: ₪${Math.round(salesAnalytics.totalGrossRevenue).toLocaleString()} · רווח נקי משוער: ₪${Math.round(salesAnalytics.netProfitEstimate).toLocaleString()}` },
+          debt: { title: 'פירוט יתרות חוב פתוחות וגבייה מספקים', sub: `סה"כ יתרה פתוחה לגבייה: ₪${totalOpenSupplierDebt.toLocaleString()}` }
+        };
+        const meta = titlesMap[kpiDrilldownModal] || titlesMap.copies;
+        const now = Date.now();
+        const dayMs = 24 * 60 * 60 * 1000;
+
+        return (
+          <div className="fixed inset-0 bg-slate-950/65 backdrop-blur-xs z-[98] flex items-center justify-center p-4" onClick={() => setKpiDrilldownModal(null)}>
+            <div className="bg-white rounded-3xl shadow-2xl ring-1 ring-stone-200 w-full max-w-4xl max-h-[90vh] flex flex-col overflow-hidden" dir="rtl" onClick={e => e.stopPropagation()}>
+              <div className="p-5 border-b bg-[#FAF7F2] flex justify-between items-center shrink-0">
+                <div>
+                  <h3 className="font-editorial text-xl font-extrabold text-stone-900">{meta.title}</h3>
+                  <p className="text-xs text-stone-500 mt-0.5">{meta.sub}</p>
+                </div>
+                <button onClick={() => setKpiDrilldownModal(null)} className="p-1.5 rounded-xl bg-white ring-1 ring-stone-200 text-stone-400"><X className="w-4 h-4" /></button>
+              </div>
+
+              <div className="p-5 overflow-y-auto space-y-4 flex-1">
+                {kpiDrilldownModal === 'copies' && (
+                  <>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <div className="bg-slate-50/90 p-4 rounded-2xl ring-1 ring-slate-200/70 space-y-2">
+                        <h4 className="font-extrabold text-slate-800 text-xs">מלאי במחסן הראשי מול ספקים לפי ספר</h4>
+                        <div className="space-y-1.5 max-h-72 overflow-y-auto pl-1 text-xs">
+                          {[...inventoryList].sort((a, b) => calculateTotalStock(b) - calculateTotalStock(a)).map(b => {
+                            const sup = calculateSuppliersStock(b);
+                            const tot = calculateTotalStock(b);
+                            const isLow = tot < getEffectiveBookThreshold(b);
+                            return (
+                              <div key={b.id} className={`flex justify-between items-center p-2.5 rounded-xl bg-white ring-1 ${isLow ? 'ring-amber-300 bg-amber-50/40' : 'ring-slate-200/70'}`}>
+                                <span className="font-bold text-slate-800 truncate pl-2">{b.title}</span>
+                                <span className="shrink-0 text-[11px] font-bold">
+                                  מחסן: <strong className="text-indigo-700">{b.publisherStock}</strong> · ספקים: <strong className="text-emerald-700">{sup}</strong> · סה"כ: <strong>{tot}</strong>
+                                </span>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </div>
+
+                      <div className="bg-slate-50/90 p-4 rounded-2xl ring-1 ring-slate-200/70 space-y-2">
+                        <h4 className="font-extrabold text-slate-800 text-xs">פירוט מלאי מוחזק אצל כל ספק / חנות</h4>
+                        <div className="space-y-1.5 max-h-72 overflow-y-auto pl-1 text-xs">
+                          {suppliersList.filter(s => getSupplierInventoryItems(s.name).length > 0).length === 0 ? (
+                            <p className="text-slate-400 py-6 text-center">אין כרגע ספרים רשומים אצל ספקים.</p>
+                          ) : suppliersList.map(s => {
+                            const items = getSupplierInventoryItems(s.name);
+                            if (items.length === 0) return null;
+                            const totalSup = items.reduce((sum, x) => sum + x.amount, 0);
+                            return (
+                              <div key={s.id} className="p-2.5 bg-white rounded-xl ring-1 ring-slate-200/70 space-y-1">
+                                <div className="flex justify-between font-extrabold text-slate-900">
+                                  <span>{s.name}</span>
+                                  <span className="text-emerald-700">{totalSup} עותקים</span>
+                                </div>
+                                <p className="text-[11px] text-slate-500">{items.map(it => `${it.title} (${it.amount})`).join(' · ')}</p>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    </div>
+                  </>
+                )}
+
+                {kpiDrilldownModal === 'valuation' && (
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-right text-xs border-collapse">
+                      <thead className="bg-slate-100 text-slate-600">
+                        <tr>
+                          <th className="p-2.5 rounded-r-xl">שם הספר</th>
+                          <th className="p-2.5 text-center">עותקים</th>
+                          <th className="p-2.5 text-center">מחיר צרכן</th>
+                          <th className="p-2.5 text-center">שווי מכירה</th>
+                          <th className="p-2.5 text-center">עלות הפקה ליח׳</th>
+                          <th className="p-2.5 text-center rounded-l-xl">שווי הפקה כולל</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-100">
+                        {[...inventoryList]
+                          .map(b => {
+                            const qty = calculateTotalStock(b);
+                            const retailUnit = Number(b.prices?.general || 0);
+                            const prodUnit = Number(b.productionCost || 0);
+                            return { ...b, qty, retailUnit, retailSum: qty * retailUnit, prodUnit, prodSum: qty * prodUnit };
+                          })
+                          .sort((a, b) => b.retailSum - a.retailSum)
+                          .map(b => (
+                            <tr key={b.id} className="hover:bg-slate-50">
+                              <td className="p-2.5 font-bold text-slate-900">{b.title}</td>
+                              <td className="p-2.5 text-center font-bold">{b.qty.toLocaleString()}</td>
+                              <td className="p-2.5 text-center">₪{b.retailUnit}</td>
+                              <td className="p-2.5 text-center font-extrabold text-emerald-700">₪{Math.round(b.retailSum).toLocaleString()}</td>
+                              <td className="p-2.5 text-center text-rose-700">{b.prodUnit > 0 ? `₪${b.prodUnit.toFixed(2)}` : '—'}</td>
+                              <td className="p-2.5 text-center font-bold text-rose-700">₪{Math.round(b.prodSum).toLocaleString()}</td>
+                            </tr>
+                          ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+
+                {kpiDrilldownModal === 'revenue' && (
+                  <div className="space-y-4">
+                    <div className="flex flex-wrap gap-1.5 bg-slate-100 p-1.5 rounded-2xl text-xs">
+                      {[
+                        { id: 'summary', label: 'סיכום רווח והפסד' },
+                        { id: 'pos', label: `מכירות דוכן (${filteredDashboardPosSales.length})` },
+                        { id: 'web', label: `הזמנות אתר (${filteredDashboardOrders.length})` },
+                        { id: 'suppliers', label: `חשבונות ספקים (${filteredDashboardSupplierLogs.length})` }
+                      ].map(t => (
+                        <button
+                          key={t.id}
+                          type="button"
+                          onClick={() => setKpiRevenueTab(t.id)}
+                          className={`px-3 py-1.5 rounded-xl font-bold transition-all ${kpiRevenueTab === t.id ? 'bg-white text-indigo-700 shadow-2xs' : 'text-slate-600'}`}
+                        >
+                          {t.label}
+                        </button>
+                      ))}
+                    </div>
+
+                    {kpiRevenueTab === 'summary' && (
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                        <div className="p-4 bg-emerald-50/70 rounded-2xl ring-1 ring-emerald-200 space-y-2">
+                          <h4 className="font-extrabold text-emerald-900 text-sm">פירוט הכנסות</h4>
+                          <div className="flex justify-between"><span>הזמנות מאתר הישיבה:</span><strong>₪{liveStoreRevenue.toLocaleString()}</strong></div>
+                          <div className="flex justify-between"><span>ספקים וחנויות:</span><strong>₪{liveSupplierRevenue.toLocaleString()}</strong></div>
+                          <div className="flex justify-between"><span>קופת דוכן (POS):</span><strong>₪{livePosRevenue.toLocaleString()}</strong></div>
+                          <div className="flex justify-between pt-2 border-t border-emerald-200 font-black text-emerald-900 text-sm">
+                            <span>סה"כ הכנסות ברוטו:</span><span>₪{Math.round(salesAnalytics.totalGrossRevenue).toLocaleString()}</span>
+                          </div>
+                        </div>
+                        <div className="p-4 bg-rose-50/70 rounded-2xl ring-1 ring-rose-200 space-y-2">
+                          <h4 className="font-extrabold text-rose-900 text-sm">עלויות, שיווק ותמלוגים</h4>
+                          <div className="flex justify-between"><span>עלות הפקת ספרים שנמכרו:</span><strong className="text-rose-700">-₪{Math.round(salesAnalytics.totalBooksProductionCost).toLocaleString()}</strong></div>
+                          <div className="flex justify-between"><span>הוצאות שיווק וקמפיינים:</span><strong className="text-rose-700">-₪{Math.round(salesAnalytics.totalMarketingSpent).toLocaleString()}</strong></div>
+                          <div className="flex justify-between"><span>תמלוגים צבורים למחברים:</span><strong className="text-purple-700">-₪{salesAnalytics.totalRoyaltiesDue.toLocaleString()}</strong></div>
+                          <div className="flex justify-between pt-2 border-t border-rose-200 font-black text-sm">
+                            <span>אומדן רווח נקי:</span>
+                            <span className={salesAnalytics.netProfitEstimate >= 0 ? 'text-emerald-700' : 'text-rose-700'}>₪{Math.round(salesAnalytics.netProfitEstimate).toLocaleString()}</span>
+                          </div>
+                        </div>
+                      </div>
+                    )}
+
+                    {kpiRevenueTab === 'pos' && (
+                      <div className="space-y-2 max-h-80 overflow-y-auto text-xs">
+                        {filteredDashboardPosSales.length === 0 ? <p className="text-center text-slate-400 py-8">אין עסקאות דוכן בטווח הנבחר.</p> : filteredDashboardPosSales.map(s => (
+                          <div key={s.id} className="p-3 bg-slate-50 rounded-xl ring-1 ring-slate-200 flex justify-between items-center">
+                            <div>
+                              <p className="font-bold text-slate-900">{(s.items || []).map(i => `${i.title} ×${i.qty}`).join(', ')}</p>
+                              <p className="text-slate-500">{s.date} · {s.paymentMethod} {s.buyerNote ? `· ${s.buyerNote}` : ''}</p>
+                            </div>
+                            <strong className="text-emerald-700 text-sm">₪{Number(s.totalAmount || 0).toLocaleString()}</strong>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+
+                    {kpiRevenueTab === 'web' && (
+                      <div className="space-y-2 max-h-80 overflow-y-auto text-xs">
+                        {filteredDashboardOrders.length === 0 ? <p className="text-center text-slate-400 py-8">אין הזמנות אתר בטווח הנבחר.</p> : filteredDashboardOrders.map(o => (
+                          <div key={o.id} className="p-3 bg-slate-50 rounded-xl ring-1 ring-slate-200 flex justify-between items-center">
+                            <div>
+                              <p className="font-bold text-slate-900">#{String(o.orderId || '').replace(/^#/, '')} — {o.customerName}</p>
+                              <p className="text-slate-500">{o.date} · {(o.items || []).map(i => `${i.name} ×${i.quantity}`).join(', ')}</p>
+                            </div>
+                            <strong className="text-purple-700 text-sm">₪{Number(o.total || 0).toLocaleString()}</strong>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+
+                    {kpiRevenueTab === 'suppliers' && (
+                      <div className="space-y-2 max-h-80 overflow-y-auto text-xs">
+                        {filteredDashboardSupplierLogs.length === 0 ? <p className="text-center text-slate-400 py-8">אין תנועות ספקים בטווח הנבחר.</p> : filteredDashboardSupplierLogs.map(l => (
+                          <div key={l.id} className="p-3 bg-slate-50 rounded-xl ring-1 ring-slate-200 flex justify-between items-center">
+                            <div>
+                              <p className="font-bold text-slate-900">{l.supplierName} — {l.action}</p>
+                              <p className="text-slate-500">{l.date}</p>
+                            </div>
+                            <strong className="text-indigo-700 text-sm">₪{Number(l.totalAmount || 0).toLocaleString()}</strong>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {kpiDrilldownModal === 'debt' && (
+                  <div className="space-y-2.5">
+                    {(() => {
+                      const debtors = suppliersList
+                        .map(s => {
+                          const openDebt = getSupplierOpenDebt(s.name);
+                          const oldestUnpaid = supplierLogs
+                            .filter(l => (l.supplierName || '').trim() === (s.name || '').trim() && getLogRemainingDebt(l) > 0)
+                            .sort((a, b) => Number(a.timestamp || 0) - Number(b.timestamp || 0))[0];
+                          const ageDays = oldestUnpaid ? Math.floor((now - Number(oldestUnpaid.timestamp || now)) / dayMs) : 0;
+                          return { supplier: s, openDebt, ageDays };
+                        })
+                        .filter(x => x.openDebt > 0)
+                        .sort((a, b) => b.openDebt - a.openDebt);
+
+                      if (debtors.length === 0) {
+                        return <div className="p-8 bg-emerald-50 rounded-2xl text-center text-emerald-800 font-bold text-sm">✅ אין כרגע יתרות חוב פתוחות מספקים!</div>;
+                      }
+                      return debtors.map(({ supplier, openDebt, ageDays }) => (
+                        <div key={supplier.id} className="p-4 bg-slate-50/90 rounded-2xl ring-1 ring-slate-200 flex flex-wrap justify-between items-center gap-3 text-xs">
+                          <div>
+                            <p className="font-extrabold text-slate-900 text-sm">
+                              {supplier.name}
+                              {ageDays >= 30 && <span className="bg-rose-100 text-rose-800 px-2 py-0.5 rounded-full text-[10px] mr-2">פיגור {ageDays} ימים</span>}
+                            </p>
+                            <p className="text-slate-500 mt-0.5">{supplier.contact || ''} {supplier.phone ? `· ${supplier.phone}` : ''} · גיל חוב: {ageDays} ימים</p>
+                          </div>
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="text-lg font-black text-rose-700 ml-2">₪{openDebt.toLocaleString()}</span>
+                            <button
+                              type="button"
+                              onClick={() => handleSendDebtWhatsAppReminder(supplier)}
+                              className="bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-1.5 rounded-xl font-bold flex items-center gap-1"
+                            >
+                              <MessageCircle className="w-3.5 h-3.5" /> תזכורת וואטסאפ
+                            </button>
+                            {userRole === 'admin' && (
+                              <button
+                                type="button"
+                                onClick={() => handleMarkAllSupplierDebtPaid(supplier.name)}
+                                className="bg-indigo-600 hover:bg-indigo-700 text-white px-3 py-1.5 rounded-xl font-bold flex items-center gap-1"
+                              >
+                                <Check className="w-3.5 h-3.5" /> סמן כשולם
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                      ));
+                    })()}
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        );
+      })()}
+
+      {/* מודאל מחולל קישור תשלום מהיר להזמנה טלפונית / קופון בוגרים */}
+      {isQuickPayLinkOpen && (() => {
+        const resolved = quickPayItems.map(row => {
+          const book = inventoryList.find(b => b.id === row.bookId);
+          const qty = Math.max(1, Number(row.qty || 1));
+          const unitPrice = book ? (getEffectiveBookPrices(book).yeshiva || getEffectiveBookPrices(book).general || 0) : 0;
+          return { book, qty, unitPrice, lineTotal: unitPrice * qty };
+        }).filter(r => r.book);
+
+        const subtotal = resolved.reduce((s, r) => s + r.lineTotal, 0);
+        const rawDisc = Math.max(0, Number(quickPayDiscountValue || 0));
+        const discAmt = quickPayDiscountType === 'pct'
+          ? Math.round((subtotal * Math.min(100, rawDisc)) / 100)
+          : Math.min(subtotal, rawDisc);
+        const finalTotal = Math.max(0, subtotal - discAmt);
+
+        const firstName = (quickPayBuyerName || '').trim().split(/\s+/)[0];
+        const waMsg =
+          `📚 *קישור תשלום מהיר — הוצאת ספרי ישיבת ירוחם*\n` +
+          `${firstName ? `שלום ${firstName} היקר,\n` : 'שלום רב,\n'}` +
+          `להלן פירוט ההזמנה שלך:\n\n` +
+          `${resolved.map(r => `• ${r.book.title} (×${r.qty}) — ₪${r.lineTotal.toLocaleString()}`).join('\n')}\n\n` +
+          `${discAmt > 0 ? `סכום ביניים: ₪${subtotal.toLocaleString()}\nהנחת בוגר/ידיד: -₪${discAmt.toLocaleString()}\n` : ''}` +
+          `*סה"כ לתשלום: ₪${finalTotal.toLocaleString()}*\n` +
+          `${quickPayNotes.trim() ? `הערה: ${quickPayNotes.trim()}\n` : ''}\n` +
+          `💳 *לתשלום באשראי / ביט:*\n${paymentLinks.creditBit || DEFAULT_CREDIT_BIT_LINK}\n\n` +
+          `📱 *לתשלום בפייבוקס (PayBox):*\n${paymentLinks.paybox || DEFAULT_PAYBOX_LINK}\n\n` +
+          `לאחר התשלום נשמח לעדכון ונצא לדרך!`;
+        const phone = formatWhatsAppPhone(quickPayBuyerPhone);
+        const waHref = phone ? `https://wa.me/${phone}?text=${encodeURIComponent(waMsg)}` : `https://wa.me/?text=${encodeURIComponent(waMsg)}`;
+
+        return (
+          <div className="fixed inset-0 bg-slate-950/65 backdrop-blur-xs z-[98] flex items-center justify-center p-4">
+            <div className="bg-white rounded-3xl shadow-2xl ring-1 ring-stone-200 w-full max-w-xl max-h-[90vh] flex flex-col overflow-hidden" dir="rtl">
+              <div className="p-5 border-b bg-[#FAF7F2] flex justify-between items-center shrink-0">
+                <div>
+                  <h3 className="font-editorial text-lg font-extrabold text-stone-900 flex items-center gap-2"><CreditCard className="w-5 h-5 text-emerald-600" /> מחולל קישור תשלום מהיר לבוגרים</h3>
+                  <p className="text-xs text-stone-500 mt-0.5">הרכב הזמנה טלפונית, קבע הנחת בוגר ושלח הודעת וואטסאפ עם קישורי סליקה ישירים</p>
+                </div>
+                <button onClick={() => setIsQuickPayLinkOpen(false)} className="p-1.5 rounded-xl bg-white ring-1 ring-stone-200 text-stone-400"><X className="w-4 h-4" /></button>
+              </div>
+              <div className="p-5 overflow-y-auto space-y-4 flex-1">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+                  <input placeholder="שם הקונה / הבוגר" value={quickPayBuyerName} onChange={e => setQuickPayBuyerName(e.target.value)} className="p-2.5 border border-stone-200 rounded-xl" />
+                  <input placeholder="טלפון לוואטסאפ" value={quickPayBuyerPhone} onChange={e => setQuickPayBuyerPhone(e.target.value)} className="p-2.5 border border-stone-200 rounded-xl" dir="ltr" />
+                </div>
+
+                <div className="space-y-2">
+                  <div className="flex justify-between items-center">
+                    <span className="text-xs font-extrabold text-stone-700">ספרים בהזמנה (לפי מחיר ישיבה/בוגר):</span>
+                    <button
+                      type="button"
+                      onClick={() => setQuickPayItems(prev => [...prev, { bookId: inventoryList[0]?.id || '', qty: 1 }])}
+                      className="text-xs font-bold text-[#3D4A26] hover:underline flex items-center gap-1"
+                    >
+                      <Plus className="w-3.5 h-3.5" /> הוסף ספר
+                    </button>
+                  </div>
+                  <div className="space-y-2 max-h-44 overflow-y-auto pl-1">
+                    {quickPayItems.map((row, idx) => (
+                      <div key={idx} className="flex items-center gap-2 bg-stone-50 p-2 rounded-xl ring-1 ring-stone-200/70 text-xs">
+                        <select
+                          value={row.bookId}
+                          onChange={e => setQuickPayItems(prev => prev.map((it, i) => i === idx ? { ...it, bookId: e.target.value } : it))}
+                          className="flex-1 p-2 border border-stone-200 rounded-xl bg-white font-medium"
+                        >
+                          {inventoryList.map(b => (
+                            <option key={b.id} value={b.id}>{b.title} (₪{getEffectiveBookPrices(b).yeshiva || getEffectiveBookPrices(b).general})</option>
+                          ))}
+                        </select>
+                        <input
+                          type="number"
+                          min="1"
+                          value={row.qty}
+                          onChange={e => setQuickPayItems(prev => prev.map((it, i) => i === idx ? { ...it, qty: Number(e.target.value) } : it))}
+                          className="w-16 p-2 border border-stone-200 rounded-xl text-center font-bold bg-white"
+                          dir="ltr"
+                        />
+                        {quickPayItems.length > 1 && (
+                          <button type="button" onClick={() => setQuickPayItems(prev => prev.filter((_, i) => i !== idx))} className="p-1.5 text-stone-400 hover:text-rose-600"><Trash2 className="w-3.5 h-3.5" /></button>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="bg-amber-50/70 border border-amber-200 p-3 rounded-2xl flex flex-wrap items-center justify-between gap-2 text-xs">
+                  <span className="font-bold text-amber-900">הנחת בוגר / ידיד:</span>
+                  <div className="flex items-center gap-1.5">
+                    <select value={quickPayDiscountType} onChange={e => setQuickPayDiscountType(e.target.value)} className="p-1.5 border border-amber-200 rounded-xl bg-white font-bold">
+                      <option value="pct">אחוזים (%)</option>
+                      <option value="fixed">סכום (₪)</option>
+                    </select>
+                    <input type="number" min="0" value={quickPayDiscountValue} onChange={e => setQuickPayDiscountValue(e.target.value)} className="w-16 p-1.5 border border-amber-200 rounded-xl text-center font-bold bg-white" dir="ltr" />
+                  </div>
+                </div>
+
+                <input placeholder="הערה להודעה (למשל: משלוח עד הבית / איסוף מהישיבה)" value={quickPayNotes} onChange={e => setQuickPayNotes(e.target.value)} className="w-full p-2.5 border border-stone-200 rounded-xl text-xs" />
+
+                <div className="bg-emerald-50 ring-1 ring-emerald-200 p-4 rounded-2xl flex justify-between items-center">
+                  <div>
+                    <span className="text-xs font-bold text-emerald-800 block">סכום סופי לתשלום לאחר הנחה</span>
+                    {discAmt > 0 && <span className="text-[11px] text-emerald-700">במקום ₪{subtotal.toLocaleString()} (חיסכון של ₪{discAmt.toLocaleString()})</span>}
+                  </div>
+                  <span className="text-3xl font-black text-emerald-800">₪{finalTotal.toLocaleString()}</span>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      navigator.clipboard?.writeText(waMsg);
+                      showToast('הודעת קישור התשלום הועתקה!', 'success');
+                    }}
+                    className="bg-stone-100 hover:bg-stone-200 text-stone-800 py-3 rounded-2xl text-xs font-extrabold flex items-center justify-center gap-1.5"
+                  >
+                    <Copy className="w-4 h-4" /> העתק הודעה
+                  </button>
+                  <a
+                    href={waHref}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="bg-emerald-600 hover:bg-emerald-700 text-white py-3 rounded-2xl text-xs font-extrabold flex items-center justify-center gap-1.5 shadow-sm"
+                  >
+                    <MessageCircle className="w-4 h-4" /> שלח קישור תשלום בוואטסאפ
+                  </a>
                 </div>
               </div>
             </div>
