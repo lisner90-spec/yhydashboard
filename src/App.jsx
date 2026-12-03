@@ -740,6 +740,13 @@ export default function App() {
   const [geoSelectedRegion, setGeoSelectedRegion] = useState('ALL');
   const [flashCampaignModal, setFlashCampaignModal] = useState(null);
 
+  // --- Master-Detail Split View & Navigation States ---
+  const [selectedInspectorBookId, setSelectedInspectorBookId] = useState(null);
+  const [selectedInspectorOrderId, setSelectedInspectorOrderId] = useState(null);
+  const [selectedInspectorSupplierId, setSelectedInspectorSupplierId] = useState(null);
+  const [inventoryViewMode, setInventoryViewMode] = useState('table'); // 'table' | 'bookshelf'
+  const [isAllScreensMenuOpen, setIsAllScreensMenuOpen] = useState(false);
+
   // --- פיצ'רי על נוספים: מצב גופן מוגדל (א+), מחולל חבילות מתנה לחתנים/בוגרים, תגיות מדף ומצגת הנהלה ---
   const [isLargeFontMode, setIsLargeFontMode] = useState(() => loadLocal('yhy_erp_large_font', false));
   const [isBundleBuilderOpen, setIsBundleBuilderOpen] = useState(false);
@@ -5007,35 +5014,40 @@ export default function App() {
 
   // סגנונות מערכת מתקדמים, אנימציות ומעברים חלקים (Editorial Studio Theme)
   const themeStyles = `
-    @import url('https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@600;700;800;900&family=Heebo:wght@400;500;600;700;800;900&display=swap');
+    @import url('https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@600;700;800;900&family=Heebo:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;700;800&display=swap');
     .erp-shell, .erp-shell * {
       font-family: 'Heebo', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+    .erp-shell .font-mono,
+    .erp-shell kbd,
+    .erp-shell code {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace !important;
     }
     .erp-large-font {
       zoom: 1.12;
     }
     .font-editorial {
       font-family: 'Frank Ruhl Libre', Georgia, serif !important;
-      letter-spacing: -0.015em;
+      letter-spacing: -0.02em;
     }
     @keyframes pageEnter {
-      0% { opacity: 0; transform: translateY(14px) scale(0.992); filter: blur(4px); }
-      100% { opacity: 1; transform: translateY(0) scale(1); filter: blur(0); }
+      0% { opacity: 0; transform: translateY(10px) scale(0.994); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
     }
     @keyframes staggerItem {
-      0% { opacity: 0; transform: translateY(10px); }
+      0% { opacity: 0; transform: translateY(8px); }
       100% { opacity: 1; transform: translateY(0); }
     }
     @keyframes modalPop {
-      0% { opacity: 0; transform: translateY(16px) scale(0.955); filter: blur(3px); }
-      100% { opacity: 1; transform: translateY(0) scale(1); filter: blur(0); }
+      0% { opacity: 0; transform: translateY(14px) scale(0.965); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
     }
     @keyframes backdropFade {
       from { opacity: 0; }
       to { opacity: 1; }
     }
     @keyframes toastSlideIn {
-      from { opacity: 0; transform: translateY(18px) scale(0.94); }
+      from { opacity: 0; transform: translateY(16px) scale(0.95); }
       to { opacity: 1; transform: translateY(0) scale(1); }
     }
     @keyframes tabProgressBar {
@@ -5044,80 +5056,96 @@ export default function App() {
       100% { transform: scaleX(1); opacity: 0; }
     }
     .animate-page-enter {
-      animation: pageEnter 0.36s cubic-bezier(0.16, 1, 0.3, 1) both;
+      animation: pageEnter 0.34s cubic-bezier(0.16, 1, 0.3, 1) both;
     }
     .animate-page-enter .grid > div {
-      animation: staggerItem 0.4s cubic-bezier(0.16, 1, 0.3, 1) both;
+      animation: staggerItem 0.36s cubic-bezier(0.16, 1, 0.3, 1) both;
     }
-    .animate-page-enter .grid > div:nth-child(2) { animation-delay: 40ms; }
-    .animate-page-enter .grid > div:nth-child(3) { animation-delay: 80ms; }
-    .animate-page-enter .grid > div:nth-child(4) { animation-delay: 120ms; }
-    .animate-page-enter .grid > div:nth-child(5) { animation-delay: 160ms; }
-    @keyframes shimmerSweep {
-      0% { transform: translateX(100%); }
-      100% { transform: translateX(-100%); }
-    }
+    .animate-page-enter .grid > div:nth-child(2) { animation-delay: 35ms; }
+    .animate-page-enter .grid > div:nth-child(3) { animation-delay: 70ms; }
+    .animate-page-enter .grid > div:nth-child(4) { animation-delay: 105ms; }
+    .animate-page-enter .grid > div:nth-child(5) { animation-delay: 140ms; }
     @keyframes drawerSlideIn {
-      from { opacity: 0; transform: translateX(-36px); }
+      from { opacity: 0; transform: translateX(-28px); }
       to { opacity: 1; transform: translateX(0); }
     }
     .animate-drawer-slide {
       animation: drawerSlideIn 0.28s cubic-bezier(0.16, 1, 0.3, 1) both;
     }
+    /* Physical Tactile 3D Hardcover & Page-Edge Book Card */
     .book-3d-card {
       position: relative;
-      transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.24s ease, border-color 0.2s ease;
-      box-shadow: -5px 6px 14px rgba(45, 38, 24, 0.08), inset -7px 0 12px -6px rgba(45, 38, 24, 0.2);
+      transform-style: preserve-3d;
+      transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.28s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.2s ease;
+      box-shadow:
+        -6px 8px 20px rgba(20, 20, 19, 0.08),
+        inset -11px 0 14px -9px rgba(20, 20, 19, 0.32),
+        inset -2px 0 3px rgba(255, 255, 255, 0.35),
+        inset 3px 0 0 rgba(236, 229, 212, 0.72);
+      background-image: linear-gradient(90deg, rgba(238,232,216,0.45) 0px, rgba(255,255,255,0) 4px);
     }
     .book-3d-card:hover {
-      transform: translateY(-5px) scale(1.015);
-      box-shadow: -8px 12px 26px rgba(45, 38, 24, 0.14), inset -9px 0 14px -6px rgba(45, 38, 24, 0.25);
+      transform: translateY(-6px) scale(1.016);
+      box-shadow:
+        -10px 16px 32px rgba(20, 20, 19, 0.14),
+        inset -12px 0 16px -8px rgba(20, 20, 19, 0.36),
+        inset -2px 0 4px rgba(255, 255, 255, 0.42),
+        inset 4px 0 0 rgba(229, 219, 198, 0.88);
     }
     .glass-panel {
-      backdrop-filter: blur(16px);
-      -webkit-backdrop-filter: blur(16px);
+      backdrop-filter: blur(22px) saturate(145%);
+      -webkit-backdrop-filter: blur(22px) saturate(145%);
     }
     .premium-card {
       position: relative;
       overflow: hidden;
-      transition: transform 0.18s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+      transition: transform 0.24s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.24s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.2s ease;
     }
     .premium-card:hover {
-      transform: translateY(-2px);
-      box-shadow: 0 6px 18px -6px rgba(15, 23, 42, 0.1);
+      transform: translateY(-3px);
+      box-shadow: 0 12px 28px -10px rgba(20, 20, 19, 0.12);
     }
     .animate-tab-progress {
       transform-origin: right center;
-      animation: tabProgressBar 0.3s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      animation: tabProgressBar 0.34s cubic-bezier(0.16, 1, 0.3, 1) forwards;
     }
     .animate-toast {
-      animation: toastSlideIn 0.24s cubic-bezier(0.16, 1, 0.3, 1) both;
+      animation: toastSlideIn 0.26s cubic-bezier(0.16, 1, 0.3, 1) both;
     }
     .erp-shell .fixed.inset-0 {
       animation: backdropFade 0.18s ease-out both;
     }
     .erp-shell .fixed.inset-0 > div {
-      animation: modalPop 0.22s cubic-bezier(0.16, 1, 0.3, 1) both;
+      animation: modalPop 0.24s cubic-bezier(0.16, 1, 0.3, 1) both;
     }
     .erp-shell {
       font-feature-settings: "tnum" on, "lnum" on;
       font-variant-numeric: tabular-nums;
-      background-color: #F6F7F9;
+      background-color: #F6F5F2;
+      background-image:
+        radial-gradient(at 90% 5%, rgba(61, 74, 38, 0.045) 0px, transparent 48%),
+        radial-gradient(at 10% 90%, rgba(180, 83, 9, 0.035) 0px, transparent 52%);
+      color: #141413;
+      overflow-x: hidden;
     }
     .erp-shell:not(.erp-dark) .bg-white,
     .erp-shell:not(.erp-dark) .bg-white\\/95 {
-      background-color: #FFFFFF;
+      background-color: rgba(255, 255, 255, 0.92);
     }
     .erp-shell:not(.erp-dark) .ring-slate-200\\/70,
     .erp-shell:not(.erp-dark) .ring-slate-200\\/80 {
-      --tw-ring-color: #E2E8F0;
+      --tw-ring-color: rgba(20, 20, 19, 0.08);
     }
     .erp-shell:not(.erp-dark) .shadow-xs,
     .erp-shell:not(.erp-dark) .shadow-sm {
-      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05), 0 1px 2px rgba(15, 23, 42, 0.03);
+      box-shadow: 0 2px 10px rgba(20, 20, 19, 0.04), 0 1px 2px rgba(20, 20, 19, 0.03);
     }
     .erp-shell.erp-dark {
-      background-color: #0B0F17;
+      background-color: #0A0B0D;
+      background-image:
+        radial-gradient(at 88% 8%, rgba(61, 74, 38, 0.14) 0px, transparent 45%),
+        radial-gradient(at 12% 92%, rgba(180, 83, 9, 0.07) 0px, transparent 50%);
+      color: #F4F4F5;
     }
     @keyframes scanLaser {
       0%, 100% { top: 12%; opacity: 0.75; }
@@ -5144,9 +5172,22 @@ export default function App() {
         border-bottom-right-radius: 0 !important;
         max-height: 92vh !important;
         width: 100% !important;
+        position: relative;
+      }
+      .erp-shell .fixed.inset-0.items-center:not(.print\\:static) > div::before {
+        content: '';
+        position: absolute;
+        top: 8px;
+        left: 50%;
+        transform: translateX(-50%);
+        width: 40px;
+        height: 4px;
+        border-radius: 9999px;
+        background: rgba(148, 163, 184, 0.45);
+        z-index: 30;
       }
       .erp-shell main button {
-        min-height: 44px;
+        min-height: 48px;
       }
     }
     .erp-shell ::-webkit-scrollbar { width: 7px; height: 7px; }
@@ -5154,12 +5195,17 @@ export default function App() {
     .erp-shell ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.35); border-radius: 9999px; }
     .erp-shell ::-webkit-scrollbar-thumb:hover { background: rgba(100, 116, 139, 0.55); }
 
-    .erp-dark { color-scheme: dark; color: #F8FAFC; }
+    .erp-dark { color-scheme: dark; color: #F4F4F5; }
     .erp-dark .bg-white,
     .erp-dark .bg-white\\/95,
     .erp-dark .bg-white\\/80 {
-      background-color: #111827 !important;
-      color: #F8FAFC !important;
+      background-color: rgba(19, 21, 26, 0.92) !important;
+      color: #F4F4F5 !important;
+    }
+    .erp-dark .border-slate-200,
+    .erp-dark .border-slate-200\\/80,
+    .erp-dark .border-slate-100 {
+      border-color: rgba(255, 255, 255, 0.08) !important;
     }
     .erp-dark .bg-slate-50,
     .erp-dark .bg-slate-50\\/90,
@@ -5167,11 +5213,11 @@ export default function App() {
     .erp-dark .bg-slate-50\\/70,
     .erp-dark .bg-slate-50\\/50,
     .erp-dark .bg-stone-50 {
-      background-color: #172033 !important;
+      background-color: rgba(26, 29, 36, 0.85) !important;
     }
     .erp-dark .bg-slate-100,
     .erp-dark .bg-slate-100\\/90 {
-      background-color: #1E293B !important;
+      background-color: rgba(34, 38, 48, 0.9) !important;
     }
     .erp-dark .bg-slate-200 { background-color: #273549 !important; }
     .erp-dark .bg-indigo-50,
@@ -5398,15 +5444,15 @@ export default function App() {
   // תצוגה ראשית
   // ==========================================
   return (
-    <div className={`erp-shell ${isLargeFontMode ? 'erp-large-font' : ''} min-h-screen flex flex-col lg:flex-row font-sans antialiased transition-colors duration-300 ${darkMode ? 'erp-dark bg-[#090D16] text-slate-100' : 'bg-[#F4F6F9] text-slate-900'}`} dir="rtl">
+    <div className={`erp-shell ${isLargeFontMode ? 'erp-large-font' : ''} min-h-screen flex flex-col font-sans antialiased transition-colors duration-300 ${darkMode ? 'erp-dark bg-[#0A0B0D] text-zinc-100' : 'bg-[#F6F5F2] text-[#141413]'}`} dir="rtl">
       <style>{themeStyles}</style>
 
       {/* Toast Notification */}
       {toast && (
-        <div className={`animate-toast fixed bottom-20 lg:bottom-6 left-5 z-[100] px-4 py-3 rounded-2xl shadow-2xl backdrop-blur-md text-white text-sm font-bold flex items-center gap-2.5 ring-1 ring-white/20 print:hidden ${
+        <div className={`animate-toast fixed bottom-24 lg:bottom-24 left-5 z-[100] px-4 py-3 rounded-2xl shadow-2xl backdrop-blur-xl text-white text-sm font-bold flex items-center gap-2.5 ring-1 ring-white/20 print:hidden ${
           toast.type === 'success' ? 'bg-emerald-600/95' :
           toast.type === 'error' ? 'bg-rose-600/95' :
-          toast.type === 'warning' ? 'bg-amber-600/95' : 'bg-slate-900/95'
+          toast.type === 'warning' ? 'bg-amber-600/95' : 'bg-zinc-900/95'
         }`}>
           {toast.type === 'success' && <CheckCircle className="w-4 h-4 shrink-0" />}
           {toast.type === 'error' && <AlertTriangle className="w-4 h-4 shrink-0" />}
@@ -5415,150 +5461,37 @@ export default function App() {
         </div>
       )}
 
-      {/* Sidebar (Desktop) */}
-      {!isKioskMode && (
-      <aside className={`hidden lg:flex lg:flex-col ${isSidebarCollapsed ? 'w-20' : 'w-68'} bg-gradient-to-b from-[#0F172A] via-[#111827] to-[#090D16] text-white shrink-0 border-l border-slate-800/80 transition-all duration-200 print:hidden`}>
-        <div className="p-4 border-b border-slate-800/80 flex items-center justify-between gap-2">
-          <div className="flex items-center gap-3 min-w-0">
-            <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-[#D91A2A] to-[#B91C1C] flex items-center justify-center shadow-lg shadow-rose-950/40 ring-1 ring-white/20 shrink-0">
-              <BookOpen className="w-5 h-5 text-white" />
-            </div>
-            {!isSidebarCollapsed && (
-              <div className="min-w-0">
-                <h1 className="font-extrabold text-[16px] leading-tight tracking-tight truncate text-white">הוצאת ספרי הישיבה</h1>
-                <p className="text-[11px] text-slate-400 mt-0.5 truncate">פועלים דיגיטל · ישיבת ירוחם</p>
-              </div>
-            )}
-          </div>
-          <button
-            type="button"
-            onClick={() => setIsSidebarCollapsed(prev => !prev)}
-            className="p-1.5 rounded-xl bg-slate-800/80 hover:bg-slate-700 text-slate-300 shrink-0"
-            title={isSidebarCollapsed ? 'הרחב תפריט צד' : 'צמצם תפריט צד'}
-          >
-            {isSidebarCollapsed ? <PanelRightOpen className="w-4 h-4" /> : <PanelRightClose className="w-4 h-4" />}
-          </button>
-        </div>
-
-        <nav className="flex-1 p-3 space-y-4 overflow-y-auto">
-          {['ראשי', 'מכירות והזמנות', 'מלאי והפצה', 'הפקה ושיווק', 'מערכת'].map(groupName => {
-            const groupItems = navItems.filter(i => i.group === groupName);
-            if (groupItems.length === 0) return null;
-            return (
-              <div key={groupName} className="space-y-1">
-                {!isSidebarCollapsed && <p className="px-3 text-[10px] font-bold uppercase tracking-wider text-slate-500">{groupName}</p>}
-                {groupItems.map(item => {
-                  const Icon = item.icon;
-                  const active = activeTab === item.id;
-                  return (
-                    <button
-                      key={item.id}
-                      onClick={() => setActiveTab(item.id)}
-                      title={item.label}
-                      className={`w-full flex items-center ${isSidebarCollapsed ? 'justify-center px-2' : 'justify-between px-3.5'} py-2.5 rounded-xl text-sm font-medium transition-all duration-150 relative ${
-                        active
-                          ? 'bg-gradient-to-l from-[#D91A2A] to-[#B91C1C] text-white shadow-md shadow-rose-950/50 ring-1 ring-white/20 font-bold'
-                          : 'text-slate-300 hover:bg-slate-800/75 hover:text-white'
-                      }`}
-                    >
-                      <span className="flex items-center gap-3">
-                        <Icon className={`w-4 h-4 ${active ? 'text-white' : 'text-slate-400'}`} />
-                        {!isSidebarCollapsed && item.label}
-                      </span>
-                      {!isSidebarCollapsed && item.badge > 0 && (
-                        <span className={`text-[11px] font-bold px-2 py-0.5 rounded-full ${active ? 'bg-white text-[#B91C1C]' : 'bg-[#D91A2A] text-white'}`}>
-                          {item.badge}
-                        </span>
-                      )}
-                      {isSidebarCollapsed && item.badge > 0 && (
-                        <span className="absolute top-1 left-1 w-2 h-2 rounded-full bg-[#D91A2A]" />
-                      )}
-                    </button>
-                  );
-                })}
-              </div>
-            );
-          })}
-        </nav>
-
-        <div className="p-3 border-t border-slate-800/80 bg-slate-900/60 space-y-2.5">
-          <button
-            type="button"
-            onClick={() => setDarkMode(!darkMode)}
-            title={darkMode ? 'מצב לילה (כהה)' : 'מצב יום (בהיר)'}
-            className={`w-full bg-slate-800/80 hover:bg-slate-800 border border-slate-700/80 text-slate-200 py-2 px-3 rounded-xl text-xs font-bold flex items-center ${isSidebarCollapsed ? 'justify-center' : 'justify-between'} transition-colors`}
-          >
-            <span className="flex items-center gap-2">
-              {darkMode ? <Moon className="w-3.5 h-3.5 text-indigo-400" /> : <Sun className="w-3.5 h-3.5 text-amber-400" />}
-              {!isSidebarCollapsed && <span>{darkMode ? 'מצב לילה (כהה)' : 'מצב יום (בהיר)'}</span>}
-            </span>
-            {!isSidebarCollapsed && (
-              <span className={`w-9 h-5 rounded-full p-0.5 flex items-center transition-colors ${darkMode ? 'bg-indigo-600 justify-start' : 'bg-slate-600 justify-end'}`}>
-                <span className="w-4 h-4 rounded-full bg-white shadow-xs" />
-              </span>
-            )}
-          </button>
-
-          {!isSidebarCollapsed && (
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2.5 min-w-0">
-                <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500/30 to-violet-500/20 border border-indigo-400/30 text-indigo-200 font-extrabold text-sm flex items-center justify-center shrink-0">
-                  {userInitial}
-                </div>
-                <div className="min-w-0">
-                  <p className="font-bold text-xs text-white truncate">{currentUserName}</p>
-                  <p className="text-[11px] text-slate-400">{userRole === 'admin' ? 'מנהל מערכת' : 'צופה בלבד'}</p>
-                </div>
-              </div>
-              <span className={`flex items-center gap-1.5 text-[10px] font-bold px-2 py-1 rounded-full ${dbConnected ? 'bg-emerald-500/15 text-emerald-300' : 'bg-amber-500/15 text-amber-300'}`}>
-                <span className={`w-1.5 h-1.5 rounded-full ${dbConnected ? 'bg-emerald-400' : 'bg-amber-400'}`} />
-                {dbConnected ? 'ענן' : 'מקומי'}
-              </span>
-            </div>
-          )}
-          <button
-            onClick={handleLogout}
-            title="התנתק מהמערכת"
-            className="w-full bg-slate-800/90 hover:bg-rose-600 text-slate-300 hover:text-white py-2 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-2 transition-colors"
-          >
-            <LogOut className="w-3.5 h-3.5" /> {!isSidebarCollapsed && 'התנתק מהמערכת'}
-          </button>
-        </div>
-      </aside>
-      )}
-
       {/* Mobile Header */}
       {!isKioskMode && (
-      <header className="lg:hidden bg-[#0F172A] text-white px-4 py-3.5 flex items-center justify-between sticky top-0 z-30 shadow-md print:hidden">
+      <header className={`lg:hidden glass-panel px-4 py-3 flex items-center justify-between sticky top-0 z-30 border-b print:hidden ${darkMode ? 'bg-[#13151A]/90 border-white/[0.08] text-white' : 'bg-white/85 border-black/[0.08] text-[#141413]'}`}>
         <div className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-xl bg-[#4B5320] flex items-center justify-center">
+          <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-[#3D4A26] to-[#566636] flex items-center justify-center shadow-xs">
             <BookOpen className="w-4 h-4 text-amber-100" />
           </div>
           <div>
-            <span className="font-bold text-sm block leading-tight">הוצאת ספרי הישיבה</span>
-            <span className="text-[10px] text-slate-400">{activeNavItem?.label}</span>
+            <span className="font-editorial font-extrabold text-sm block leading-tight">הוצאת ספרי ישיבת ירוחם</span>
+            <span className="text-[10px] opacity-65">{activeNavItem?.label}</span>
           </div>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => { setIsCommandOpen(true); setCommandQuery(''); }}
+            className="p-2 rounded-xl bg-black/5 hover:bg-black/10 transition-colors"
+            title="חיפוש ופקודות (Ctrl+K)"
+          >
+            <Search className="w-4 h-4" />
+          </button>
           <button
             type="button"
             onClick={() => setDarkMode(!darkMode)}
-            className="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-300 transition-colors"
-            title={darkMode ? 'עבור למצב יום (בהיר)' : 'עבור למצב לילה (כהה)'}
+            className="p-2 rounded-xl bg-black/5 hover:bg-black/10 transition-colors"
+            title={darkMode ? 'מצב יום' : 'מצב לילה'}
           >
-            {darkMode ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4 text-indigo-300" />}
+            {darkMode ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4 text-[#3D4A26]" />}
           </button>
-          <button
-            type="button"
-            onClick={handleLogout}
-            className="px-2.5 py-2 rounded-xl bg-rose-600/90 hover:bg-rose-600 text-white text-xs font-bold flex items-center gap-1 transition-colors"
-            title="התנתק מהמערכת"
-          >
-            <LogOut className="w-4 h-4" />
-            <span>יציאה</span>
-          </button>
-          <button onClick={() => setMobileMenuOpen(!mobileMenuOpen)} className="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 transition-colors">
-            {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+          <button onClick={() => setMobileMenuOpen(!mobileMenuOpen)} className="p-2 rounded-xl bg-[#3D4A26] text-white">
+            {mobileMenuOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
           </button>
         </div>
       </header>
@@ -5566,14 +5499,14 @@ export default function App() {
 
       {/* Mobile Drawer */}
       {!isKioskMode && mobileMenuOpen && (
-        <div className="lg:hidden fixed inset-0 z-40 bg-slate-950/60 backdrop-blur-xs print:hidden" onClick={() => setMobileMenuOpen(false)}>
-          <div className="bg-[#0F172A] text-white w-72 h-full p-4 space-y-1.5 overflow-y-auto shadow-2xl" onClick={e => e.stopPropagation()}>
-            <div className="flex justify-between items-center pb-3.5 mb-2 border-b border-slate-800">
+        <div className="lg:hidden fixed inset-0 z-40 bg-black/60 backdrop-blur-xs print:hidden" onClick={() => setMobileMenuOpen(false)}>
+          <div className="bg-[#13151A] text-white w-72 h-full p-4 space-y-1.5 overflow-y-auto shadow-2xl" onClick={e => e.stopPropagation()}>
+            <div className="flex justify-between items-center pb-3.5 mb-2 border-b border-white/10">
               <div className="flex items-center gap-2">
                 <BookOpen className="w-4 h-4 text-amber-200" />
-                <span className="font-bold text-sm">תפריט ניווט</span>
+                <span className="font-editorial font-bold text-base">כל מסכי ההוצאה</span>
               </div>
-              <button onClick={() => setMobileMenuOpen(false)} className="p-1 rounded-lg bg-slate-800"><X className="w-4 h-4" /></button>
+              <button onClick={() => setMobileMenuOpen(false)} className="p-1.5 rounded-xl bg-white/10"><X className="w-4 h-4" /></button>
             </div>
             {navItems.map(item => {
               const Icon = item.icon;
@@ -5582,27 +5515,27 @@ export default function App() {
                   key={item.id}
                   onClick={() => { setActiveTab(item.id); setMobileMenuOpen(false); }}
                   className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium transition-colors ${
-                    activeTab === item.id ? 'bg-indigo-600 text-white shadow-sm' : 'text-slate-300 hover:bg-slate-800'
+                    activeTab === item.id ? 'bg-[#3D4A26] text-amber-50 font-bold' : 'text-zinc-300 hover:bg-white/10'
                   }`}
                 >
                   <span className="flex items-center gap-3"><Icon className="w-4 h-4" />{item.label}</span>
-                  {item.badge > 0 && <span className="bg-rose-500 text-white text-xs font-bold px-2 py-0.5 rounded-full">{item.badge}</span>}
+                  {item.badge > 0 && <span className="bg-amber-500 text-slate-950 text-xs font-extrabold px-2 py-0.5 rounded-full">{item.badge}</span>}
                 </button>
               );
             })}
             <button
               type="button"
               onClick={() => { setMobileMenuOpen(false); setIsBoxCalcOpen(true); }}
-              className="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-bold text-amber-200 bg-slate-800/80 hover:bg-slate-800 transition-colors"
+              className="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-bold text-amber-200 bg-white/10 hover:bg-white/15"
             >
-              <Boxes className="w-4 h-4 text-amber-300" /> מחשבון משקל שילוח ואריזה
+              <Boxes className="w-4 h-4 text-amber-300" /> מחשבון משקל ועמודים
             </button>
-            <div className="pt-4 mt-4 border-t border-slate-800 space-y-2.5">
-              <div className="px-3 text-xs text-slate-300 flex items-center gap-2">
-                <div className="w-7 h-7 rounded-lg bg-indigo-500/20 text-indigo-200 font-bold flex items-center justify-center">{userInitial}</div>
+            <div className="pt-4 mt-4 border-t border-white/10 space-y-2.5">
+              <div className="px-3 text-xs text-zinc-300 flex items-center gap-2">
+                <div className="w-7 h-7 rounded-lg bg-[#3D4A26] text-amber-100 font-bold flex items-center justify-center">{userInitial}</div>
                 <div>
                   <strong className="text-white block">{currentUserName}</strong>
-                  <span className="text-[10px] text-slate-400">{userRole === 'admin' ? 'מנהל מערכת' : 'צופה בלבד'}</span>
+                  <span className="text-[10px] text-zinc-400">{userRole === 'admin' ? 'מנהל מערכת' : 'צופה בלבד'}</span>
                 </div>
               </div>
               <button
@@ -5616,372 +5549,370 @@ export default function App() {
         </div>
       )}
 
-      {/* Main Content Wrapper */}
+      {/* Main Content Wrapper (Full Edge-to-Edge Canvas) */}
       <div className="flex-1 flex flex-col min-w-0 relative">
         {isTabTransitioning && (
           <div className="fixed top-0 inset-x-0 h-[3px] z-50 pointer-events-none print:hidden overflow-hidden">
-            <div className="animate-tab-progress h-full w-full bg-gradient-to-l from-indigo-500 via-violet-500 to-emerald-400 shadow-[0_0_10px_rgba(99,102,241,0.7)]" />
+            <div className="animate-tab-progress h-full w-full bg-gradient-to-l from-[#3D4A26] via-amber-500 to-emerald-500" />
           </div>
         )}
 
-        {/* Desktop Top Utility Header */}
+        {/* Desktop Floating Glass Top Island Header (Linear / Arc / VisionOS Style) */}
         {!isKioskMode && (
-        <div className={`hidden lg:flex items-center justify-between px-8 py-4 backdrop-blur-xl border-b sticky top-0 z-20 print:hidden transition-colors ${darkMode ? 'bg-[#0B1120]/85 border-slate-800/80' : 'bg-white/80 border-slate-200/80'}`}>
-          <div className="flex items-center gap-3">
-            {activeNavItem && (() => {
-              const ActiveIcon = activeNavItem.icon;
-              return (
-                <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-indigo-500 to-violet-600 text-white flex items-center justify-center shadow-sm shadow-indigo-500/25">
-                  <ActiveIcon className="w-4 h-4" />
+        <div className="hidden lg:block sticky top-3 z-30 px-6 print:hidden pointer-events-none">
+          <div className={`pointer-events-auto max-w-[1680px] mx-auto glass-panel rounded-2xl px-4 py-2.5 flex items-center justify-between gap-3 border transition-all ${
+            darkMode
+              ? 'bg-[#13151A]/85 border-white/[0.08] shadow-[0_12px_40px_rgba(0,0,0,0.45)]'
+              : 'bg-white/80 border-slate-200/75 shadow-[0_10px_36px_rgba(20,20,19,0.06)] ring-1 ring-white/60'
+          }`}>
+            {/* ימין: לוגו + ניווט טבלאות מרכזיות בצורת Pill */}
+            <div className="flex items-center gap-3 min-w-0">
+              <button
+                type="button"
+                onClick={() => setActiveTab('dashboard')}
+                className="flex items-center gap-2.5 pl-2 group shrink-0"
+              >
+                <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#3D4A26] to-[#526334] text-amber-50 flex items-center justify-center shadow-sm ring-1 ring-black/10 group-hover:scale-105 transition-transform">
+                  <BookOpen className="w-4 h-4" />
                 </div>
-              );
-            })()}
-            <div>
-              <h2 className="font-editorial text-lg font-extrabold text-stone-900 leading-tight">{activeNavItem?.label}</h2>
-              <p className="text-[11px] text-stone-500">{new Date().toLocaleDateString('he-IL', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</p>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-2">
-            {/* סרגל פקודות AI קבועה בכותרת העליונה */}
-            <form
-              onSubmit={e => {
-                e.preventDefault();
-                if (!headerAiQuery.trim()) { setIsAiAssistantOpen(true); return; }
-                const q = headerAiQuery.trim();
-                setHeaderAiQuery('');
-                setIsAiAssistantOpen(true);
-                handleAskAiAssistant(q);
-              }}
-              className={`hidden xl:flex items-center gap-1.5 px-2.5 py-1 rounded-xl ring-1 transition-all ${
-                darkMode ? 'bg-slate-800/90 ring-slate-700' : 'bg-slate-100/90 ring-slate-200/80 focus-within:bg-white focus-within:ring-[#D91A2A]/40'
-              }`}
-            >
-              <Bot className="w-3.5 h-3.5 text-[#D91A2A] shrink-0" />
-              <input
-                type="text"
-                value={headerAiQuery}
-                onChange={e => setHeaderAiQuery(e.target.value)}
-                placeholder="שאל או פקד על המערכת (AI)..."
-                className="w-44 bg-transparent text-xs outline-none font-medium"
-              />
-              <button
-                type="button"
-                onClick={() => { setIsAiAssistantOpen(true); handleStartVoiceRecognition(); }}
-                className="p-1 rounded-lg hover:bg-rose-50 text-slate-500 hover:text-[#D91A2A]"
-                title="הקלטת פקודה קולית"
-              >
-                <Mic className="w-3.5 h-3.5" />
-              </button>
-            </form>
-
-            {/* מרכז התראות חכם */}
-            <div className="relative">
-              <button
-                type="button"
-                onClick={() => setIsNotificationsOpen(prev => !prev)}
-                className={`relative p-2 rounded-xl ring-1 transition-all ${
-                  smartNotifications.length > 0
-                    ? 'bg-amber-50/90 text-amber-700 ring-amber-200 hover:bg-amber-100'
-                    : 'bg-slate-100 text-slate-500 ring-slate-200 hover:bg-white'
-                }`}
-                title="מרכז התראות חכם"
-              >
-                <Bell className="w-4 h-4" />
-                {smartNotifications.length > 0 && (
-                  <span className="absolute -top-1.5 -left-1.5 bg-rose-500 text-white text-[10px] font-extrabold min-w-[18px] h-[18px] px-1 rounded-full flex items-center justify-center shadow-xs">
-                    {smartNotifications.length}
+                <div className="text-right hidden xl:block">
+                  <span className="font-editorial text-sm font-extrabold block leading-none">ספרי ישיבת ירוחם</span>
+                  <span className="text-[10px] opacity-60 flex items-center gap-1 mt-0.5">
+                    <span className={`w-1.5 h-1.5 rounded-full ${dbConnected ? 'bg-emerald-500' : 'bg-amber-500'}`} />
+                    {dbConnected ? 'ענן מסונכרן' : 'מצב מקומי'}
                   </span>
-                )}
+                </div>
               </button>
 
-              {isNotificationsOpen && (
-                <div className="absolute left-0 mt-2 w-80 bg-white rounded-2xl shadow-2xl ring-1 ring-slate-200/90 z-50 overflow-hidden" dir="rtl">
-                  <div className="p-3.5 border-b bg-slate-50/90 flex justify-between items-center">
-                    <span className="font-extrabold text-xs text-slate-800 flex items-center gap-1.5">
-                      <Bell className="w-3.5 h-3.5 text-amber-600" /> התראות מערכת ({smartNotifications.length})
-                    </span>
-                    <button onClick={() => setIsNotificationsOpen(false)} className="text-slate-400 hover:text-slate-700"><X className="w-3.5 h-3.5" /></button>
-                  </div>
-                  <div className="max-h-72 overflow-y-auto divide-y divide-slate-100">
-                    {smartNotifications.length === 0 ? (
-                      <div className="p-6 text-center text-xs text-emerald-700 font-medium">הכל תקין! אין התראות דחופות כרגע.</div>
-                    ) : (
-                      smartNotifications.map(n => (
-                        <button
-                          key={n.id}
-                          type="button"
-                          onClick={() => { setActiveTab(n.tab); setIsNotificationsOpen(false); }}
-                          className="w-full text-right p-3 hover:bg-indigo-50/50 transition-colors block"
-                        >
-                          <p className={`text-xs font-extrabold ${n.type === 'urgent' || n.type === 'debt' ? 'text-rose-700' : 'text-amber-800'}`}>{n.title}</p>
-                          <p className="text-[11px] text-slate-500 mt-0.5">{n.desc}</p>
-                        </button>
-                      ))
-                    )}
-                  </div>
+              <div className={`flex items-center gap-1 p-1 rounded-xl border ${darkMode ? 'bg-white/[0.04] border-white/[0.06]' : 'bg-[#F6F5F2]/90 border-black/[0.06]'}`}>
+                {[
+                  { id: 'dashboard', label: 'דאשבורד' },
+                  { id: 'pos', label: 'קופת דוכן' },
+                  { id: 'inventory', label: 'מלאי' },
+                  { id: 'orders', label: 'הזמנות', badge: pendingOrders.length },
+                  { id: 'suppliers', label: 'ספקים' },
+                  { id: 'production', label: 'הפקה' }
+                ].map(tab => {
+                  const isAct = activeTab === tab.id;
+                  return (
+                    <button
+                      key={tab.id}
+                      type="button"
+                      onClick={() => setActiveTab(tab.id)}
+                      className={`px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-all ${
+                        isAct
+                          ? 'bg-[#3D4A26] text-amber-50 shadow-xs'
+                          : darkMode ? 'text-zinc-300 hover:text-white hover:bg-white/[0.06]' : 'text-slate-600 hover:text-[#141413] hover:bg-white/80'
+                      }`}
+                    >
+                      <span>{tab.label}</span>
+                      {tab.badge > 0 && (
+                        <span className={`text-[10px] font-mono font-extrabold px-1.5 py-0.2 rounded-full ${isAct ? 'bg-amber-400 text-slate-950' : 'bg-rose-600 text-white'}`}>
+                          {tab.badge}
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+
+                {/* תפריט כל המסכים המשניים */}
+                <div className="relative">
+                  <button
+                    type="button"
+                    onClick={() => setIsAllScreensMenuOpen(prev => !prev)}
+                    className={`px-2.5 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1 transition-all ${
+                      ['subscribers', 'internal_loans', 'community_boxes', 'print_quotes', 'marketing', 'notes', 'integrations', 'users'].includes(activeTab)
+                        ? 'bg-[#3D4A26] text-amber-50'
+                        : darkMode ? 'text-zinc-300 hover:bg-white/[0.06]' : 'text-slate-600 hover:bg-white/80'
+                    }`}
+                  >
+                    <span>עוד מסכים</span>
+                    <ChevronDown className="w-3.5 h-3.5" />
+                  </button>
+                  {isAllScreensMenuOpen && (
+                    <div className="absolute right-0 mt-2 w-56 bg-white rounded-2xl shadow-2xl border border-slate-200 z-50 overflow-hidden py-1.5" dir="rtl">
+                      {navItems
+                        .filter(i => !['dashboard', 'pos', 'inventory', 'orders', 'suppliers', 'production'].includes(i.id))
+                        .map(item => {
+                          const Icon = item.icon;
+                          return (
+                            <button
+                              key={item.id}
+                              type="button"
+                              onClick={() => { setActiveTab(item.id); setIsAllScreensMenuOpen(false); }}
+                              className={`w-full text-right px-3.5 py-2 text-xs font-bold flex items-center justify-between hover:bg-slate-50 ${
+                                activeTab === item.id ? 'text-[#3D4A26] bg-emerald-50/70' : 'text-slate-700'
+                              }`}
+                            >
+                              <span className="flex items-center gap-2"><Icon className="w-3.5 h-3.5 text-slate-500" /> {item.label}</span>
+                              {item.badge > 0 && <span className="bg-amber-100 text-amber-900 px-1.5 py-0.5 rounded-md text-[10px] font-mono">{item.badge}</span>}
+                            </button>
+                          );
+                        })}
+                    </div>
+                  )}
                 </div>
-              )}
+              </div>
             </div>
 
-            <button
-              type="button"
-              onClick={() => { setIsCommandOpen(true); setCommandQuery(''); }}
-              className={`px-3 py-1.5 rounded-xl text-xs font-medium flex items-center gap-2 ring-1 transition-all ${
-                darkMode
-                  ? 'bg-slate-800/90 text-slate-300 ring-slate-700 hover:bg-slate-700'
-                  : 'bg-slate-100/90 text-slate-500 ring-slate-200/80 hover:bg-white hover:text-slate-800'
-              }`}
-              title="חיפוש וניווט מהיר (Ctrl+K)"
-            >
-              <Search className="w-3.5 h-3.5" />
-              <span>חיפוש מהיר...</span>
-              <kbd className="text-[10px] font-mono bg-white/80 text-slate-500 px-1.5 py-0.5 rounded-md ring-1 ring-slate-200" dir="ltr">Ctrl+K</kbd>
-            </button>
+            {/* מרכז: גלולת Raycast-Style Command Center & Voice AI */}
+            <div className="flex items-center gap-1.5 flex-1 max-w-md justify-center">
+              <div className={`flex items-center gap-1.5 w-full px-3 py-1.5 rounded-full border transition-all ${
+                darkMode ? 'bg-white/[0.05] border-white/[0.08] hover:border-white/20' : 'bg-[#F6F5F2]/90 border-black/[0.08] hover:border-black/20 shadow-inner'
+              }`}>
+                <button
+                  type="button"
+                  onClick={() => { setIsCommandOpen(true); setCommandQuery(''); }}
+                  className="flex items-center gap-2 flex-1 text-right text-xs opacity-75 hover:opacity-100 truncate"
+                >
+                  <Search className="w-3.5 h-3.5 shrink-0 text-[#3D4A26]" />
+                  <span className="truncate font-medium">מרכז הפקודות (ספר, ספק, פעולה)...</span>
+                  <kbd className="text-[10px] font-mono bg-white/80 text-slate-500 px-1.5 py-0.5 rounded border border-slate-200 mr-auto shrink-0" dir="ltr">Ctrl+K</kbd>
+                </button>
+                <span className="h-4 w-px bg-slate-300/60" />
+                <button
+                  type="button"
+                  onClick={() => { setIsAiAssistantOpen(true); handleStartVoiceRecognition(); }}
+                  className="p-1.5 rounded-full bg-[#3D4A26] hover:bg-[#4E5E31] text-amber-50 shrink-0"
+                  title="הקלטת פקודה קולית בעברית ל-AI"
+                >
+                  <Mic className="w-3.5 h-3.5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setIsAiAssistantOpen(true)}
+                  className="text-[11px] font-extrabold text-[#3D4A26] hover:underline px-1.5 shrink-0"
+                >
+                  AI
+                </button>
+              </div>
+            </div>
 
-            <button
-              type="button"
-              onClick={() => {
-                setCalcItems([{ bookId: inventoryList[0]?.id || '', quantity: 10, customPrice: '' }]);
-                setCalcDiscountPct(0);
-                setIsPurchaseCalcOpen(true);
-              }}
-              className="bg-amber-50 hover:bg-amber-100 text-amber-800 px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 ring-1 ring-amber-200/80 transition-all"
-            >
-              <Calculator className="w-3.5 h-3.5" /> מחשבון ספרים
-            </button>
+            {/* שמאל: התראות, כלים מתקדמים, פונט, מצב כהה ויציאה */}
+            <div className="flex items-center gap-1.5 shrink-0">
+              <div className="relative">
+                <button
+                  type="button"
+                  onClick={() => setIsNotificationsOpen(prev => !prev)}
+                  className={`relative p-2 rounded-xl border transition-all ${
+                    smartNotifications.length > 0
+                      ? 'bg-amber-50 text-amber-800 border-amber-200 hover:bg-amber-100'
+                      : 'bg-transparent border-slate-200/80 text-slate-600 hover:bg-slate-100'
+                  }`}
+                  title="מרכז התראות"
+                >
+                  <Bell className="w-4 h-4" />
+                  {smartNotifications.length > 0 && (
+                    <span className="absolute -top-1.5 -left-1.5 bg-rose-600 text-white text-[10px] font-mono font-extrabold min-w-[18px] h-[18px] px-1 rounded-full flex items-center justify-center">
+                      {smartNotifications.length}
+                    </span>
+                  )}
+                </button>
 
-            <button
-              type="button"
-              onClick={() => setIsCustomersModalOpen(true)}
-              className="bg-sky-50 hover:bg-sky-100 text-sky-800 px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 ring-1 ring-sky-200/80 transition-all"
-            >
-              <Users className="w-3.5 h-3.5" /> לקוחות ובוגרים ({customersList.length})
-            </button>
+                {isNotificationsOpen && (
+                  <div className="absolute left-0 mt-2 w-80 bg-white rounded-2xl shadow-2xl border border-slate-200 z-50 overflow-hidden" dir="rtl">
+                    <div className="p-3.5 border-b bg-slate-50 flex justify-between items-center">
+                      <span className="font-extrabold text-xs text-slate-800 flex items-center gap-1.5">
+                        <Bell className="w-3.5 h-3.5 text-amber-600" /> התראות מערכת ({smartNotifications.length})
+                      </span>
+                      <button onClick={() => setIsNotificationsOpen(false)} className="text-slate-400 hover:text-slate-700"><X className="w-3.5 h-3.5" /></button>
+                    </div>
+                    <div className="max-h-72 overflow-y-auto divide-y divide-slate-100">
+                      {smartNotifications.length === 0 ? (
+                        <div className="p-6 text-center text-xs text-emerald-700 font-medium">הכל תקין! אין התראות דחופות כרגע.</div>
+                      ) : (
+                        smartNotifications.map(n => (
+                          <button
+                            key={n.id}
+                            type="button"
+                            onClick={() => { setActiveTab(n.tab); setIsNotificationsOpen(false); }}
+                            className="w-full text-right p-3 hover:bg-slate-50 transition-colors block"
+                          >
+                            <p className={`text-xs font-extrabold ${n.type === 'urgent' || n.type === 'debt' ? 'text-rose-700' : 'text-amber-800'}`}>{n.title}</p>
+                            <p className="text-[11px] text-slate-500 mt-0.5">{n.desc}</p>
+                          </button>
+                        ))
+                      )}
+                    </div>
+                  </div>
+                )}
+              </div>
 
-            <button
-              type="button"
-              onClick={() => setIsAuditModalOpen(true)}
-              className="bg-slate-100 hover:bg-slate-200 text-slate-700 px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 ring-1 ring-slate-200 transition-all"
-              title="יומן תנועות וביקורת מלאי"
-            >
-              <Activity className="w-3.5 h-3.5" /> יומן פעולות
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setIsAiAssistantOpen(true)}
-              className="bg-gradient-to-l from-[#3D4A26] to-[#566636] hover:from-[#4C5C30] hover:to-[#657740] text-amber-50 px-3.5 py-1.5 rounded-xl text-xs font-extrabold flex items-center gap-1.5 shadow-xs ring-1 ring-amber-200/20 transition-all"
-              title="עוזר AI חכם בשפה חופשית ופקודות קוליות"
-            >
-              <Bot className="w-3.5 h-3.5 text-amber-300" /> עוזר AI
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setIsLargeFontMode(prev => !prev)}
-              className={`px-2.5 py-1.5 rounded-xl text-xs font-black ring-1 transition-all ${
-                isLargeFontMode
-                  ? 'bg-amber-500 text-white ring-amber-500 shadow-xs'
-                  : 'bg-[#F3EFE6] hover:bg-[#EAE4D7] text-[#3D4A26] ring-[#DFD8C8]'
-              }`}
-              title="הגדל גופנים וכפתורים לעבודה נוחה בדוכן ובמחסן"
-            >
-              א+
-            </button>
-
-            {/* תפריט כלים מאוחד למראה נקי ומרווח */}
-            <div className="relative">
               <button
                 type="button"
-                onClick={() => setIsMoreToolsOpen(prev => !prev)}
-                className="bg-[#F3EFE6] hover:bg-[#EAE4D7] text-[#3D4A26] px-3 py-1.5 rounded-xl text-xs font-extrabold flex items-center gap-1.5 ring-1 ring-[#DFD8C8] transition-all"
+                onClick={() => setIsLargeFontMode(prev => !prev)}
+                className={`px-2.5 py-1.5 rounded-xl text-xs font-black border transition-all ${
+                  isLargeFontMode ? 'bg-amber-500 text-white border-amber-500' : 'bg-transparent border-slate-200/80 text-slate-700 hover:bg-slate-100'
+                }`}
+                title="הגדל גופנים וכפתורים"
               >
-                <span>עוד כלים</span>
-                <ChevronDown className="w-3.5 h-3.5" />
+                א+
               </button>
 
-              {isMoreToolsOpen && (
-                <div className="absolute left-0 mt-2 w-60 bg-white rounded-2xl shadow-2xl ring-1 ring-stone-200 z-50 overflow-hidden py-1.5" dir="rtl">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setIsMoreToolsOpen(false);
-                      setCalcItems([{ bookId: inventoryList[0]?.id || '', quantity: 10, customPrice: '' }]);
-                      setCalcDiscountPct(0);
-                      setIsPurchaseCalcOpen(true);
-                    }}
-                    className="w-full text-right px-4 py-2.5 text-xs font-bold text-stone-700 hover:bg-amber-50 flex items-center gap-2.5"
-                  >
-                    <Calculator className="w-4 h-4 text-amber-600" /> מחשבון ספרים והצעות
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => { setIsMoreToolsOpen(false); setIsBundleBuilderOpen(true); }}
-                    className="w-full text-right px-4 py-2.5 text-xs font-bold text-stone-700 hover:bg-purple-50 flex items-center gap-2.5"
-                  >
-                    <Gift className="w-4 h-4 text-purple-600" /> מחולל חבילות מתנה וחתנים
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => { setIsMoreToolsOpen(false); setIsStoreLocatorOpen(true); }}
-                    className="w-full text-right px-4 py-2.5 text-xs font-bold text-stone-700 hover:bg-emerald-50 flex items-center gap-2.5"
-                  >
-                    <Compass className="w-4 h-4 text-emerald-600" /> מפת חנויות ארצית (איפה קונים?)
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => { setIsMoreToolsOpen(false); setIsGeoHeatmapOpen(true); }}
-                    className="w-full text-right px-4 py-2.5 text-xs font-bold text-stone-700 hover:bg-rose-50 flex items-center gap-2.5"
-                  >
-                    <Globe className="w-4 h-4 text-[#B91C1C]" /> מפת חום גיאוגרפית (קוראים ובוגרים)
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => { setIsMoreToolsOpen(false); setIsVouchersModalOpen(true); }}
-                    className="w-full text-right px-4 py-2.5 text-xs font-bold text-stone-700 hover:bg-amber-50 flex items-center gap-2.5"
-                  >
-                    <Ticket className="w-4 h-4 text-amber-600" /> שוברי מתנה וזיכוי ({vouchersList.filter(v => Number(v.remainingBalance || 0) > 0).length})
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => { setIsMoreToolsOpen(false); setIsDedicationsModalOpen(true); }}
-                    className="w-full text-right px-4 py-2.5 text-xs font-bold text-stone-700 hover:bg-rose-50 flex items-center gap-2.5"
-                  >
-                    <Heart className="w-4 h-4 text-rose-600" /> הקדשות וגיוס מהדורות ({dedicationsList.length})
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => { setIsMoreToolsOpen(false); setActiveTab('community_boxes'); }}
-                    className="w-full text-right px-4 py-2.5 text-xs font-bold text-stone-700 hover:bg-indigo-50 flex items-center gap-2.5"
-                  >
-                    <Store className="w-4 h-4 text-indigo-600" /> ארגזי קהילות ובתי כנסת ({communityBoxes.filter(c => c.status !== 'settled').length})
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => { setIsMoreToolsOpen(false); setIsContinuousVoiceCountOpen(true); }}
-                    className="w-full text-right px-4 py-2.5 text-xs font-bold text-stone-700 hover:bg-amber-50 flex items-center gap-2.5"
-                  >
-                    <Mic className="w-4 h-4 text-amber-700" /> ספירה קולית רציפה במחסן
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => { setIsMoreToolsOpen(false); setIsBoxCalcOpen(true); }}
-                    className="w-full text-right px-4 py-2.5 text-xs font-bold text-stone-700 hover:bg-indigo-50 flex items-center gap-2.5"
-                  >
-                    <Boxes className="w-4 h-4 text-indigo-600" /> מחשבון ארגזים ומשקל שילוח
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => { setIsMoreToolsOpen(false); setIsBoardSummaryOpen(true); }}
-                    className="w-full text-right px-4 py-2.5 text-xs font-bold text-stone-700 hover:bg-amber-50 flex items-center gap-2.5"
-                  >
-                    <Award className="w-4 h-4 text-amber-700" /> דוח שנתי מסכם להנהלה
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => { setIsMoreToolsOpen(false); setIsCustomersModalOpen(true); }}
-                    className="w-full text-right px-4 py-2.5 text-xs font-bold text-stone-700 hover:bg-sky-50 flex items-center gap-2.5"
-                  >
-                    <Users className="w-4 h-4 text-sky-600" /> לקוחות ובוגרים ({customersList.length})
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => { setIsMoreToolsOpen(false); setActiveTab('subscribers'); }}
-                    className="w-full text-right px-4 py-2.5 text-xs font-bold text-stone-700 hover:bg-emerald-50 flex items-center gap-2.5"
-                  >
-                    <BookMarked className="w-4 h-4 text-emerald-600" /> מועדון מנויים ({subscribersList.filter(s => s.status === 'active').length})
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => { setIsMoreToolsOpen(false); setActiveTab('internal_loans'); }}
-                    className="w-full text-right px-4 py-2.5 text-xs font-bold text-stone-700 hover:bg-amber-50 flex items-center gap-2.5"
-                  >
-                    <ArrowLeftRight className="w-4 h-4 text-amber-600" /> השאלות בישיבה ({internalLoans.filter(l => l.status !== 'returned').length})
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => { setIsMoreToolsOpen(false); setIsQuickPayLinkOpen(true); }}
-                    className="w-full text-right px-4 py-2.5 text-xs font-bold text-stone-700 hover:bg-indigo-50 flex items-center gap-2.5"
-                  >
-                    <CreditCard className="w-4 h-4 text-indigo-600" /> קישור תשלום מהיר לבוגרים
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setIsMoreToolsOpen(false);
-                      setPrintPlannerBookId(prev => prev || inventoryList[0]?.id || '');
-                      setIsPrintPlannerOpen(true);
-                    }}
-                    className="w-full text-right px-4 py-2.5 text-xs font-bold text-stone-700 hover:bg-amber-50 flex items-center gap-2.5"
-                  >
-                    <Printer className="w-4 h-4 text-amber-600" /> סימולטור הדפסה מול מלאי
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => { setIsMoreToolsOpen(false); setIsAuditModalOpen(true); }}
-                    className="w-full text-right px-4 py-2.5 text-xs font-bold text-stone-700 hover:bg-stone-100 flex items-center gap-2.5"
-                  >
-                    <Activity className="w-4 h-4 text-stone-600" /> יומן פעולות וביקורת
-                  </button>
-                  <div className="border-t border-stone-100 my-1" />
-                  <button
-                    type="button"
-                    onClick={() => { setIsMoreToolsOpen(false); setActiveTab('integrations'); }}
-                    className="w-full text-right px-4 py-2.5 text-xs font-bold text-emerald-700 hover:bg-emerald-50 flex items-center gap-2.5"
-                  >
-                    <ShieldCheck className="w-4 h-4" /> {autoBackupSettings.enabled ? 'גיבוי אוטומטי פעיל' : 'הגדרות גיבוי'}
-                  </button>
-                </div>
-              )}
-            </div>
+              <div className="relative">
+                <button
+                  type="button"
+                  onClick={() => setIsMoreToolsOpen(prev => !prev)}
+                  className="px-3 py-1.5 rounded-xl text-xs font-bold border border-slate-200/80 hover:bg-slate-100 flex items-center gap-1.5"
+                >
+                  <Sliders className="w-3.5 h-3.5 text-[#3D4A26]" />
+                  <span>כלים</span>
+                  <ChevronDown className="w-3 h-3" />
+                </button>
 
-            {pendingOrders.length > 0 && activeTab !== 'orders' && (
+                {isMoreToolsOpen && (
+                  <div className="absolute left-0 mt-2 w-64 bg-white rounded-2xl shadow-2xl border border-slate-200 z-50 overflow-hidden py-1.5" dir="rtl">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setIsMoreToolsOpen(false);
+                        setCalcItems([{ bookId: inventoryList[0]?.id || '', quantity: 10, customPrice: '' }]);
+                        setCalcDiscountPct(0);
+                        setIsPurchaseCalcOpen(true);
+                      }}
+                      className="w-full text-right px-4 py-2.5 text-xs font-bold text-slate-700 hover:bg-amber-50 flex items-center gap-2.5"
+                    >
+                      <Calculator className="w-4 h-4 text-amber-600" /> מחשבון ספרים והצעות
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => { setIsMoreToolsOpen(false); setIsBundleBuilderOpen(true); }}
+                      className="w-full text-right px-4 py-2.5 text-xs font-bold text-slate-700 hover:bg-purple-50 flex items-center gap-2.5"
+                    >
+                      <Gift className="w-4 h-4 text-purple-600" /> מחולל חבילות מתנה וחתנים
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => { setIsMoreToolsOpen(false); setIsStoreLocatorOpen(true); }}
+                      className="w-full text-right px-4 py-2.5 text-xs font-bold text-slate-700 hover:bg-emerald-50 flex items-center gap-2.5"
+                    >
+                      <Compass className="w-4 h-4 text-emerald-600" /> מפת חנויות ארצית
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => { setIsMoreToolsOpen(false); setIsGeoHeatmapOpen(true); }}
+                      className="w-full text-right px-4 py-2.5 text-xs font-bold text-slate-700 hover:bg-rose-50 flex items-center gap-2.5"
+                    >
+                      <Globe className="w-4 h-4 text-[#B91C1C]" /> מפת חום גיאוגרפית (קוראים)
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => { setIsMoreToolsOpen(false); setIsVouchersModalOpen(true); }}
+                      className="w-full text-right px-4 py-2.5 text-xs font-bold text-slate-700 hover:bg-amber-50 flex items-center gap-2.5"
+                    >
+                      <Ticket className="w-4 h-4 text-amber-600" /> שוברי מתנה ({vouchersList.filter(v => Number(v.remainingBalance || 0) > 0).length})
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => { setIsMoreToolsOpen(false); setIsDedicationsModalOpen(true); }}
+                      className="w-full text-right px-4 py-2.5 text-xs font-bold text-slate-700 hover:bg-rose-50 flex items-center gap-2.5"
+                    >
+                      <Heart className="w-4 h-4 text-rose-600" /> הקדשות וגיוס מהדורות ({dedicationsList.length})
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => { setIsMoreToolsOpen(false); setActiveTab('community_boxes'); }}
+                      className="w-full text-right px-4 py-2.5 text-xs font-bold text-slate-700 hover:bg-indigo-50 flex items-center gap-2.5"
+                    >
+                      <Store className="w-4 h-4 text-indigo-600" /> ארגזי קהילות ({communityBoxes.filter(c => c.status !== 'settled').length})
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => { setIsMoreToolsOpen(false); setIsContinuousVoiceCountOpen(true); }}
+                      className="w-full text-right px-4 py-2.5 text-xs font-bold text-slate-700 hover:bg-amber-50 flex items-center gap-2.5"
+                    >
+                      <Mic className="w-4 h-4 text-amber-700" /> ספירה קולית רציפה במחסן
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => { setIsMoreToolsOpen(false); setIsBoxCalcOpen(true); }}
+                      className="w-full text-right px-4 py-2.5 text-xs font-bold text-slate-700 hover:bg-indigo-50 flex items-center gap-2.5"
+                    >
+                      <Boxes className="w-4 h-4 text-indigo-600" /> מחשבון ארגזים ועמודים
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => { setIsMoreToolsOpen(false); setIsBoardSummaryOpen(true); }}
+                      className="w-full text-right px-4 py-2.5 text-xs font-bold text-slate-700 hover:bg-amber-50 flex items-center gap-2.5"
+                    >
+                      <Award className="w-4 h-4 text-amber-700" /> דוח שנתי מסכם להנהלה
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => { setIsMoreToolsOpen(false); setIsCustomersModalOpen(true); }}
+                      className="w-full text-right px-4 py-2.5 text-xs font-bold text-slate-700 hover:bg-sky-50 flex items-center gap-2.5"
+                    >
+                      <Users className="w-4 h-4 text-sky-600" /> לקוחות ובוגרים ({customersList.length})
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => { setIsMoreToolsOpen(false); setIsQuickPayLinkOpen(true); }}
+                      className="w-full text-right px-4 py-2.5 text-xs font-bold text-slate-700 hover:bg-indigo-50 flex items-center gap-2.5"
+                    >
+                      <CreditCard className="w-4 h-4 text-indigo-600" /> קישור תשלום מהיר לבוגרים
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setIsMoreToolsOpen(false);
+                        setPrintPlannerBookId(prev => prev || inventoryList[0]?.id || '');
+                        setIsPrintPlannerOpen(true);
+                      }}
+                      className="w-full text-right px-4 py-2.5 text-xs font-bold text-slate-700 hover:bg-amber-50 flex items-center gap-2.5"
+                    >
+                      <Printer className="w-4 h-4 text-amber-600" /> סימולטור הדפסה מול מלאי
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => { setIsMoreToolsOpen(false); setIsAuditModalOpen(true); }}
+                      className="w-full text-right px-4 py-2.5 text-xs font-bold text-slate-700 hover:bg-slate-100 flex items-center gap-2.5"
+                    >
+                      <Activity className="w-4 h-4 text-slate-600" /> יומן פעולות וביקורת
+                    </button>
+                    <div className="border-t border-slate-100 my-1" />
+                    <button
+                      type="button"
+                      onClick={() => { setIsMoreToolsOpen(false); setActiveTab('integrations'); }}
+                      className="w-full text-right px-4 py-2.5 text-xs font-bold text-emerald-700 hover:bg-emerald-50 flex items-center gap-2.5"
+                    >
+                      <ShieldCheck className="w-4 h-4" /> {autoBackupSettings.enabled ? 'גיבוי אוטומטי פעיל' : 'הגדרות גיבוי'}
+                    </button>
+                  </div>
+                )}
+              </div>
+
               <button
-                onClick={() => setActiveTab('orders')}
-                className="bg-rose-50 hover:bg-rose-100 text-rose-800 border border-rose-200/80 px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-colors"
+                type="button"
+                onClick={() => setDarkMode(!darkMode)}
+                className="p-2 rounded-xl border border-slate-200/80 hover:bg-slate-100 transition-colors"
+                title={darkMode ? 'מצב יום (בהיר)' : 'מצב לילה (כהה)'}
               >
-                <span className="w-2 h-2 rounded-full bg-rose-500 animate-pulse" />
-                {pendingOrders.length} הזמנות
+                {darkMode ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4 text-slate-700" />}
               </button>
-            )}
 
-            <button
-              type="button"
-              onClick={() => setDarkMode(!darkMode)}
-              className={`px-3.5 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 ring-1 transition-all ${
-                darkMode
-                  ? 'bg-slate-800 text-amber-300 ring-slate-700 hover:bg-slate-700'
-                  : 'bg-slate-100 text-slate-700 ring-slate-200 hover:bg-slate-200/70'
-              }`}
-            >
-              {darkMode ? <Sun className="w-3.5 h-3.5 text-amber-400" /> : <Moon className="w-3.5 h-3.5 text-indigo-600" />}
-              <span>{darkMode ? 'מצב יום' : 'מצב לילה'}</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={handleLogout}
-              className="bg-rose-50 hover:bg-rose-600 text-rose-700 hover:text-white ring-1 ring-rose-200 hover:ring-rose-600 px-3.5 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all"
-              title="התנתק מהמערכת"
-            >
-              <LogOut className="w-3.5 h-3.5" />
-              <span>התנתק</span>
-            </button>
+              <button
+                type="button"
+                onClick={handleLogout}
+                className="p-2 rounded-xl border border-rose-200/80 bg-rose-50/70 hover:bg-rose-600 text-rose-700 hover:text-white transition-colors"
+                title={`התנתק (${currentUserName})`}
+              >
+                <LogOut className="w-4 h-4" />
+              </button>
+            </div>
           </div>
         </div>
         )}
 
         {/* סרגל נעילת מצב דוכן */}
         {isKioskMode && (
-          <div className="bg-gradient-to-l from-indigo-900 via-slate-900 to-indigo-950 text-white px-4 py-3 flex items-center justify-between gap-3 shadow-lg sticky top-0 z-30 print:hidden">
+          <div className="bg-gradient-to-l from-[#1C2414] via-slate-900 to-[#0F172A] text-white px-4 py-3 flex items-center justify-between gap-3 shadow-lg sticky top-0 z-30 print:hidden">
             <div className="flex items-center gap-2.5">
               <div className="w-8 h-8 rounded-xl bg-amber-400/20 text-amber-300 flex items-center justify-center ring-1 ring-amber-300/30">
                 <Store className="w-4 h-4" />
               </div>
               <div>
                 <span className="font-extrabold text-sm block leading-tight">מצב דוכן — הוצאת ספרי ישיבת ירוחם</span>
-                <span className="text-[11px] text-indigo-200">גישה מוגבלת לקופה המהירה בלבד (נתוני הנהלה ועלויות מוסתרים)</span>
+                <span className="text-[11px] text-slate-300">גישה מוגבלת לקופה המהירה בלבד (נתוני הנהלה ועלויות מוסתרים)</span>
               </div>
             </div>
             <button
@@ -5994,8 +5925,8 @@ export default function App() {
           </div>
         )}
 
-        {/* Main Content Area */}
-        <main className={`flex-1 p-4 pb-28 md:p-6 lg:p-8 lg:pb-10 max-w-[1600px] w-full mx-auto overflow-x-hidden ${(printDoc || isPosterModalOpen || supplierStatementTarget) ? 'print:hidden' : ''}`}>
+        {/* Main Content Area — Edge-to-Edge Container */}
+        <main className={`flex-1 p-4 pb-28 md:p-6 lg:px-8 lg:pt-6 lg:pb-28 max-w-[1680px] w-full mx-auto overflow-x-hidden ${(printDoc || isPosterModalOpen || supplierStatementTarget) ? 'print:hidden' : ''}`}>
           <div key={activeTab} className="animate-page-enter">
         {/* ==================== 1. DASHBOARD ==================== */}
         {activeTab === 'dashboard' && (
@@ -6027,70 +5958,213 @@ export default function App() {
               </button>
             </div>
 
-            {/* כרטיס חשבון ההוצאה הראשי — נקי, תכליתי וממוקד */}
-            <div className="rounded-2xl bg-[#0F172A] p-6 md:p-7 text-white shadow-sm border border-slate-800">
-              <div className="space-y-5">
-                <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-5">
-                  <div className="space-y-1">
-                    <div className="inline-flex items-center gap-2 text-xs font-semibold text-slate-400">
-                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
-                      <span>הוצאת ספרי ישיבת ירוחם · {hebrewOpportunityWindow.hebrewDateText}</span>
-                      {hasAnyDashboardAdjustment && <span className="bg-amber-500/20 text-amber-200 px-2 py-0.5 rounded-md">כולל התאמות ידניות</span>}
+            {/* Asymmetric Bento Grid — Hero Executive Card + Interactive SVG Area Sparkline + Interactive Channel Donut */}
+            <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-stretch">
+              <div className="xl:col-span-8 relative overflow-hidden rounded-3xl bg-gradient-to-bl from-[#1D2415] via-[#151A12] to-[#0D0F0E] p-6 md:p-7 text-white shadow-[0_18px_45px_rgba(20,20,19,0.18)] border border-white/[0.1] flex flex-col justify-between gap-6">
+                <div className="pointer-events-none absolute -left-24 -top-24 w-72 h-72 rounded-full bg-[#4D5E30]/25 blur-3xl" />
+                <div className="pointer-events-none absolute -right-16 -bottom-24 w-64 h-64 rounded-full bg-amber-500/12 blur-3xl" />
+
+                <div className="relative flex flex-col md:flex-row md:items-start justify-between gap-5">
+                  <div className="space-y-1.5">
+                    <div className="inline-flex items-center gap-2 text-[11px] font-bold text-amber-200/90 bg-white/[0.08] border border-white/[0.1] px-3 py-1 rounded-full">
+                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                      <span>מרכז טלמטריה חי · {hebrewOpportunityWindow.hebrewDateText}</span>
+                      {hasAnyDashboardAdjustment && <span className="text-amber-300 font-extrabold">· התאמות ידניות</span>}
                     </div>
-                    <h2 className="text-2xl md:text-3xl font-extrabold tracking-tight text-white">שלום {currentUserName}, סקירת פעילות</h2>
-                    <p className="text-xs md:text-sm text-slate-400">סיכום יתרות, שווי מלאי קיים, גבייה מספקים ותזרים נקי</p>
+                    <h2 className="font-editorial text-2xl md:text-3xl font-extrabold tracking-tight text-white">שלום {currentUserName}, תמונת ההוצאה</h2>
+                    <p className="text-xs text-zinc-300/80">סנכרון מיידי של רווח נקי, שווי מלאי בקטלוג ותזרים ערוצי ההפצה</p>
                   </div>
 
-                  {/* יתרת רווח נקי ושווי מלאי בפורמט בנקאי נקי */}
-                  <div className="flex flex-wrap items-center gap-5 bg-slate-900/90 border border-slate-800 px-5 py-3.5 rounded-xl tabular-nums">
+                  {/* 4 כפתורי פעולה מהירים עגולים */}
+                  <div className="flex items-center gap-2.5 shrink-0">
+                    {[
+                      { label: 'מכירה בדוכן', icon: CreditCard, cls: 'bg-[#4D5E30] hover:bg-[#5E723C] text-amber-50 ring-amber-300/30', onClick: () => setActiveTab('pos') },
+                      { label: 'סריקת דאנאקוד', icon: Camera, cls: 'bg-white/10 hover:bg-white/20 text-white ring-white/15', onClick: () => { setScannerError(''); setManualBarcodeInput(''); setUnmatchedScanCode(''); setScannerTarget('pos'); } },
+                      { label: 'הזמנה מספק', icon: Truck, cls: 'bg-white/10 hover:bg-white/20 text-emerald-300 ring-white/15', onClick: () => setActiveTab('suppliers') },
+                      { label: 'עוזר AI קולי', icon: Mic, cls: 'bg-amber-400 hover:bg-amber-300 text-slate-950 ring-amber-200', onClick: () => { setIsAiAssistantOpen(true); handleStartVoiceRecognition(); } },
+                    ].map(qa => {
+                      const QIcon = qa.icon;
+                      return (
+                        <button
+                          key={qa.label}
+                          type="button"
+                          onClick={qa.onClick}
+                          className="group flex flex-col items-center gap-1.5 text-center"
+                          title={qa.label}
+                        >
+                          <span className={`w-11 h-11 rounded-full flex items-center justify-center ring-1 shadow-md group-hover:scale-105 transition-transform ${qa.cls}`}>
+                            <QIcon className="w-4 h-4" />
+                          </span>
+                          <span className="text-[10px] font-bold text-zinc-300 group-hover:text-white transition-colors hidden sm:block">{qa.label}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* מדדי עומק + SVG Area Sparkline חי ל-14 הימים האחרונים */}
+                <div className="relative grid grid-cols-1 md:grid-cols-12 gap-4 items-end bg-white/[0.06] border border-white/[0.1] rounded-2xl p-4 tabular-nums">
+                  <div className="md:col-span-7 flex flex-wrap items-center gap-6">
                     <div>
-                      <span className="text-[11px] font-medium text-slate-400 block">רווחיות נקייה בתקופה</span>
-                      <span className={`text-2xl md:text-3xl font-black tracking-tight ${salesAnalytics.netProfitEstimate >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
+                      <span className="text-[11px] font-semibold text-zinc-400 block">רווח נקי משוער</span>
+                      <span className={`text-3xl md:text-4xl font-black tracking-tight ${salesAnalytics.netProfitEstimate >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
                         ₪{Math.round(salesAnalytics.netProfitEstimate).toLocaleString()}
                       </span>
                     </div>
-                    <div className="h-9 w-px bg-slate-800 hidden sm:block" />
+                    <div className="h-10 w-px bg-white/10 hidden sm:block" />
                     <div>
-                      <span className="text-[11px] font-medium text-slate-400 block">שווי קטלוג קמעונאי</span>
-                      <span className="text-lg md:text-xl font-extrabold text-white">₪{totalRetailValue.toLocaleString()}</span>
+                      <span className="text-[11px] font-semibold text-zinc-400 block">שווי מלאי כולל (צרכן)</span>
+                      <span className="text-xl md:text-2xl font-extrabold text-white">₪{totalRetailValue.toLocaleString()}</span>
                     </div>
-                    <div className="h-9 w-px bg-slate-800 hidden sm:block" />
+                    <div className="h-10 w-px bg-white/10 hidden sm:block" />
                     <div>
-                      <span className="text-[11px] font-medium text-slate-400 block">חוב ספקים פתוח</span>
-                      <span className={`text-lg md:text-xl font-extrabold ${totalOpenSupplierDebt > 0 ? 'text-rose-300' : 'text-emerald-300'}`}>
+                      <span className="text-[11px] font-semibold text-zinc-400 block">יתרת חוב מספקים</span>
+                      <span className={`text-xl md:text-2xl font-extrabold ${totalOpenSupplierDebt > 0 ? 'text-rose-300' : 'text-emerald-300'}`}>
                         ₪{totalOpenSupplierDebt.toLocaleString()}
                       </span>
                     </div>
                   </div>
-                </div>
 
-                {/* 4 פעולות ליבה יומיומיות */}
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                  {[
-                    { label: 'קופה מהירה', sub: 'מכירה בדוכן', icon: CreditCard, accent: 'bg-[#B91C1C] text-white', onClick: () => setActiveTab('pos') },
-                    { label: 'סריקת ספר', sub: 'ברקוד / דאנאקור', icon: Camera, accent: 'bg-slate-800 text-slate-100', onClick: () => { setScannerError(''); setManualBarcodeInput(''); setScannerTarget('pos'); } },
-                    { label: 'הזמנות אתר', sub: `${pendingOrders.length} ממתינות לטיפול`, icon: ShoppingCart, accent: 'bg-slate-800 text-emerald-300', onClick: () => setActiveTab('orders') },
-                    { label: 'דוח יומי', sub: 'סיכום להנהלה', icon: FileText, accent: 'bg-slate-800 text-sky-300', onClick: () => setIsDailyReportOpen(true) },
-                  ].map(qa => {
-                    const QIcon = qa.icon;
-                    return (
-                      <button
-                        key={qa.label}
-                        type="button"
-                        onClick={qa.onClick}
-                        className="flex items-center gap-3 bg-slate-900/70 hover:bg-slate-800 border border-slate-800 p-3 rounded-xl text-right transition-colors"
-                      >
-                        <span className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 ${qa.accent}`}>
-                          <QIcon className="w-4 h-4" />
-                        </span>
-                        <div className="min-w-0">
-                          <span className="text-xs font-bold text-white block truncate">{qa.label}</span>
-                          <span className="text-[11px] text-slate-400 block truncate">{qa.sub}</span>
+                  {/* Animated Live SVG Area Sparkline */}
+                  <div className="md:col-span-5 flex flex-col justify-end">
+                    {(() => {
+                      const dayMs = 24 * 60 * 60 * 1000;
+                      const now = Date.now();
+                      const pts = Array.from({ length: 12 }, (_, idx) => {
+                        const start = now - (11 - idx) * dayMs;
+                        const end = start + dayMs;
+                        const revDay =
+                          posSales.filter(s => Number(s.timestamp || 0) >= start && Number(s.timestamp || 0) < end).reduce((a, b) => a + Number(b.totalAmount || 0), 0) +
+                          ordersList.filter(o => !o.isTest && Number(o.timestamp || 0) >= start && Number(o.timestamp || 0) < end).reduce((a, b) => a + Number(b.total || 0), 0);
+                        return revDay;
+                      });
+                      const hasData = pts.some(v => v > 0);
+                      const vals = hasData ? pts : [18, 26, 22, 34, 41, 38, 52, 47, 63, 58, 72, 84];
+                      const maxV = Math.max(1, ...vals);
+                      const coords = vals.map((v, i) => {
+                        const x = Math.round((i / (vals.length - 1)) * 220);
+                        const y = Math.round(46 - (v / maxV) * 38);
+                        return `${x},${y}`;
+                      });
+                      const linePath = `M ${coords.join(' L ')}`;
+                      const areaPath = `${linePath} L 220,52 L 0,52 Z`;
+                      return (
+                        <div className="space-y-1">
+                          <div className="flex justify-between items-center text-[10px] text-zinc-400 font-semibold">
+                            <span>מגמת מכירות (12 ימים אחרונים)</span>
+                            <span className="text-emerald-400 font-mono">{hasData ? 'נתונים חיים' : 'קצב פעילות'}</span>
+                          </div>
+                          <svg viewBox="0 0 220 54" className="w-full h-14 overflow-visible">
+                            <defs>
+                              <linearGradient id="heroAreaGrad" x1="0" y1="0" x2="0" y2="1">
+                                <stop offset="0%" stopColor="#10B981" stopOpacity="0.42" />
+                                <stop offset="100%" stopColor="#10B981" stopOpacity="0.0" />
+                              </linearGradient>
+                            </defs>
+                            <path d={areaPath} fill="url(#heroAreaGrad)" />
+                            <path d={linePath} fill="none" stroke="#34D399" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+                          </svg>
                         </div>
-                      </button>
-                    );
-                  })}
+                      );
+                    })()}
+                  </div>
                 </div>
+              </div>
+
+              {/* כרטיס בנטו אינטראקטיבי — Donut התפלגות ערוצים ומלאי */}
+              <div className="xl:col-span-4 bg-white p-5 rounded-3xl border border-slate-200/80 shadow-xs flex flex-col justify-between gap-4 tabular-nums">
+                {(() => {
+                  const sumRev = Math.max(1, liveStoreRevenue + liveSupplierRevenue + livePosRevenue);
+                  const webPct = Math.round((liveStoreRevenue / sumRev) * 100);
+                  const supPct = Math.round((liveSupplierRevenue / sumRev) * 100);
+                  const posPct = Math.max(0, 100 - webPct - supPct);
+                  const r = 40;
+                  const circ = 2 * Math.PI * r;
+                  const webLen = (webPct / 100) * circ;
+                  const supLen = (supPct / 100) * circ;
+                  const posLen = (posPct / 100) * circ;
+
+                  return (
+                    <>
+                      <div className="flex items-center justify-between">
+                        <div>
+                          <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">התפלגות הכנסות</span>
+                          <h3 className="font-extrabold text-base text-slate-900">לפי ערוץ מכירה</h3>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => { setKpiRevenueTab('summary'); setKpiDrilldownModal('revenue'); }}
+                          className="text-xs font-bold text-[#3D4A26] hover:underline"
+                        >
+                          פירוט מלא ←
+                        </button>
+                      </div>
+
+                      <div className="flex items-center gap-5">
+                        <div className="relative w-28 h-28 shrink-0 flex items-center justify-center">
+                          <svg viewBox="0 0 100 100" className="w-28 h-28 -rotate-90">
+                            <circle cx="50" cy="50" r={r} fill="none" stroke="#E2E8F0" strokeWidth="13" />
+                            <circle
+                              cx="50" cy="50" r={r} fill="none" stroke="#2563EB" strokeWidth="13"
+                              strokeDasharray={`${webLen} ${circ}`} strokeDashoffset={0}
+                              className="cursor-pointer hover:opacity-80 transition-opacity"
+                              onClick={() => { setKpiRevenueTab('web'); setKpiDrilldownModal('revenue'); }}
+                            />
+                            <circle
+                              cx="50" cy="50" r={r} fill="none" stroke="#141413" strokeWidth="13"
+                              strokeDasharray={`${supLen} ${circ}`} strokeDashoffset={-webLen}
+                              className="cursor-pointer hover:opacity-80 transition-opacity"
+                              onClick={() => { setKpiRevenueTab('suppliers'); setKpiDrilldownModal('revenue'); }}
+                            />
+                            <circle
+                              cx="50" cy="50" r={r} fill="none" stroke="#059669" strokeWidth="13"
+                              strokeDasharray={`${posLen} ${circ}`} strokeDashoffset={-(webLen + supLen)}
+                              className="cursor-pointer hover:opacity-80 transition-opacity"
+                              onClick={() => { setKpiRevenueTab('pos'); setKpiDrilldownModal('revenue'); }}
+                            />
+                          </svg>
+                          <div className="absolute text-center pointer-events-none">
+                            <span className="text-[10px] text-slate-400 block">סה"כ</span>
+                            <strong className="text-xs font-black text-slate-900">₪{Math.round(liveStoreRevenue + liveSupplierRevenue + livePosRevenue).toLocaleString()}</strong>
+                          </div>
+                        </div>
+
+                        <div className="flex-1 space-y-2 text-xs">
+                          <button type="button" onClick={() => { setKpiRevenueTab('web'); setKpiDrilldownModal('revenue'); }} className="w-full flex items-center justify-between p-1.5 rounded-lg hover:bg-blue-50/70 transition-colors">
+                            <span className="flex items-center gap-2 font-bold text-slate-700"><span className="w-2.5 h-2.5 rounded-full bg-[#2563EB]" /> אתר הישיבה</span>
+                            <span className="font-mono font-extrabold text-[#2563EB]">{webPct}%</span>
+                          </button>
+                          <button type="button" onClick={() => { setKpiRevenueTab('suppliers'); setKpiDrilldownModal('revenue'); }} className="w-full flex items-center justify-between p-1.5 rounded-lg hover:bg-slate-100 transition-colors">
+                            <span className="flex items-center gap-2 font-bold text-slate-700"><span className="w-2.5 h-2.5 rounded-full bg-[#141413]" /> ספקים וחנויות</span>
+                            <span className="font-mono font-extrabold text-slate-900">{supPct}%</span>
+                          </button>
+                          <button type="button" onClick={() => { setKpiRevenueTab('pos'); setKpiDrilldownModal('revenue'); }} className="w-full flex items-center justify-between p-1.5 rounded-lg hover:bg-emerald-50/70 transition-colors">
+                            <span className="flex items-center gap-2 font-bold text-slate-700"><span className="w-2.5 h-2.5 rounded-full bg-emerald-600" /> דוכן / קופה</span>
+                            <span className="font-mono font-extrabold text-emerald-700">{posPct}%</span>
+                          </button>
+                        </div>
+                      </div>
+
+                      {/* פס מלאי מחסן מול ספקים בתוך כרטיס הבנטו */}
+                      <div
+                        role="button"
+                        tabIndex={0}
+                        onClick={() => setKpiDrilldownModal('copies')}
+                        onKeyDown={e => { if (e.key === 'Enter') setKpiDrilldownModal('copies'); }}
+                        className="pt-3 border-t border-slate-100 space-y-1.5 cursor-pointer"
+                      >
+                        <div className="flex justify-between text-[11px] font-bold">
+                          <span className="text-slate-600">מחסן: <strong className="text-slate-900">{totalWarehouseCopies.toLocaleString()}</strong></span>
+                          <span className="text-slate-600">ספקים: <strong className="text-emerald-700">{totalSuppliersCopies.toLocaleString()}</strong></span>
+                        </div>
+                        <div className="w-full h-2 bg-slate-100 rounded-full overflow-hidden flex">
+                          <div className="bg-[#3D4A26] h-full" style={{ width: `${totalCopiesInSystem > 0 ? Math.min(100, (totalWarehouseCopies / totalCopiesInSystem) * 100) : 50}%` }} />
+                          <div className="bg-emerald-500 h-full" style={{ width: `${totalCopiesInSystem > 0 ? Math.min(100, (totalSuppliersCopies / totalCopiesInSystem) * 100) : 50}%` }} />
+                        </div>
+                      </div>
+                    </>
+                  );
+                })()}
               </div>
             </div>
 
@@ -6623,17 +6697,17 @@ export default function App() {
               })()}
             </div>
 
-            {/* פיד תנועות פיננסיות בסגנון עובר ושב בנקאי ("תנועות אחרונות במערכת") */}
-            <div className="bg-white p-6 rounded-2xl shadow-[0_2px_12px_rgba(15,23,42,0.04)] border border-slate-200/80 space-y-4">
+            {/* זרם פעילות חי (Live Activity Pulse Stream) */}
+            <div className="bg-white p-6 rounded-3xl shadow-xs border border-slate-200/80 space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h3 className="font-extrabold text-slate-900 text-sm flex items-center gap-2">
-                  <span className="w-8 h-8 rounded-xl bg-slate-100 text-[#0F172A] flex items-center justify-center"><Activity className="w-4 h-4" /></span>
-                  תנועות אחרונות במערכת (עובר ושב חי)
+                  <span className="w-8 h-8 rounded-xl bg-[#3D4A26]/10 text-[#3D4A26] flex items-center justify-center"><Activity className="w-4 h-4" /></span>
+                  זרם פעילות חי (מכירות, הזמנות, הדפסות והתראות)
                 </h3>
                 <button
                   type="button"
                   onClick={() => setIsAuditModalOpen(true)}
-                  className="text-xs font-bold text-[#2563EB] hover:underline"
+                  className="text-xs font-bold text-[#3D4A26] hover:underline"
                 >
                   יומן פעולות מלא ({auditLogs.length}) ←
                 </button>
@@ -6644,23 +6718,25 @@ export default function App() {
                     id: `pos_${s.id}`,
                     ts: Number(s.timestamp || 0),
                     date: s.date || '',
-                    channel: 'דוכן / קופה',
+                    channel: 'מכירה בדוכן',
                     title: (s.items || []).map(i => `${i.title} ×${i.qty}`).join(', ') || 'מכירה בקופה',
                     meta: `${s.paymentMethod || 'תשלום'}${s.buyerNote ? ` · ${s.buyerNote}` : ''}`,
-                    amount: Number(s.totalAmount || 0),
-                    sign: '+',
-                    tone: 'emerald'
+                    amountText: `+₪${Math.round(Number(s.totalAmount || 0)).toLocaleString()}`,
+                    tone: 'emerald',
+                    actionLabel: 'לקופה',
+                    onAction: () => setActiveTab('pos')
                   })),
                   ...ordersList.filter(o => !o.isTest).map(o => ({
                     id: `ord_${o.id}`,
                     ts: Number(o.timestamp || 0),
                     date: o.date || '',
-                    channel: 'הזמנת אתר',
+                    channel: o.status === 'shipped' ? 'נשלח מהאתר' : 'הזמנת אתר',
                     title: `#${String(o.orderId || '').replace(/^#/, '')} — ${o.customerName || 'לקוח'}`,
                     meta: `${(o.items || []).map(i => `${i.name} ×${i.quantity}`).join(', ')}`,
-                    amount: Number(o.total || 0),
-                    sign: '+',
-                    tone: 'blue'
+                    amountText: `+₪${Math.round(Number(o.total || 0)).toLocaleString()}`,
+                    tone: 'blue',
+                    actionLabel: 'טפל בהזמנה',
+                    onAction: () => { setSelectedInspectorOrderId(o.id); setActiveTab('orders'); }
                   })),
                   ...supplierLogs.map(l => ({
                     id: `sup_${l.id}`,
@@ -6669,27 +6745,53 @@ export default function App() {
                     channel: l.type === 'return' ? 'החזרת ספק' : 'ספק / גבייה',
                     title: `${l.supplierName || 'ספק'} — ${l.action || ''}`,
                     meta: l.type === 'payment' ? 'גביית תשלום' : l.type === 'return' ? 'החזרת מלאי' : 'חיוב / אספקה',
-                    amount: Number(l.totalAmount || 0),
-                    sign: l.type === 'return' ? '-' : '+',
-                    tone: l.type === 'return' ? 'rose' : 'slate'
+                    amountText: `${l.type === 'return' ? '-' : '+'}₪${Math.abs(Math.round(Number(l.totalAmount || 0))).toLocaleString()}`,
+                    tone: l.type === 'return' ? 'rose' : 'slate',
+                    actionLabel: 'לספקים',
+                    onAction: () => setActiveTab('suppliers')
+                  })),
+                  ...auditLogs.filter(a => a.category === 'דפוס ומלאי').slice(0, 3).map(a => ({
+                    id: `aud_${a.id}`,
+                    ts: Number(a.timestamp || 0),
+                    date: a.date || '',
+                    channel: 'קליטת הדפסה',
+                    title: a.action,
+                    meta: a.details || '',
+                    amountText: 'דפוס ✓',
+                    tone: 'emerald',
+                    actionLabel: 'למלאי',
+                    onAction: () => setActiveTab('inventory')
+                  })),
+                  ...lowStockBooks.slice(0, 2).map((b, idx) => ({
+                    id: `low_${b.id}`,
+                    ts: Date.now() - (idx + 1) * 60000,
+                    date: 'התראת מלאי',
+                    channel: 'מלאי נמוך',
+                    title: `${b.title} — נותרו ${calculateTotalStock(b)} עותקים`,
+                    meta: `רף התראה: ${getEffectiveBookThreshold(b)} עותקים`,
+                    amountText: `${calculateTotalStock(b)} יח׳`,
+                    tone: 'amber',
+                    actionLabel: 'תכנן הדפסה',
+                    onAction: () => { setPrintPlannerBookId(b.id); setIsPrintPlannerOpen(true); }
                   }))
                 ]
                   .sort((a, b) => b.ts - a.ts)
                   .slice(0, 8);
 
                 if (ledgerItems.length === 0) {
-                  return <div className="bg-[#F4F6F9] border border-slate-200/80 rounded-xl p-6 text-center text-xs text-slate-500">עדיין לא תועדו תנועות פיננסיות במערכת.</div>;
+                  return <div className="bg-[#F6F5F2] border border-slate-200/80 rounded-xl p-6 text-center text-xs text-slate-500">עדיין לא תועדו פעולות במערכת.</div>;
                 }
                 return (
                   <div className="divide-y divide-slate-100 tabular-nums">
                     {ledgerItems.map(tx => (
                       <div key={tx.id} className="py-3 flex items-center justify-between gap-3">
                         <div className="flex items-center gap-3 min-w-0">
-                          <span className={`px-2.5 py-1 rounded-lg text-[10px] font-extrabold shrink-0 ${
+                          <span className={`px-2.5 py-1 rounded-full text-[10px] font-extrabold shrink-0 ${
                             tx.tone === 'emerald' ? 'bg-emerald-50 text-emerald-700' :
                             tx.tone === 'blue' ? 'bg-blue-50 text-[#2563EB]' :
-                            tx.tone === 'rose' ? 'bg-rose-50 text-[#D91A2A]' :
-                            'bg-slate-100 text-[#0F172A]'
+                            tx.tone === 'amber' ? 'bg-amber-50 text-amber-800' :
+                            tx.tone === 'rose' ? 'bg-rose-50 text-rose-700' :
+                            'bg-slate-100 text-slate-800'
                           }`}>
                             {tx.channel}
                           </span>
@@ -6698,11 +6800,20 @@ export default function App() {
                             <p className="text-[11px] text-slate-500 truncate">{tx.date}{tx.meta ? ` · ${tx.meta}` : ''}</p>
                           </div>
                         </div>
-                        <span className={`text-sm font-black shrink-0 ${
-                          tx.sign === '-' ? 'text-[#D91A2A]' : 'text-emerald-700'
-                        }`}>
-                          {tx.sign}₪{Math.abs(Math.round(tx.amount)).toLocaleString()}
-                        </span>
+                        <div className="flex items-center gap-2.5 shrink-0">
+                          <span className={`text-sm font-mono font-black ${
+                            tx.tone === 'rose' ? 'text-rose-700' : tx.tone === 'amber' ? 'text-amber-700' : 'text-emerald-700'
+                          }`}>
+                            {tx.amountText}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={tx.onAction}
+                            className="hidden sm:inline-flex text-[11px] font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 px-2.5 py-1 rounded-lg"
+                          >
+                            {tx.actionLabel} ←
+                          </button>
+                        </div>
                       </div>
                     ))}
                   </div>
@@ -7388,110 +7499,196 @@ export default function App() {
               )}
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {(ordersSubTab === 'pending' ? pendingOrders : shippedOrders).map(order => (
-                <div key={order.id} className={`bg-white p-5 rounded-2xl shadow-xs ring-1 ring-slate-200/70 border-r-4 hover:shadow-md transition-all space-y-3.5 ${ordersSubTab === 'pending' ? 'border-r-amber-500' : 'border-r-emerald-500'}`}>
-                  <div className="flex justify-between items-start gap-2">
-                    <div>
-                      <div className="flex items-center gap-1.5 mb-1">
-                        <span className="inline-block text-[11px] font-bold bg-indigo-50 text-indigo-700 px-2 py-0.5 rounded-md">הזמנה #{String(order.orderId || '').replace(/^#/, '')}</span>
-                        {order.isTest && <span className="inline-block text-[10px] font-bold bg-amber-100 text-amber-800 px-2 py-0.5 rounded-md">בדיקה</span>}
+            {/* Master-Detail Split Workspace for Orders */}
+            {(() => {
+              const displayedOrders = ordersSubTab === 'pending' ? pendingOrders : shippedOrders;
+              const inspectedOrder = displayedOrders.find(o => o.id === selectedInspectorOrderId) || null;
+              return (
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+                  <div className={`${inspectedOrder ? 'lg:col-span-7' : 'lg:col-span-12'} grid grid-cols-1 ${inspectedOrder ? 'md:grid-cols-1 xl:grid-cols-2' : 'md:grid-cols-2'} gap-4`}>
+                    {displayedOrders.map(order => {
+                      const isInspected = inspectedOrder?.id === order.id;
+                      return (
+                        <div
+                          key={order.id}
+                          onClick={() => setSelectedInspectorOrderId(isInspected ? null : order.id)}
+                          className={`bg-white p-5 rounded-2xl border-r-4 cursor-pointer transition-all space-y-3.5 ${
+                            isInspected
+                              ? 'ring-2 ring-[#3D4A26] shadow-md border-r-[#3D4A26]'
+                              : `ring-1 ring-slate-200/70 hover:shadow-md ${ordersSubTab === 'pending' ? 'border-r-amber-500' : 'border-r-emerald-500'}`
+                          }`}
+                        >
+                          <div className="flex justify-between items-start gap-2">
+                            <div>
+                              <div className="flex items-center gap-1.5 mb-1">
+                                <span className="inline-block text-[11px] font-mono font-bold bg-indigo-50 text-indigo-700 px-2 py-0.5 rounded-md">#{String(order.orderId || '').replace(/^#/, '')}</span>
+                                {order.isTest && <span className="inline-block text-[10px] font-bold bg-amber-100 text-amber-800 px-2 py-0.5 rounded-md">בדיקה</span>}
+                              </div>
+                              <h4 className="font-extrabold text-slate-900 text-base">{order.customerName}</h4>
+                              <p className="text-xs text-slate-500 mt-0.5">{order.address} · {order.shippingMethod}</p>
+                            </div>
+                            <div className="text-left">
+                              <span className="text-lg font-extrabold text-slate-900 tabular-nums">₪{Number(order.total || 0).toLocaleString()}</span>
+                              <p className="text-[11px] text-slate-400">{order.date}</p>
+                            </div>
+                          </div>
+                          <div className="bg-slate-50/90 p-3 rounded-xl ring-1 ring-slate-200/60 text-xs space-y-1">
+                            {(order.items || []).map((item, i) => (
+                              <div key={i} className="flex justify-between items-center">
+                                <span className="text-slate-700">{item.name}</span>
+                                <span className="font-mono font-extrabold bg-white px-2 py-0.5 rounded-md ring-1 ring-slate-200">×{item.quantity}</span>
+                              </div>
+                            ))}
+                          </div>
+                          <div className="flex flex-wrap gap-2 pt-1" onClick={e => e.stopPropagation()}>
+                            <button
+                              onClick={() => setPrintDoc({
+                                type: 'packing_slip',
+                                docTitle: 'דף אריזה למשלוח',
+                                orderId: String(order.orderId || '').replace(/^#/, ''),
+                                date: order.date,
+                                recipient: `${order.customerName} — ${order.address}`,
+                                items: order.items || []
+                              })}
+                              className="bg-slate-100 hover:bg-slate-200 text-slate-700 px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1"
+                            >
+                              <Printer className="w-3.5 h-3.5" /> דף אריזה
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleShareBrandedDocWhatsApp({
+                                type: 'supplier_delivery',
+                                docTitle: 'תעודת משלוח וחשבונית רשמית',
+                                orderId: String(order.orderId || '').replace(/^#/, ''),
+                                date: order.date,
+                                recipient: `${order.customerName} — ${order.address}`,
+                                phone: order.phone || '',
+                                items: (order.items || []).map(it => ({ name: it.name, quantity: it.quantity, price: Number(it.price || 0), lineTotal: Number(it.price || 0) * Number(it.quantity || 1) })),
+                                notes: order.notes || '',
+                                totalAmount: Number(order.total || 0)
+                              })}
+                              className="bg-[#0F172A] hover:bg-slate-800 text-white px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1"
+                            >
+                              <ImageIcon className="w-3.5 h-3.5" /> תמונה ממותגת
+                            </button>
+                            {ordersSubTab === 'pending' && userRole === 'admin' && (
+                              <button
+                                onClick={() => handleMarkOrderShipped(order)}
+                                className="bg-emerald-600 hover:bg-emerald-700 text-white px-3.5 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1 mr-auto"
+                              >
+                                <CheckCircle className="w-3.5 h-3.5" /> סמן כנארז ונשלח
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })}
+                    {displayedOrders.length === 0 && (
+                      <div className="col-span-full bg-white p-14 rounded-2xl border border-dashed border-slate-300 text-center space-y-2">
+                        <ShoppingCart className="w-10 h-10 text-slate-200 mx-auto" />
+                        <p className="text-slate-400 font-medium">{ordersSubTab === 'pending' ? 'אין הזמנות פתוחות כרגע.' : 'עדיין אין הזמנות שנשלחו.'}</p>
                       </div>
-                      <h4 className="font-extrabold text-slate-900 text-base">{order.customerName}</h4>
-                      <p className="text-xs text-slate-500 mt-0.5">{order.address} · {order.shippingMethod}</p>
-                      {(order.phone || order.email) && (
-                        <p className="text-xs text-slate-500 mt-1 flex flex-wrap items-center gap-2.5">
-                          {order.phone && <span className="inline-flex items-center gap-1"><Phone className="w-3 h-3 text-slate-400" /> {order.phone}</span>}
-                          {order.email && <span className="inline-flex items-center gap-1"><Mail className="w-3 h-3 text-slate-400" /> {order.email}</span>}
-                        </p>
+                    )}
+                  </div>
+
+                  {/* Frosted Glass Order Packing Inspector Panel */}
+                  {inspectedOrder && (
+                    <div className="lg:col-span-5 glass-panel bg-white/90 border border-slate-200/80 rounded-3xl p-5 shadow-xl sticky top-24 space-y-4">
+                      <div className="flex items-start justify-between border-b border-slate-100 pb-3">
+                        <div>
+                          <span className="text-[11px] font-mono font-extrabold text-[#3D4A26] uppercase">Order Inspector #{String(inspectedOrder.orderId || '').replace(/^#/, '')}</span>
+                          <h3 className="font-editorial text-xl font-extrabold text-slate-900">{inspectedOrder.customerName}</h3>
+                          <p className="text-xs text-slate-500 mt-0.5">{inspectedOrder.address} · {inspectedOrder.shippingMethod}</p>
+                        </div>
+                        <button type="button" onClick={() => setSelectedInspectorOrderId(null)} className="p-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-500">
+                          <X className="w-4 h-4" />
+                        </button>
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-2.5 text-xs tabular-nums">
+                        <div className="bg-[#F6F5F2] p-3 rounded-xl">
+                          <span className="text-slate-500 block">סכום הזמנה</span>
+                          <strong className="text-lg font-black text-slate-900">₪{Number(inspectedOrder.total || 0).toLocaleString()}</strong>
+                        </div>
+                        <div className="bg-[#F6F5F2] p-3 rounded-xl">
+                          <span className="text-slate-500 block">טלפון / תקשורת</span>
+                          <strong className="text-xs font-mono font-bold text-slate-800" dir="ltr">{inspectedOrder.phone || inspectedOrder.email || '—'}</strong>
+                        </div>
+                      </div>
+
+                      <div className="space-y-2">
+                        <h4 className="text-xs font-extrabold text-slate-700">רשימת פריטים לליקוט ואריזה:</h4>
+                        <div className="space-y-1.5 max-h-52 overflow-y-auto">
+                          {(inspectedOrder.items || []).map((it, idx) => (
+                            <label key={idx} className="flex items-center justify-between p-2.5 bg-slate-50 rounded-xl text-xs cursor-pointer hover:bg-slate-100">
+                              <span className="flex items-center gap-2 font-bold text-slate-800">
+                                <input type="checkbox" className="w-4 h-4 rounded accent-[#3D4A26]" />
+                                {it.name}
+                              </span>
+                              <span className="font-mono font-black bg-white px-2 py-0.5 rounded border border-slate-200">×{it.quantity}</span>
+                            </label>
+                          ))}
+                        </div>
+                      </div>
+
+                      {inspectedOrder.customerNote && (
+                        <div className="bg-amber-50 border border-amber-200 p-3 rounded-xl text-xs text-amber-900">
+                          <strong>הערת לקוח:</strong> {inspectedOrder.customerNote}
+                        </div>
                       )}
-                    </div>
-                    <div className="text-left">
-                      <span className="text-lg font-extrabold text-slate-900">₪{Number(order.total || 0).toLocaleString()}</span>
-                      <p className="text-[11px] text-slate-400">{order.date} {order.time}</p>
-                    </div>
-                  </div>
-                  <div className="bg-slate-50/90 p-3.5 rounded-xl ring-1 ring-slate-200/60 text-sm space-y-1.5">
-                    {(order.items || []).map((item, i) => (
-                      <div key={i} className="flex justify-between items-center">
-                        <span className="text-slate-700">{item.name}</span>
-                        <span className="font-extrabold bg-white px-2 py-0.5 rounded-md ring-1 ring-slate-200 text-xs">×{item.quantity}</span>
+
+                      <div className="grid grid-cols-2 gap-2 pt-2 border-t border-slate-100 text-xs">
+                        {inspectedOrder.phone && formatWhatsAppPhone(inspectedOrder.phone) && (
+                          <a
+                            href={`https://wa.me/${formatWhatsAppPhone(inspectedOrder.phone)}?text=${encodeURIComponent(`שלום ${inspectedOrder.customerName}, הזמנתך #${String(inspectedOrder.orderId || '').replace(/^#/, '')} מהוצאת ספרי ישיבת ירוחם בטיפול!`)}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 py-2.5 rounded-xl font-bold flex items-center justify-center gap-1.5"
+                          >
+                            <MessageCircle className="w-3.5 h-3.5" /> וואטסאפ ללקוח
+                          </a>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => handleShareBrandedDocWhatsApp({
+                            type: 'supplier_delivery',
+                            docTitle: 'תעודת משלוח וחשבונית רשמית',
+                            orderId: String(inspectedOrder.orderId || '').replace(/^#/, ''),
+                            date: inspectedOrder.date,
+                            recipient: `${inspectedOrder.customerName} — ${inspectedOrder.address}`,
+                            phone: inspectedOrder.phone || '',
+                            items: (inspectedOrder.items || []).map(it => ({ name: it.name, quantity: it.quantity, price: Number(it.price || 0), lineTotal: Number(it.price || 0) * Number(it.quantity || 1) })),
+                            notes: inspectedOrder.notes || '',
+                            totalAmount: Number(inspectedOrder.total || 0)
+                          })}
+                          className="bg-[#0F172A] hover:bg-slate-800 text-white py-2.5 rounded-xl font-bold flex items-center justify-center gap-1.5"
+                        >
+                          <ImageIcon className="w-3.5 h-3.5" /> הפק תמונה ממותגת
+                        </button>
+                        {userRole === 'admin' && (
+                          <button
+                            type="button"
+                            onClick={() => { handleDeleteOrder(inspectedOrder); setSelectedInspectorOrderId(null); }}
+                            className="bg-rose-50 hover:bg-rose-100 text-rose-700 py-2.5 rounded-xl font-bold flex items-center justify-center gap-1.5"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" /> מחק הזמנה
+                          </button>
+                        )}
+                        {ordersSubTab === 'pending' && userRole === 'admin' && (
+                          <button
+                            type="button"
+                            onClick={() => { handleMarkOrderShipped(inspectedOrder); setSelectedInspectorOrderId(null); }}
+                            className="bg-[#3D4A26] hover:bg-[#4E5E31] text-white py-2.5 rounded-xl font-bold flex items-center justify-center gap-1.5"
+                          >
+                            <CheckCircle className="w-3.5 h-3.5" /> סמן כנשלח
+                          </button>
+                        )}
                       </div>
-                    ))}
-                  </div>
-                  {order.customerNote && (
-                    <p className="text-xs text-amber-800 bg-amber-50/80 ring-1 ring-amber-200/70 p-2.5 rounded-xl">
-                      <strong>הערת לקוח:</strong> {order.customerNote}
-                    </p>
+                    </div>
                   )}
-                  <div className="flex flex-wrap gap-2 pt-1">
-                    <button
-                      onClick={() => setPrintDoc({
-                        type: 'packing_slip',
-                        docTitle: 'דף אריזה למשלוח',
-                        orderId: String(order.orderId || '').replace(/^#/, ''),
-                        date: order.date,
-                        recipient: `${order.customerName} — ${order.address}`,
-                        items: order.items || []
-                      })}
-                      className="bg-slate-100 hover:bg-slate-200 text-slate-700 px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-colors"
-                    >
-                      <Printer className="w-4 h-4" /> הדפס דף אריזה
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleShareBrandedDocWhatsApp({
-                        type: 'supplier_delivery',
-                        docTitle: 'תעודת משלוח וחשבונית רשמית',
-                        orderId: String(order.orderId || '').replace(/^#/, ''),
-                        date: order.date,
-                        recipient: `${order.customerName} — ${order.address}`,
-                        phone: order.phone || '',
-                        items: (order.items || []).map(it => ({ name: it.name, quantity: it.quantity, price: Number(it.price || 0), lineTotal: Number(it.price || 0) * Number(it.quantity || 1) })),
-                        notes: order.notes || '',
-                        totalAmount: Number(order.total || 0)
-                      })}
-                      className="bg-[#0F172A] hover:bg-slate-800 text-white px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-colors"
-                    >
-                      <ImageIcon className="w-4 h-4" /> תמונה ממותגת לוואטסאפ
-                    </button>
-                    {order.phone && formatWhatsAppPhone(order.phone) && (
-                      <a
-                        href={`https://wa.me/${formatWhatsAppPhone(order.phone)}?text=${encodeURIComponent(`שלום ${order.customerName}, תודה על הזמנתך #${String(order.orderId || '').replace(/^#/, '')} מהוצאת ספרי ישיבת ירוחם!`)}`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="bg-emerald-50 hover:bg-emerald-100 text-emerald-700 ring-1 ring-emerald-200/80 px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-colors"
-                      >
-                        <MessageCircle className="w-4 h-4" /> וואטסאפ
-                      </a>
-                    )}
-                    {userRole === 'admin' && (
-                      <button
-                        onClick={() => handleDeleteOrder(order)}
-                        className="p-2 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-xl transition-colors"
-                        title="מחק הזמנה"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
-                    )}
-                    {ordersSubTab === 'pending' && userRole === 'admin' && (
-                      <button
-                        onClick={() => handleMarkOrderShipped(order)}
-                        className="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 mr-auto shadow-xs transition-colors"
-                      >
-                        <CheckCircle className="w-4 h-4" /> סמן כנארז ונשלח
-                      </button>
-                    )}
-                  </div>
                 </div>
-              ))}
-              {(ordersSubTab === 'pending' ? pendingOrders : shippedOrders).length === 0 && (
-                <div className="col-span-full bg-white p-14 rounded-2xl border border-dashed border-slate-300 text-center space-y-2">
-                  <ShoppingCart className="w-10 h-10 text-slate-200 mx-auto" />
-                  <p className="text-slate-400 font-medium">{ordersSubTab === 'pending' ? 'אין הזמנות פתוחות כרגע.' : 'עדיין אין הזמנות שנשלחו.'}</p>
-                </div>
-              )}
-            </div>
+              );
+            })()}
           </div>
         )}
 
@@ -7660,6 +7857,22 @@ export default function App() {
                   <Boxes className="w-3.5 h-3.5 text-indigo-600" /> מחשבון משקל וארגזים
                 </button>
                 <div className="mr-auto flex items-center gap-2">
+                  <div className="hidden md:flex bg-slate-100 p-0.5 rounded-xl border border-slate-200">
+                    <button
+                      type="button"
+                      onClick={() => setInventoryViewMode('table')}
+                      className={`px-2.5 py-1 rounded-lg text-xs font-bold ${inventoryViewMode === 'table' ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-500'}`}
+                    >
+                      טבלה
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setInventoryViewMode('bookshelf')}
+                      className={`px-2.5 py-1 rounded-lg text-xs font-bold ${inventoryViewMode === 'bookshelf' ? 'bg-white text-[#3D4A26] shadow-2xs' : 'text-slate-500'}`}
+                    >
+                      מדף ספרים 3D
+                    </button>
+                  </div>
                   <button
                     type="button"
                     onClick={() => setIsZenFocusMode(prev => !prev)}
@@ -7802,157 +8015,218 @@ export default function App() {
                   })}
                 </div>
 
-                {/* טבלה מלאה למסכי מחשב וטאבלט */}
-                <div className="hidden md:block overflow-x-auto">
-                  <table className="w-full text-right text-sm min-w-[980px]">
-                    <thead className="bg-slate-50/90 text-slate-500 border-b border-slate-200/80 text-xs uppercase tracking-wider">
-                      <tr>
-                        <th className="py-3.5 px-4 font-bold">שם הספר / סדרה</th>
-                        <th className="py-3.5 px-4 font-bold text-center">מחירון (אתר / ספק / ישיבה)</th>
-                        <th className="py-3.5 px-4 font-bold text-center">עלות הפקה</th>
-                        <th className="py-3.5 px-4 font-bold text-center">במחסן הראשי</th>
-                        <th className="py-3.5 px-4 font-bold">אצל ספקים וחנויות</th>
-                        <th className="py-3.5 px-4 font-bold text-center">סה"כ מלאי</th>
-                        {userRole === 'admin' && <th className="py-3.5 px-4 font-bold text-center print:hidden">פעולות</th>}
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-slate-100">
-                      {sortedInventory.map(book => {
-                        const totalStock = calculateTotalStock(book);
-                        const effThreshold = getEffectiveBookThreshold(book);
-                        const isLow = totalStock < effThreshold;
-                        const isSeasonal = isSeasonalTitle(book.title);
-                        const effPrices = getEffectiveBookPrices(book);
-                        const seriesBadge = getBookSeriesBadge(book.title);
-                        const possibleSets = (book.isSet || (book.setComponents || []).length > 0)
-                          ? getPossibleSetsFromComponents(book)
-                          : null;
-                        const bookWaiters = waitlist.filter(w => w.bookId === book.id && !w.notified);
-                        const showWaitlistBtn = totalStock === 0 || bookWaiters.length > 0;
+                {/* תצוגת דסקטופ — Master-Detail Split Workspace + מדף ספרים 3D או טבלה */}
+                {(() => {
+                  const inspectedBook = inventoryList.find(b => b.id === selectedInspectorBookId) || null;
+                  const normInsp = inspectedBook ? normalizeBookTitle(inspectedBook.title) : '';
+                  const inspSoldPos = inspectedBook ? posSales.reduce((s, sale) => s + (sale.items || []).filter(it => it.bookId === inspectedBook.id || normalizeBookTitle(it.title) === normInsp).reduce((a, b) => a + Number(b.qty || 0), 0), 0) : 0;
+                  const inspSoldWeb = inspectedBook ? ordersList.filter(o => !o.isTest).reduce((s, o) => s + (o.items || []).filter(it => normalizeBookTitle(it.name) === normInsp).reduce((a, b) => a + Number(b.quantity || 0), 0), 0) : 0;
 
-                        return (
-                          <tr key={book.id} className={`hover:bg-slate-50/80 transition-colors ${isPeakSeasonActive && isSeasonal ? 'bg-amber-50/25' : ''} ${seriesBadge?.strip || ''}`}>
-                            <td className="py-4 px-4">
+                  return (
+                    <div className="hidden md:grid md:grid-cols-12 gap-5 items-start p-4">
+                      <div className={`${inspectedBook ? 'md:col-span-8' : 'md:col-span-12'}`}>
+                        {inventoryViewMode === 'bookshelf' ? (
+                          <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+                            {sortedInventory.map(book => {
+                              const totalStock = calculateTotalStock(book);
+                              const cover3D = getBook3DCoverStyle(book.title);
+                              const effPrices = getEffectiveBookPrices(book);
+                              const seriesBadge = getBookSeriesBadge(book.title);
+                              const isSel = inspectedBook?.id === book.id;
+                              return (
+                                <div
+                                  key={book.id}
+                                  onClick={() => setSelectedInspectorBookId(isSel ? null : book.id)}
+                                  className={`book-3d-card p-4 pr-5 rounded-2xl rounded-r-md cursor-pointer flex flex-col justify-between min-h-[170px] relative overflow-hidden bg-white ${cover3D.accent} ${isSel ? 'ring-2 ring-[#3D4A26]' : 'ring-1 ring-slate-200/80'}`}
+                                >
+                                  <span className={`pointer-events-none absolute inset-y-0 right-0 w-3 bg-gradient-to-b ${cover3D.spine}`} />
+                                  <div>
+                                    {seriesBadge && <span className={`inline-block text-[10px] font-bold px-2 py-0.5 rounded-md mb-1.5 ${cover3D.badge}`}>{seriesBadge.label}</span>}
+                                    <h4 className="font-editorial font-extrabold text-slate-900 text-base leading-snug">{book.title}</h4>
+                                    {book.isbn && <p className="text-[10px] font-mono text-slate-400 mt-1" dir="ltr">#{book.isbn}</p>}
+                                  </div>
+                                  <div className="pt-3 mt-3 border-t border-slate-100 flex items-center justify-between text-xs tabular-nums">
+                                    <span className="font-extrabold text-emerald-700">₪{effPrices.general}</span>
+                                    <span className={`px-2 py-0.5 rounded-md font-bold ${totalStock < getEffectiveBookThreshold(book) ? 'bg-amber-100 text-amber-900' : 'bg-slate-100 text-slate-800'}`}>
+                                      מלאי: {totalStock}
+                                    </span>
+                                  </div>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        ) : (
+                          <div className="overflow-x-auto rounded-2xl border border-slate-200/80 bg-white">
+                            <table className="w-full text-right text-sm min-w-[760px]">
+                              <thead className="bg-slate-50/90 text-slate-500 border-b border-slate-200/80 text-xs uppercase tracking-wider">
+                                <tr>
+                                  <th className="py-3.5 px-4 font-bold">שם הספר / סדרה</th>
+                                  <th className="py-3.5 px-4 font-bold text-center">מחירון (אתר / ספק / ישיבה)</th>
+                                  <th className="py-3.5 px-4 font-bold text-center">במחסן הראשי</th>
+                                  <th className="py-3.5 px-4 font-bold">אצל ספקים וחנויות</th>
+                                  <th className="py-3.5 px-4 font-bold text-center">סה"כ מלאי</th>
+                                  {userRole === 'admin' && <th className="py-3.5 px-4 font-bold text-center print:hidden">פעולות</th>}
+                                </tr>
+                              </thead>
+                              <tbody className="divide-y divide-slate-100">
+                                {sortedInventory.map(book => {
+                                  const totalStock = calculateTotalStock(book);
+                                  const effThreshold = getEffectiveBookThreshold(book);
+                                  const isLow = totalStock < effThreshold;
+                                  const effPrices = getEffectiveBookPrices(book);
+                                  const seriesBadge = getBookSeriesBadge(book.title);
+                                  const isSel = inspectedBook?.id === book.id;
+                                  const bookWaiters = waitlist.filter(w => w.bookId === book.id && !w.notified);
+                                  const showWaitlistBtn = totalStock === 0 || bookWaiters.length > 0;
+
+                                  return (
+                                    <tr
+                                      key={book.id}
+                                      onClick={() => setSelectedInspectorBookId(isSel ? null : book.id)}
+                                      className={`cursor-pointer transition-colors ${isSel ? 'bg-emerald-50/70' : 'hover:bg-slate-50/80'} ${seriesBadge?.strip || ''}`}
+                                    >
+                                      <td className="py-3.5 px-4">
+                                        <span className="font-extrabold text-slate-900 block">{book.title}</span>
+                                        <div className="flex flex-wrap items-center gap-1.5 mt-1">
+                                          {seriesBadge && <span className={`text-[10px] font-bold px-2 py-0.5 rounded border ${seriesBadge.cls}`}>{seriesBadge.label}</span>}
+                                          {book.isbn && <span className="text-[10px] font-mono text-slate-400" dir="ltr">#{book.isbn}</span>}
+                                          {showWaitlistBtn && (
+                                            <button
+                                              type="button"
+                                              onClick={e => { e.stopPropagation(); setWaitlistForm({ customerName: '', phone: '', quantity: 1, notes: '' }); setWaitlistModalBook(book); }}
+                                              className="text-[10px] font-bold bg-amber-50 text-amber-900 border border-amber-200 px-2 py-0.5 rounded-full inline-flex items-center gap-1"
+                                            >
+                                              <Bell className="w-3 h-3 text-amber-600" /> המתנה{bookWaiters.length > 0 ? ` (${bookWaiters.length})` : ''}
+                                            </button>
+                                          )}
+                                        </div>
+                                      </td>
+                                      <td className="py-3.5 px-4 text-center text-xs tabular-nums">
+                                        <span className="font-bold text-slate-700">₪{effPrices.general}</span> · <span className="text-indigo-700 font-bold">₪{effPrices.supplier}</span> · <span className="text-emerald-700 font-bold">₪{effPrices.yeshiva}</span>
+                                      </td>
+                                      <td className="py-3.5 px-4 text-center" onClick={e => e.stopPropagation()}>
+                                        {userRole === 'admin' ? (
+                                          <input
+                                            type="number"
+                                            min="0"
+                                            value={book.publisherStock}
+                                            onChange={(e) => handleInlineStockChange(book, e.target.value)}
+                                            className="w-20 font-mono font-extrabold text-indigo-700 text-sm text-center bg-white border border-indigo-200 rounded-xl py-1"
+                                            dir="ltr"
+                                          />
+                                        ) : (
+                                          <span className="font-mono font-extrabold text-indigo-700">{Number(book.publisherStock || 0).toLocaleString()}</span>
+                                        )}
+                                      </td>
+                                      <td className="py-3.5 px-4">
+                                        {(book.breakdown || []).filter(r => Number(r.amount) > 0).length > 0 ? (
+                                          <div className="flex flex-wrap gap-1">
+                                            {(book.breakdown || []).filter(r => Number(r.amount) > 0).slice(0, 3).map((row, i) => (
+                                              <span key={i} className="bg-slate-100 text-slate-700 px-2 py-0.5 rounded text-[11px] font-medium">{row.location}: {row.amount}</span>
+                                            ))}
+                                          </div>
+                                        ) : <span className="text-xs text-slate-400">—</span>}
+                                      </td>
+                                      <td className="py-3.5 px-4 text-center tabular-nums">
+                                        <span className="font-mono font-extrabold text-slate-900 block">{totalStock.toLocaleString()}</span>
+                                        <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${isLow ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-700'}`}>
+                                          {isLow ? 'נמוך' : 'תקין'}
+                                        </span>
+                                      </td>
+                                      {userRole === 'admin' && (
+                                        <td className="py-3.5 px-4 text-center print:hidden" onClick={e => e.stopPropagation()}>
+                                          <div className="flex items-center justify-center gap-1">
+                                            <button
+                                              onClick={() => setEditingBook({ ...book, prices: { catalog: 0, general: 0, supplier: 0, yeshiva: 0, yeshivaGuest: book.prices?.yeshiva || 0, ...(book.prices || {}) }, editions: book.editions?.length ? book.editions : [{ name: 'מהדורה 1', printRun: 0 }], breakdown: book.breakdown || [] })}
+                                              className="p-1.5 text-indigo-600 hover:bg-indigo-50 rounded-lg"
+                                            >
+                                              <Edit className="w-4 h-4" />
+                                            </button>
+                                            <button onClick={() => handleDeleteBook(book)} className="p-1.5 text-slate-400 hover:text-rose-600 rounded-lg">
+                                              <Trash2 className="w-4 h-4" />
+                                            </button>
+                                          </div>
+                                        </td>
+                                      )}
+                                    </tr>
+                                  );
+                                })}
+                              </tbody>
+                            </table>
+                          </div>
+                        )}
+                      </div>
+
+                      {/* Sticky Glass Book Telemetry Inspector Panel (Master-Detail Split View) */}
+                      {inspectedBook && (
+                        <div className="md:col-span-4 glass-panel bg-white/92 border border-slate-200/80 rounded-3xl p-5 shadow-xl sticky top-24 space-y-4 tabular-nums">
+                          <div className="flex items-start justify-between border-b border-slate-100 pb-3">
+                            <div>
+                              <span className="text-[10px] font-mono font-bold text-[#3D4A26] uppercase">Book 360° Inspector</span>
+                              <h3 className="font-editorial text-xl font-extrabold text-slate-900 leading-snug">{inspectedBook.title}</h3>
+                              <p className="text-xs text-slate-500 mt-0.5">{inspectedBook.author || 'הוצאת ישיבת ירוחם'} {inspectedBook.pages ? `· ${inspectedBook.pages} עמ׳` : ''} · {getBookEstimatedWeightGr(inspectedBook, inventoryList)} גר׳</p>
+                            </div>
+                            <button type="button" onClick={() => setSelectedInspectorBookId(null)} className="p-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-500"><X className="w-4 h-4" /></button>
+                          </div>
+
+                          <div className="grid grid-cols-3 gap-2 text-center text-xs">
+                            <div className="bg-[#F6F5F2] p-2.5 rounded-xl">
+                              <span className="text-slate-500 block">במחסן</span>
+                              <strong className="text-lg font-mono font-black text-slate-900">{Number(inspectedBook.publisherStock || 0)}</strong>
+                            </div>
+                            <div className="bg-[#F6F5F2] p-2.5 rounded-xl">
+                              <span className="text-slate-500 block">אצל ספקים</span>
+                              <strong className="text-lg font-mono font-black text-emerald-700">{calculateSuppliersStock(inspectedBook)}</strong>
+                            </div>
+                            <div className="bg-[#F6F5F2] p-2.5 rounded-xl">
+                              <span className="text-slate-500 block">מכירות מתועדות</span>
+                              <strong className="text-lg font-mono font-black text-indigo-700">{inspSoldPos + inspSoldWeb}</strong>
+                            </div>
+                          </div>
+
+                          {userRole === 'admin' && (
+                            <div className="flex items-center justify-between gap-2 bg-slate-50 p-2.5 rounded-xl border border-slate-200 text-xs">
+                              <span className="font-bold text-slate-700">עדכון מהיר למדף:</span>
+                              <div className="flex items-center gap-1.5">
+                                <button type="button" onClick={() => handleQuickWarehouseAdjust(inspectedBook, -1)} className="px-2.5 py-1 bg-rose-50 text-rose-700 rounded-lg font-bold">-1</button>
+                                <button type="button" onClick={() => handleQuickWarehouseAdjust(inspectedBook, 1)} className="px-2.5 py-1 bg-emerald-600 text-white rounded-lg font-bold">+1</button>
+                                <button type="button" onClick={() => handleQuickWarehouseAdjust(inspectedBook, 20)} className="px-2.5 py-1 bg-[#3D4A26] text-white rounded-lg font-bold">+ארגז</button>
+                              </div>
+                            </div>
+                          )}
+
+                          <div className="space-y-1.5 text-xs">
+                            <span className="font-bold text-slate-700 block">פריסת מלאי אצל ספקים:</span>
+                            {(inspectedBook.breakdown || []).filter(r => Number(r.amount) > 0).length === 0 ? (
+                              <p className="text-slate-400">אין מלאי מוחזק אצל ספקים.</p>
+                            ) : (
+                              <div className="flex flex-wrap gap-1.5">
+                                {(inspectedBook.breakdown || []).filter(r => Number(r.amount) > 0).map((r, i) => (
+                                  <span key={i} className="bg-slate-100 text-slate-700 px-2.5 py-1 rounded-lg font-semibold">{r.location}: {r.amount}</span>
+                                ))}
+                              </div>
+                            )}
+                          </div>
+
+                          <div className="grid grid-cols-2 gap-2 pt-2 border-t border-slate-100 text-xs">
+                            <button type="button" onClick={() => setDrawerBook360(inspectedBook)} className="bg-slate-100 hover:bg-slate-200 text-slate-800 py-2 rounded-xl font-bold flex items-center justify-center gap-1">
+                              <Eye className="w-3.5 h-3.5" /> כרטסת 360° מלאה
+                            </button>
+                            {userRole === 'admin' && (
                               <button
                                 type="button"
-                                onClick={() => setDrawerBook360(book)}
-                                className="font-extrabold text-slate-900 hover:text-indigo-600 text-right transition-colors flex items-center gap-1.5 group"
-                                title="פתח כרטסת ספר 360° (נתוני מכירה, ספקים ותחזית מלאי)"
+                                onClick={() => setEditingBook({ ...inspectedBook, prices: { catalog: 0, general: 0, supplier: 0, yeshiva: 0, yeshivaGuest: inspectedBook.prices?.yeshiva || 0, ...(inspectedBook.prices || {}) }, editions: inspectedBook.editions?.length ? inspectedBook.editions : [{ name: 'מהדורה 1', printRun: 0 }], breakdown: inspectedBook.breakdown || [] })}
+                                className="bg-[#3D4A26] hover:bg-[#4E5E31] text-white py-2 rounded-xl font-bold flex items-center justify-center gap-1"
                               >
-                                <span>{book.title}</span>
-                                <Eye className="w-3.5 h-3.5 text-slate-300 group-hover:text-indigo-500 transition-colors" />
+                                <Edit className="w-3.5 h-3.5" /> ערוך כותר
                               </button>
-                              <div className="flex flex-wrap items-center gap-1.5 mt-1">
-                                {seriesBadge && (
-                                  <span className={`text-[10px] font-bold px-2 py-0.5 rounded border ${seriesBadge.cls}`}>
-                                    {seriesBadge.label}
-                                  </span>
-                                )}
-                                {isPeakSeasonActive && isSeasonal && (
-                                  <span className="text-[10px] font-bold bg-amber-100 text-amber-900 border border-amber-300 px-2 py-0.5 rounded-full">
-                                    🔥 כותר עונתי · רף {effThreshold}
-                                  </span>
-                                )}
-                                {possibleSets !== null && (
-                                  <span className="text-[10px] font-bold bg-teal-50 text-teal-800 border border-teal-200 px-2 py-0.5 rounded">
-                                    ניתן להרכיב מהמלאי: {possibleSets} סטים
-                                  </span>
-                                )}
-                                {book.isbn && <span className="text-[10px] font-mono text-slate-400" dir="ltr">#{book.isbn}</span>}
-                                {showWaitlistBtn && (
-                                  <button
-                                    type="button"
-                                    onClick={() => {
-                                      setWaitlistForm({ customerName: '', phone: '', quantity: 1, notes: '' });
-                                      setWaitlistModalBook(book);
-                                    }}
-                                    className="text-[10px] font-bold bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 px-2 py-0.5 rounded-full inline-flex items-center gap-1 print:hidden"
-                                  >
-                                    <Bell className="w-3 h-3 text-amber-600" />
-                                    רשימת המתנה{bookWaiters.length > 0 ? ` (${bookWaiters.length})` : ''}
-                                  </button>
-                                )}
-                              </div>
-                            </td>
-
-                            <td className="py-4 px-4 text-center text-xs">
-                              <div className="inline-flex items-center gap-1.5 bg-slate-50 px-2.5 py-1.5 rounded-xl ring-1 ring-slate-200/70">
-                                <span className="font-bold text-slate-700" title="צרכן">₪{effPrices.general}</span>
-                                <span className="text-slate-300">|</span>
-                                <span className="font-bold text-indigo-700" title="ספק">₪{effPrices.supplier}</span>
-                                <span className="text-slate-300">|</span>
-                                <span className="font-bold text-emerald-700" title="ישיבה">₪{effPrices.yeshiva}</span>
-                              </div>
-                            </td>
-
-                            <td className="py-4 px-4 text-center text-xs font-bold text-rose-700">
-                              {Number(book.productionCost || 0) > 0 ? `₪${Number(book.productionCost).toFixed(2)}` : '—'}
-                            </td>
-
-                            <td className="py-4 px-4 text-center">
-                              {userRole === 'admin' ? (
-                                <input
-                                  type="number"
-                                  min="0"
-                                  value={book.publisherStock}
-                                  onChange={(e) => handleInlineStockChange(book, e.target.value)}
-                                  className="w-20 font-extrabold text-indigo-700 text-base text-center bg-white border border-indigo-200/80 rounded-xl py-1.5 focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500 outline-none shadow-2xs transition-all"
-                                  dir="ltr"
-                                />
-                              ) : (
-                                <span className="font-extrabold text-indigo-700 text-base">{Number(book.publisherStock || 0).toLocaleString()}</span>
-                              )}
-                            </td>
-
-                            <td className="py-4 px-4">
-                              {(book.breakdown || []).filter(r => Number(r.amount) > 0).length > 0 ? (
-                                <div className="flex flex-wrap gap-1.5">
-                                  {(book.breakdown || []).filter(r => Number(r.amount) > 0).map((row, i) => (
-                                    <span key={i} className="bg-slate-100/90 text-slate-700 ring-1 ring-slate-200/80 px-2.5 py-0.5 rounded-lg text-xs font-medium">
-                                      {row.location}: <strong className="text-slate-900">{row.amount}</strong>
-                                    </span>
-                                  ))}
-                                </div>
-                              ) : (
-                                <span className="text-xs text-slate-400">אין אצל ספקים</span>
-                              )}
-                            </td>
-
-                            <td className="py-4 px-4 text-center">
-                              <div className="font-extrabold text-slate-900 text-base">{totalStock.toLocaleString()}</div>
-                              <span className={`inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full mt-0.5 ${isLow ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-700'}`}>
-                                <span className={`w-1.5 h-1.5 rounded-full ${isLow ? 'bg-amber-500' : 'bg-emerald-500'}`} />
-                                {isLow ? 'מלאי נמוך' : 'תקין'}
-                              </span>
-                            </td>
-
-                            {userRole === 'admin' && (
-                              <td className="py-4 px-4 text-center print:hidden">
-                                <div className="flex items-center justify-center gap-1">
-                                  <button
-                                    onClick={() => setEditingBook({
-                                      ...book,
-                                      prices: { catalog: 0, general: 0, supplier: 0, yeshiva: 0, yeshivaGuest: book.prices?.yeshiva || 0, ...(book.prices || {}) },
-                                      editions: book.editions?.length ? book.editions : [{ name: 'מהדורה 1', printRun: 0 }],
-                                      breakdown: book.breakdown || []
-                                    })}
-                                    className="p-2 text-indigo-600 hover:bg-indigo-50 rounded-xl transition-colors"
-                                    title="ערוך ספר"
-                                  >
-                                    <Edit className="w-4 h-4" />
-                                  </button>
-                                  <button onClick={() => handleDeleteBook(book)} className="p-2 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-xl transition-colors" title="מחק ספר">
-                                    <Trash2 className="w-4 h-4" />
-                                  </button>
-                                </div>
-                              </td>
                             )}
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
-                </div>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })()}
               </>
             )}
           </div>
@@ -8385,115 +8659,155 @@ export default function App() {
                 <h4 className="font-bold text-slate-700">עדיין לא הוגדרו ספקים או חנויות</h4>
                 <p className="text-sm text-slate-500">לחץ על "הוסף ספק / חנות" כדי להתחיל לנהל הזמנות, מלאי בקונסיגנציה וגבייה.</p>
               </div>
-            ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
-                {sortedSuppliers.map(supplier => {
-                  const heldItems = getSupplierInventoryItems(supplier.name);
-                  const totalHeld = heldItems.reduce((s, i) => s + i.amount, 0);
-                  const openDebt = getSupplierOpenDebt(supplier.name);
-                  const lastSupplierOrder = supplierLogs
-                    .filter(l => (l.supplierName || '').trim() === (supplier.name || '').trim() && l.type === 'order')
-                    .sort((a, b) => Number(b.timestamp || 0) - Number(a.timestamp || 0))[0];
-                  const daysSinceLastOrder = lastSupplierOrder
-                    ? Math.floor((Date.now() - Number(lastSupplierOrder.timestamp || Date.now())) / (24 * 60 * 60 * 1000))
-                    : null;
+            ) : (() => {
+              const inspectedSupplier = sortedSuppliers.find(s => s.id === selectedInspectorSupplierId) || null;
+              const inspHeld = inspectedSupplier ? getSupplierInventoryItems(inspectedSupplier.name) : [];
+              const inspDebt = inspectedSupplier ? getSupplierOpenDebt(inspectedSupplier.name) : 0;
+              return (
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+                  <div className={`${inspectedSupplier ? 'lg:col-span-7 grid grid-cols-1 md:grid-cols-2' : 'lg:col-span-12 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3'} gap-5`}>
+                    {sortedSuppliers.map(supplier => {
+                      const heldItems = getSupplierInventoryItems(supplier.name);
+                      const totalHeld = heldItems.reduce((s, i) => s + i.amount, 0);
+                      const openDebt = getSupplierOpenDebt(supplier.name);
+                      const lastSupplierOrder = supplierLogs
+                        .filter(l => (l.supplierName || '').trim() === (supplier.name || '').trim() && l.type === 'order')
+                        .sort((a, b) => Number(b.timestamp || 0) - Number(a.timestamp || 0))[0];
+                      const daysSinceLastOrder = lastSupplierOrder
+                        ? Math.floor((Date.now() - Number(lastSupplierOrder.timestamp || Date.now())) / (24 * 60 * 60 * 1000))
+                        : null;
+                      const isSel = inspectedSupplier?.id === supplier.id;
 
-                  return (
-                    <div key={supplier.id} className="bg-white rounded-2xl shadow-xs ring-1 ring-slate-200/70 hover:shadow-md transition-all p-5 flex flex-col justify-between gap-4">
-                      <div className="space-y-3.5">
-                        <div className="flex justify-between items-start gap-2">
-                          <div className="flex items-center gap-3">
-                            <div className="w-10 h-10 rounded-xl bg-slate-100 text-slate-700 font-extrabold text-sm flex items-center justify-center shrink-0 ring-1 ring-slate-200/80">
-                              {(supplier.name || 'ס').charAt(0)}
+                      return (
+                        <div
+                          key={supplier.id}
+                          onClick={() => setSelectedInspectorSupplierId(isSel ? null : supplier.id)}
+                          className={`bg-white rounded-2xl cursor-pointer transition-all p-5 flex flex-col justify-between gap-4 ${
+                            isSel ? 'ring-2 ring-[#3D4A26] shadow-md' : 'shadow-xs ring-1 ring-slate-200/70 hover:shadow-md'
+                          }`}
+                        >
+                          <div className="space-y-3">
+                            <div className="flex justify-between items-start gap-2">
+                              <div className="flex items-center gap-3">
+                                <div className="w-10 h-10 rounded-xl bg-slate-100 text-slate-700 font-extrabold text-sm flex items-center justify-center shrink-0 ring-1 ring-slate-200/80">
+                                  {(supplier.name || 'ס').charAt(0)}
+                                </div>
+                                <div>
+                                  <h3 className="font-extrabold text-slate-900 text-base leading-tight">{supplier.name}</h3>
+                                  {supplier.contact && <p className="text-xs text-slate-500 mt-0.5">איש קשר: {supplier.contact}</p>}
+                                  {daysSinceLastOrder !== null && daysSinceLastOrder >= 45 && (
+                                    <span className="inline-block mt-1 text-[10px] font-extrabold bg-amber-100 text-amber-900 px-2 py-0.5 rounded-full">
+                                      הזמנה לפני {daysSinceLastOrder} יום
+                                    </span>
+                                  )}
+                                </div>
+                              </div>
                             </div>
-                            <div>
-                              <h3 className="font-extrabold text-slate-900 text-base leading-tight">{supplier.name}</h3>
-                              {supplier.contact && <p className="text-xs text-slate-500 mt-0.5">איש קשר: {supplier.contact}</p>}
-                              {daysSinceLastOrder !== null && daysSinceLastOrder >= 45 && (
-                                <span className="inline-block mt-1 text-[10px] font-extrabold bg-amber-100 text-amber-900 px-2 py-0.5 rounded-full">
-                                  ⏰ חלון הזדמנות להזמנה חוזרת ({daysSinceLastOrder} יום)
-                                </span>
-                              )}
+
+                            <div className="grid grid-cols-2 gap-2.5 pt-1 tabular-nums">
+                              <div className="bg-indigo-50/70 ring-1 ring-indigo-100 p-2.5 rounded-xl text-center">
+                                <p className="text-[11px] text-indigo-700 font-semibold">מלאי אצל הספק</p>
+                                <p className="text-base font-extrabold text-indigo-900 mt-0.5">{totalHeld.toLocaleString()}</p>
+                              </div>
+                              <div className={`p-2.5 rounded-xl text-center ring-1 ${openDebt > 0 ? 'bg-rose-50/80 ring-rose-200/80' : 'bg-emerald-50/80 ring-emerald-200/80'}`}>
+                                <p className={`text-[11px] font-semibold ${openDebt > 0 ? 'text-rose-700' : 'text-emerald-700'}`}>חוב פתוח</p>
+                                <p className={`text-base font-extrabold mt-0.5 ${openDebt > 0 ? 'text-rose-700' : 'text-emerald-700'}`}>₪{openDebt.toLocaleString()}</p>
+                              </div>
                             </div>
                           </div>
-                          {userRole === 'admin' && (
-                            <div className="flex gap-1">
-                              <button
-                                onClick={() => { setEditingSupplier(supplier); setSupplierForm({ name: supplier.name, contact: supplier.contact || '', phone: supplier.phone || '', email: supplier.email || '', address: supplier.address || '', notes: supplier.notes || '' }); setIsSupplierModalOpen(true); }}
-                                className="p-1.5 text-slate-400 hover:text-indigo-600 rounded-lg hover:bg-indigo-50 transition-colors"
-                              >
-                                <Edit className="w-4 h-4" />
-                              </button>
-                              <button onClick={() => handleDeleteSupplier(supplier)} className="p-1.5 text-slate-400 hover:text-rose-600 rounded-lg hover:bg-rose-50 transition-colors">
-                                <Trash2 className="w-4 h-4" />
-                              </button>
-                            </div>
-                          )}
+
+                          <div className="grid grid-cols-2 gap-2 pt-3 border-t border-slate-100" onClick={e => e.stopPropagation()}>
+                            <button onClick={() => openEditSupplierStockModal(supplier)} className="bg-slate-100 hover:bg-slate-200/80 text-slate-700 py-2 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1">
+                              <Package className="w-3.5 h-3.5" /> מלאי
+                            </button>
+                            <button onClick={() => { setSelectedSupplierForHistory(supplier); setIsSupplierHistoryModalOpen(true); }} className="bg-slate-100 hover:bg-slate-200/80 text-slate-700 py-2 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1">
+                              <History className="w-3.5 h-3.5" /> גבייה
+                            </button>
+                            {userRole === 'admin' && (
+                              <>
+                                <button onClick={() => openSupplierOrderModal(supplier)} className="bg-[#3D4A26] hover:bg-[#4E5E31] text-white py-2 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1">
+                                  <Send className="w-3.5 h-3.5" /> הזמנה
+                                </button>
+                                <button onClick={() => openConsignmentModal(supplier)} className="bg-amber-50 hover:bg-amber-100 text-amber-900 ring-1 ring-amber-200/80 py-2 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1">
+                                  <ArrowLeftRight className="w-3.5 h-3.5" /> קונסיגנציה
+                                </button>
+                              </>
+                            )}
+                          </div>
                         </div>
+                      );
+                    })}
+                  </div>
 
-                        <div className="text-xs text-slate-600 space-y-1.5">
-                          {supplier.phone && <p className="flex items-center gap-2"><Phone className="w-3.5 h-3.5 text-slate-400" /> {supplier.phone}</p>}
-                          {supplier.email && <p className="flex items-center gap-2"><Mail className="w-3.5 h-3.5 text-slate-400" /> {supplier.email}</p>}
-                          {supplier.notes && <p className="text-slate-500 bg-slate-50 p-2.5 rounded-xl ring-1 ring-slate-100 mt-1">{supplier.notes}</p>}
+                  {/* Sticky Glass Supplier Ledger Inspector Panel */}
+                  {inspectedSupplier && (
+                    <div className="lg:col-span-5 glass-panel bg-white/92 border border-slate-200/80 rounded-3xl p-5 shadow-xl sticky top-24 space-y-4 tabular-nums">
+                      <div className="flex items-start justify-between border-b border-slate-100 pb-3">
+                        <div>
+                          <span className="text-[10px] font-mono font-bold text-[#3D4A26] uppercase">Supplier Inspector</span>
+                          <h3 className="font-editorial text-xl font-extrabold text-slate-900">{inspectedSupplier.name}</h3>
+                          <p className="text-xs text-slate-500 mt-0.5">{[inspectedSupplier.contact, inspectedSupplier.phone, inspectedSupplier.address].filter(Boolean).join(' · ') || 'כרטיס ספק / חנות'}</p>
                         </div>
+                        <button type="button" onClick={() => setSelectedInspectorSupplierId(null)} className="p-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-500"><X className="w-4 h-4" /></button>
+                      </div>
 
-                        <div className="grid grid-cols-2 gap-2.5 pt-1">
-                          <div className="bg-indigo-50/70 ring-1 ring-indigo-100 p-3 rounded-xl text-center">
-                            <p className="text-[11px] text-indigo-700 font-semibold">מלאי אצל הספק</p>
-                            <p className="text-lg font-extrabold text-indigo-900 mt-0.5">{totalHeld.toLocaleString()} עותקים</p>
-                          </div>
-                          <div className={`p-3 rounded-xl text-center ring-1 ${openDebt > 0 ? 'bg-rose-50/80 ring-rose-200/80' : 'bg-emerald-50/80 ring-emerald-200/80'}`}>
-                            <p className={`text-[11px] font-semibold ${openDebt > 0 ? 'text-rose-700' : 'text-emerald-700'}`}>יתרת חוב פתוחה</p>
-                            <p className={`text-lg font-extrabold mt-0.5 ${openDebt > 0 ? 'text-rose-700' : 'text-emerald-700'}`}>₪{openDebt.toLocaleString()}</p>
-                          </div>
+                      <div className="grid grid-cols-2 gap-2.5 text-center text-xs">
+                        <div className="bg-[#F6F5F2] p-3 rounded-xl">
+                          <span className="text-slate-500 block">ספרים בקונסיגנציה</span>
+                          <strong className="text-xl font-mono font-black text-slate-900">{inspHeld.reduce((s, i) => s + i.amount, 0).toLocaleString()}</strong>
+                        </div>
+                        <div className={`p-3 rounded-xl ${inspDebt > 0 ? 'bg-rose-50' : 'bg-emerald-50'}`}>
+                          <span className="text-slate-600 block">יתרת חוב פתוחה</span>
+                          <strong className={`text-xl font-mono font-black ${inspDebt > 0 ? 'text-rose-700' : 'text-emerald-700'}`}>₪{inspDebt.toLocaleString()}</strong>
                         </div>
                       </div>
 
-                      <div className="grid grid-cols-2 gap-2 pt-3.5 border-t border-slate-100">
-                        <button onClick={() => openEditSupplierStockModal(supplier)} className="bg-slate-100 hover:bg-slate-200/80 text-slate-700 py-2.5 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-colors">
-                          <Package className="w-3.5 h-3.5" /> מלאי ועריכה
-                        </button>
-                        <button onClick={() => { setSelectedSupplierForHistory(supplier); setIsSupplierHistoryModalOpen(true); }} className="bg-slate-100 hover:bg-slate-200/80 text-slate-700 py-2.5 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-colors">
-                          <History className="w-3.5 h-3.5" /> היסטוריה וגבייה
-                        </button>
-                        {userRole === 'admin' && (
-                          <>
-                            <button onClick={() => openSupplierOrderModal(supplier)} className="bg-indigo-600 hover:bg-indigo-700 text-white py-2.5 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 shadow-xs transition-colors">
-                              <Send className="w-3.5 h-3.5" /> הפק הזמנה
-                            </button>
-                            <button onClick={() => openConsignmentModal(supplier)} className="bg-amber-50 hover:bg-amber-100 text-amber-900 ring-1 ring-amber-200/80 py-2.5 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-colors">
-                              <ArrowLeftRight className="w-3.5 h-3.5" /> מכירה / החזרה
-                            </button>
-                          </>
+                      <div className="space-y-1.5 text-xs">
+                        <span className="font-extrabold text-slate-700 block">פירוט מלאי מוחזק בחנות:</span>
+                        {inspHeld.length === 0 ? (
+                          <p className="text-slate-400">אין ספרים רשומים אצל ספק זה.</p>
+                        ) : (
+                          <div className="max-h-44 overflow-y-auto space-y-1">
+                            {inspHeld.map(it => (
+                              <div key={it.bookId} className="flex justify-between p-2 bg-slate-50 rounded-xl">
+                                <span className="font-bold text-slate-800">{it.title}</span>
+                                <span className="font-mono font-bold text-[#3D4A26]">{it.amount} יח׳</span>
+                              </div>
+                            ))}
+                          </div>
                         )}
-                        {openDebt > 0 && supplier.phone && (
-                          <button onClick={() => handleSendDebtWhatsAppReminder(supplier)} className="col-span-2 bg-emerald-600 hover:bg-emerald-700 text-white py-2.5 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 shadow-xs transition-colors">
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-2 pt-2 border-t border-slate-100 text-xs">
+                        <button
+                          type="button"
+                          onClick={() => { setSupplierStatementMonth('ALL'); setSupplierStatementTarget(inspectedSupplier); }}
+                          className="bg-[#0F172A] hover:bg-slate-800 text-white py-2.5 rounded-xl font-bold flex items-center justify-center gap-1.5"
+                        >
+                          <FileText className="w-3.5 h-3.5" /> דף חשבון חודשי
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleSendSupplierQuickOrderTemplate(inspectedSupplier)}
+                          className="bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 py-2.5 rounded-xl font-bold flex items-center justify-center gap-1.5"
+                        >
+                          <Send className="w-3.5 h-3.5" /> טופס הזמנה בוואטסאפ
+                        </button>
+                        {inspDebt > 0 && inspectedSupplier.phone && (
+                          <button
+                            type="button"
+                            onClick={() => handleSendDebtWhatsAppReminder(inspectedSupplier)}
+                            className="col-span-2 bg-emerald-600 hover:bg-emerald-700 text-white py-2.5 rounded-xl font-bold flex items-center justify-center gap-1.5"
+                          >
                             <MessageCircle className="w-3.5 h-3.5" /> שלח תזכורת גבייה בוואטסאפ
                           </button>
                         )}
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setSupplierStatementMonth('ALL');
-                            setSupplierStatementTarget(supplier);
-                          }}
-                          className="col-span-2 bg-indigo-50 hover:bg-indigo-100 text-indigo-800 ring-1 ring-indigo-200/80 py-2 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-colors"
-                        >
-                          <FileText className="w-3.5 h-3.5" /> דף חשבון / דרישת תשלום חודשית
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleSendSupplierQuickOrderTemplate(supplier)}
-                          className="col-span-2 bg-sky-50 hover:bg-sky-100 text-sky-800 ring-1 ring-sky-200/80 py-2 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-colors"
-                        >
-                          <Send className="w-3.5 h-3.5" /> שלח טופס הזמנה מובנה לוואטסאפ
-                        </button>
                       </div>
                     </div>
-                  );
-                })}
-              </div>
-            )}
+                  )}
+                </div>
+              );
+            })()}
           </div>
         )}
 
@@ -9428,17 +9742,75 @@ export default function App() {
           </div>
         </main>
 
+        {/* Desktop Floating Bottom Quick-Action Dock */}
+        {!isKioskMode && (
+          <div className="hidden lg:flex fixed bottom-5 left-1/2 -translate-x-1/2 z-30 print:hidden">
+            <div className={`glass-panel px-2.5 py-2 rounded-full border flex items-center gap-1.5 shadow-2xl ${
+              darkMode ? 'bg-[#13151A]/90 border-white/[0.1]' : 'bg-white/88 border-black/[0.08] ring-1 ring-white/80'
+            }`}>
+              {[
+                { id: 'dashboard', label: 'דאשבורד', icon: LayoutDashboard },
+                { id: 'pos', label: 'קופת דוכן', icon: CreditCard },
+                { id: 'inventory', label: 'מלאי', icon: Package },
+                { id: 'orders', label: 'הזמנות', icon: ShoppingCart, badge: pendingOrders.length },
+                { id: 'suppliers', label: 'ספקים', icon: Truck },
+                { id: 'production', label: 'הפקה ודפוס', icon: KanbanSquare },
+              ].map(item => {
+                const Icon = item.icon;
+                const active = activeTab === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => setActiveTab(item.id)}
+                    className={`relative px-3.5 py-2 rounded-full text-xs font-bold flex items-center gap-1.5 transition-all ${
+                      active
+                        ? 'bg-[#3D4A26] text-amber-50 shadow-md -translate-y-0.5'
+                        : darkMode ? 'text-zinc-300 hover:text-white hover:bg-white/[0.06]' : 'text-slate-600 hover:text-[#141413] hover:bg-slate-100/80'
+                    }`}
+                  >
+                    <Icon className="w-3.5 h-3.5" />
+                    <span>{item.label}</span>
+                    {item.badge > 0 && (
+                      <span className={`font-mono text-[10px] font-extrabold px-1.5 rounded-full ${active ? 'bg-amber-400 text-slate-950' : 'bg-rose-600 text-white'}`}>
+                        {item.badge}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+              <span className="h-5 w-px bg-slate-300/60 mx-0.5" />
+              <button
+                type="button"
+                onClick={() => { setScannerError(''); setManualBarcodeInput(''); setUnmatchedScanCode(''); setScannerTarget(activeTab === 'inventory' ? 'inventory' : 'pos'); }}
+                className="p-2 rounded-full bg-slate-900 hover:bg-slate-800 text-white"
+                title="סריקת ברקוד / דאנאקוד"
+              >
+                <Camera className="w-3.5 h-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={() => { setIsAiAssistantOpen(true); handleStartVoiceRecognition(); }}
+                className="p-2 rounded-full bg-amber-500 hover:bg-amber-400 text-slate-950"
+                title="עוזר AI קולי"
+              >
+                <Mic className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          </div>
+        )}
+
         {/* Mobile Floating Action Button (FAB) — Barcode Scanner & Voice AI */}
         {!isKioskMode && (
-          <div className="lg:hidden fixed bottom-20 left-4 z-30 flex flex-col gap-2.5 print:hidden">
+          <div className="lg:hidden fixed bottom-24 left-4 z-30 flex flex-col gap-2.5 print:hidden">
             <button
               type="button"
               onClick={() => {
                 setIsAiAssistantOpen(true);
                 handleStartVoiceRecognition();
               }}
-              className="w-12 h-12 rounded-2xl bg-gradient-to-br from-[#D91A2A] to-[#B91C1C] text-white shadow-lg shadow-rose-900/30 ring-2 ring-white/80 flex items-center justify-center active:scale-95 transition-transform"
-              title="עוזר AI קולי — פקודה חכמה"
+              className="w-12 h-12 rounded-2xl bg-gradient-to-br from-amber-500 to-amber-600 text-slate-950 shadow-lg ring-2 ring-white/80 flex items-center justify-center active:scale-95 transition-transform"
+              title="עוזר AI קולי"
               aria-label="עוזר AI קולי"
             >
               <Mic className="w-5 h-5" />
@@ -9451,7 +9823,7 @@ export default function App() {
                 setUnmatchedScanCode('');
                 setScannerTarget(activeTab === 'inventory' ? 'inventory' : 'pos');
               }}
-              className="w-12 h-12 rounded-2xl bg-gradient-to-br from-[#0F172A] to-[#1E293B] text-white shadow-lg shadow-slate-900/35 ring-2 ring-white/80 flex items-center justify-center active:scale-95 transition-transform"
+              className="w-12 h-12 rounded-2xl bg-gradient-to-br from-[#3D4A26] to-[#1E2414] text-white shadow-lg ring-2 ring-white/80 flex items-center justify-center active:scale-95 transition-transform"
               title="סורק ברקוד"
               aria-label="סורק ברקוד"
             >
@@ -9460,9 +9832,11 @@ export default function App() {
           </div>
         )}
 
-        {/* Mobile Native-Style Bottom Navigation Bar — פועלים דיגיטל */}
+        {/* Mobile Floating Pill Bottom Navigation Bar */}
         {!isKioskMode && (
-        <nav className={`lg:hidden fixed bottom-0 inset-x-0 z-30 border-t backdrop-blur-xl px-2 py-1.5 flex items-center justify-around print:hidden ${darkMode ? 'bg-[#090D16]/95 border-slate-800' : 'bg-white/95 border-slate-200/90 shadow-[0_-4px_20px_rgba(15,23,42,0.06)]'}`}>
+        <nav className={`lg:hidden fixed bottom-3 inset-x-3 z-30 glass-panel rounded-full border px-2 py-1.5 flex items-center justify-around shadow-2xl print:hidden ${
+          darkMode ? 'bg-[#13151A]/92 border-white/[0.1]' : 'bg-white/92 border-black/[0.08]'
+        }`}>
           {[
             { id: 'pos', label: 'קופה', icon: CreditCard },
             { id: 'inventory', label: 'מלאי', icon: Package },
@@ -9476,20 +9850,20 @@ export default function App() {
               <button
                 key={item.id}
                 onClick={() => setActiveTab(item.id)}
-                className={`relative flex flex-col items-center justify-center gap-0.5 px-3 py-1.5 rounded-2xl min-w-[58px] min-h-[44px] transition-all ${
+                className={`relative flex flex-col items-center justify-center gap-0.5 px-3 py-1.5 rounded-full min-w-[56px] min-h-[48px] transition-all ${
                   item.isCenter
                     ? active
-                      ? 'bg-gradient-to-br from-[#D91A2A] to-[#B91C1C] text-white shadow-md shadow-rose-900/30 font-extrabold -translate-y-1'
-                      : 'bg-slate-100 text-[#0F172A] font-bold'
+                      ? 'bg-[#3D4A26] text-amber-50 shadow-md font-extrabold'
+                      : 'bg-black/5 text-[#3D4A26] font-bold'
                     : active
-                      ? 'text-[#D91A2A] bg-rose-50/90 font-extrabold'
+                      ? 'text-[#3D4A26] bg-[#3D4A26]/12 font-extrabold'
                       : 'text-slate-500 hover:text-slate-800 font-medium'
                 }`}
               >
                 <Icon className={`w-5 h-5 ${active ? 'scale-110' : ''} transition-transform`} />
                 <span className="text-[10px] leading-none">{item.label}</span>
                 {item.badge > 0 && (
-                  <span className="absolute top-0.5 left-1.5 bg-[#D91A2A] text-white text-[9px] font-extrabold min-w-[16px] h-4 px-1 rounded-full flex items-center justify-center tabular-nums">
+                  <span className="absolute top-1 left-2 bg-rose-600 text-white text-[9px] font-mono font-extrabold min-w-[16px] h-4 px-1 rounded-full flex items-center justify-center">
                     {item.badge}
                   </span>
                 )}
@@ -11141,19 +11515,44 @@ export default function App() {
 
         return (
           <div className="fixed inset-0 bg-slate-950/55 backdrop-blur-sm z-[95] flex items-start justify-center pt-[12vh] p-4" onClick={() => setIsCommandOpen(false)}>
-            <div className="bg-white rounded-3xl shadow-2xl ring-1 ring-slate-200/80 w-full max-w-xl overflow-hidden" dir="rtl" onClick={e => e.stopPropagation()}>
-              <div className="flex items-center gap-3 px-5 py-4 border-b border-slate-100">
-                <Search className="w-5 h-5 text-indigo-500 shrink-0" />
+            <div className="glass-panel bg-white/95 rounded-3xl shadow-2xl border border-slate-200/80 w-full max-w-xl overflow-hidden" dir="rtl" onClick={e => e.stopPropagation()}>
+              <div className="flex items-center gap-2.5 px-5 py-4 border-b border-slate-100">
+                <Search className="w-5 h-5 text-[#3D4A26] shrink-0" />
                 <input
                   type="text"
                   autoFocus
                   value={commandQuery}
                   onChange={e => setCommandQuery(e.target.value)}
-                  placeholder="קפוץ למסך, חפש ספר או ספק, או הפעל פעולה..."
+                  onKeyDown={e => {
+                    if (e.key === 'Enter' && commandQuery.trim().length >= 3 && matchingTabs.length === 0 && matchingBooks.length === 0 && matchingSuppliers.length === 0) {
+                      setIsCommandOpen(false);
+                      setIsAiAssistantOpen(true);
+                      handleAskAiAssistant(commandQuery.trim());
+                    }
+                  }}
+                  placeholder="קפוץ למסך, חפש ספר/ספק, או הקרא/כתוב פקודה ל-AI..."
                   className="flex-1 bg-transparent text-sm font-medium outline-none"
                 />
+                <button
+                  type="button"
+                  onClick={() => { setIsCommandOpen(false); setIsAiAssistantOpen(true); handleStartVoiceRecognition(); }}
+                  className="px-2.5 py-1.5 rounded-xl bg-[#3D4A26] hover:bg-[#4E5E31] text-amber-50 text-xs font-bold flex items-center gap-1.5 shrink-0"
+                  title="הפעלת פקודה קולית ב-AI"
+                >
+                  <Mic className="w-3.5 h-3.5" /> קולי
+                </button>
                 <button onClick={() => setIsCommandOpen(false)} className="text-[11px] font-mono bg-slate-100 text-slate-500 px-2 py-1 rounded-lg">ESC</button>
               </div>
+              {isRecordingAudio && (
+                <div className="px-5 py-2.5 bg-[#0F172A] text-white flex items-center justify-between gap-3 text-xs">
+                  <span className="font-bold flex items-center gap-2"><span className="w-2 h-2 rounded-full bg-rose-500 animate-ping" /> מאזין בעברית: {liveTranscript || '...'}</span>
+                  <div className="flex items-center gap-1 h-4">
+                    {(Array.isArray(waveformLevels) ? waveformLevels : [25, 50, 80, 40]).slice(0, 8).map((lvl, idx) => (
+                      <span key={idx} className="w-1 rounded-full bg-emerald-400" style={{ height: `${Math.max(25, Math.min(100, Number(lvl || 30)))}%` }} />
+                    ))}
+                  </div>
+                </div>
+              )}
               <div className="max-h-[60vh] overflow-y-auto p-3 space-y-4">
                 {matchingTabs.length > 0 && (
                   <div className="space-y-1">
