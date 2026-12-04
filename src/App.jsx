@@ -746,6 +746,9 @@ export default function App() {
   const [selectedInspectorSupplierId, setSelectedInspectorSupplierId] = useState(null);
   const [inventoryViewMode, setInventoryViewMode] = useState('table'); // 'table' | 'bookshelf'
   const [isAllScreensMenuOpen, setIsAllScreensMenuOpen] = useState(false);
+  const [dashboardRankTab, setDashboardRankTab] = useState('books'); // 'books' | 'suppliers' | 'heatmap'
+  const [dashboardOpsTab, setDashboardOpsTab] = useState('feed'); // 'feed' | 'low_stock' | 'orders'
+  const [hoveredChartIdx, setHoveredChartIdx] = useState(null);
 
   // --- פיצ'רי על נוספים: מצב גופן מוגדל (א+), מחולל חבילות מתנה לחתנים/בוגרים, תגיות מדף ומצגת הנהלה ---
   const [isLargeFontMode, setIsLargeFontMode] = useState(() => loadLocal('yhy_erp_large_font', false));
@@ -5012,11 +5015,10 @@ export default function App() {
   const activeNavItem = navItems.find(i => i.id === activeTab) || navItems[0];
   const userInitial = (currentUserName || 'מ').trim().charAt(0);
 
-  // סגנונות מערכת מתקדמים, אנימציות ומעברים חלקים (Editorial Studio Theme)
+  // סגנונות מערכת — Architectural Literary Studio (Heebo + Frank Ruhl Libre + Cedar Ink)
   const themeStyles = `
-    @import url('https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@600;700;800;900&family=Heebo:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;700;800&display=swap');
     .erp-shell, .erp-shell * {
-      font-family: 'Heebo', -apple-system, BlinkMacSystemFont, sans-serif;
+      font-family: 'Heebo', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
     }
     .erp-shell .font-mono,
     .erp-shell kbd,
@@ -5024,22 +5026,18 @@ export default function App() {
       font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace !important;
     }
     .erp-large-font {
-      zoom: 1.12;
+      zoom: 1.1;
     }
     .font-editorial {
       font-family: 'Frank Ruhl Libre', Georgia, serif !important;
-      letter-spacing: -0.02em;
+      letter-spacing: -0.015em;
     }
     @keyframes pageEnter {
-      0% { opacity: 0; transform: translateY(10px) scale(0.994); }
-      100% { opacity: 1; transform: translateY(0) scale(1); }
-    }
-    @keyframes staggerItem {
-      0% { opacity: 0; transform: translateY(8px); }
+      0% { opacity: 0; transform: translateY(6px); }
       100% { opacity: 1; transform: translateY(0); }
     }
     @keyframes modalPop {
-      0% { opacity: 0; transform: translateY(14px) scale(0.965); }
+      0% { opacity: 0; transform: translateY(10px) scale(0.98); }
       100% { opacity: 1; transform: translateY(0) scale(1); }
     }
     @keyframes backdropFade {
@@ -5047,46 +5045,39 @@ export default function App() {
       to { opacity: 1; }
     }
     @keyframes toastSlideIn {
-      from { opacity: 0; transform: translateY(16px) scale(0.95); }
-      to { opacity: 1; transform: translateY(0) scale(1); }
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
     }
     @keyframes tabProgressBar {
       0% { transform: scaleX(0); opacity: 1; }
-      70% { transform: scaleX(0.88); opacity: 1; }
+      75% { transform: scaleX(0.9); opacity: 1; }
       100% { transform: scaleX(1); opacity: 0; }
     }
     .animate-page-enter {
-      animation: pageEnter 0.34s cubic-bezier(0.16, 1, 0.3, 1) both;
+      animation: pageEnter 0.22s cubic-bezier(0.16, 1, 0.3, 1) both;
     }
-    .animate-page-enter .grid > div {
-      animation: staggerItem 0.36s cubic-bezier(0.16, 1, 0.3, 1) both;
-    }
-    .animate-page-enter .grid > div:nth-child(2) { animation-delay: 35ms; }
-    .animate-page-enter .grid > div:nth-child(3) { animation-delay: 70ms; }
-    .animate-page-enter .grid > div:nth-child(4) { animation-delay: 105ms; }
-    .animate-page-enter .grid > div:nth-child(5) { animation-delay: 140ms; }
     @keyframes drawerSlideIn {
-      from { opacity: 0; transform: translateX(-28px); }
+      from { opacity: 0; transform: translateX(-20px); }
       to { opacity: 1; transform: translateX(0); }
     }
     .animate-drawer-slide {
-      animation: drawerSlideIn 0.28s cubic-bezier(0.16, 1, 0.3, 1) both;
+      animation: drawerSlideIn 0.22s cubic-bezier(0.16, 1, 0.3, 1) both;
     }
-    /* Tactile Editorial Monograph Book Card (Clean, quiet Swiss craft) */
+    /* Editorial Monograph Book Card */
     .book-3d-card {
       position: relative;
-      transition: transform 0.16s ease, box-shadow 0.18s ease, border-color 0.15s ease;
+      transition: transform 0.14s ease, box-shadow 0.16s ease, border-color 0.14s ease;
       box-shadow:
-        -2px 3px 8px rgba(17, 24, 39, 0.04),
-        inset -6px 0 10px -8px rgba(17, 24, 39, 0.22),
-        inset 2px 0 0 rgba(229, 231, 235, 0.65);
+        -1px 2px 6px rgba(20, 20, 19, 0.04),
+        inset -5px 0 8px -7px rgba(20, 20, 19, 0.2),
+        inset 2px 0 0 rgba(229, 229, 224, 0.7);
     }
     .book-3d-card:hover {
       transform: translateY(-2px);
       box-shadow:
-        -4px 8px 18px rgba(17, 24, 39, 0.07),
-        inset -6px 0 10px -8px rgba(17, 24, 39, 0.25),
-        inset 2px 0 0 rgba(209, 213, 219, 0.85);
+        -3px 6px 14px rgba(20, 20, 19, 0.07),
+        inset -5px 0 8px -7px rgba(20, 20, 19, 0.24),
+        inset 2px 0 0 rgba(209, 209, 202, 0.9);
     }
     .glass-panel {
       backdrop-filter: blur(12px);
@@ -5098,43 +5089,72 @@ export default function App() {
       transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
     }
     .premium-card:hover {
-      border-color: #CBD5E1;
-      box-shadow: 0 2px 8px rgba(17, 24, 39, 0.04);
+      border-color: #C7C7BF;
+      box-shadow: 0 2px 10px rgba(20, 20, 19, 0.04);
     }
     .animate-tab-progress {
       transform-origin: right center;
-      animation: tabProgressBar 0.26s ease-out forwards;
+      animation: tabProgressBar 0.22s ease-out forwards;
     }
     .animate-toast {
-      animation: toastSlideIn 0.2s ease-out both;
+      animation: toastSlideIn 0.18s ease-out both;
     }
     .erp-shell .fixed.inset-0 {
       animation: backdropFade 0.14s ease-out both;
     }
     .erp-shell .fixed.inset-0 > div {
-      animation: modalPop 0.18s cubic-bezier(0.16, 1, 0.3, 1) both;
+      animation: modalPop 0.16s cubic-bezier(0.16, 1, 0.3, 1) both;
     }
     .erp-shell {
       font-feature-settings: "tnum" on, "lnum" on;
       font-variant-numeric: tabular-nums;
-      background-color: #F9FAFB;
-      color: #111827;
+      background-color: #F7F7F5;
+      color: #141413;
       overflow-x: hidden;
     }
+    /* Cohesive light-mode surface & border harmonization across all legacy sub-views */
     .erp-shell:not(.erp-dark) .bg-white,
     .erp-shell:not(.erp-dark) .bg-white\\/95 {
       background-color: #FFFFFF;
     }
+    .erp-shell:not(.erp-dark) .bg-slate-50,
+    .erp-shell:not(.erp-dark) .bg-slate-50\\/90,
+    .erp-shell:not(.erp-dark) .bg-slate-50\\/80,
+    .erp-shell:not(.erp-dark) .bg-slate-50\\/70 {
+      background-color: #F8F8F6;
+    }
     .erp-shell:not(.erp-dark) .ring-slate-200\\/70,
-    .erp-shell:not(.erp-dark) .ring-slate-200\\/80 {
-      --tw-ring-color: #E5E7EB;
+    .erp-shell:not(.erp-dark) .ring-slate-200\\/80,
+    .erp-shell:not(.erp-dark) .ring-stone-200\\/80 {
+      --tw-ring-color: #E5E5E0;
+    }
+    .erp-shell:not(.erp-dark) .border-slate-200,
+    .erp-shell:not(.erp-dark) .border-slate-200\\/80,
+    .erp-shell:not(.erp-dark) .border-slate-200\\/70 {
+      border-color: #E5E5E0;
     }
     .erp-shell:not(.erp-dark) .shadow-xs,
-    .erp-shell:not(.erp-dark) .shadow-sm {
-      box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04);
+    .erp-shell:not(.erp-dark) .shadow-sm,
+    .erp-shell:not(.erp-dark) .shadow-md {
+      box-shadow: 0 1px 2px rgba(20, 20, 19, 0.04);
+    }
+    .erp-shell:not(.erp-dark) .bg-indigo-600 {
+      background-color: #1E4631;
+    }
+    .erp-shell:not(.erp-dark) .bg-indigo-600:hover,
+    .erp-shell:not(.erp-dark) .hover\\:bg-indigo-700:hover {
+      background-color: #163625;
+    }
+    .erp-shell:not(.erp-dark) .text-indigo-600,
+    .erp-shell:not(.erp-dark) .text-indigo-700 {
+      color: #1E4631;
+    }
+    .erp-shell:not(.erp-dark) .bg-indigo-50,
+    .erp-shell:not(.erp-dark) .bg-indigo-100 {
+      background-color: #EEF3EF;
     }
     .erp-shell.erp-dark {
-      background-color: #0D0E11;
+      background-color: #0C0D10;
       color: #EDEDEF;
     }
     @keyframes scanLaser {
@@ -5145,10 +5165,7 @@ export default function App() {
       animation: scanLaser 1.8s ease-in-out infinite;
     }
     .erp-shell button {
-      transition: transform 0.16s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.2s ease, color 0.2s ease, box-shadow 0.22s ease, border-color 0.2s ease;
-    }
-    .erp-shell button:active:not(:disabled) {
-      transform: scale(0.97);
+      transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease;
     }
     @media (max-width: 639px) {
       .erp-shell .fixed.inset-0.items-center:not(.print\\:static) {
@@ -5156,8 +5173,8 @@ export default function App() {
         padding: 0 !important;
       }
       .erp-shell .fixed.inset-0.items-center:not(.print\\:static) > div {
-        border-top-left-radius: 1.5rem !important;
-        border-top-right-radius: 1.5rem !important;
+        border-top-left-radius: 1.25rem !important;
+        border-top-right-radius: 1.25rem !important;
         border-bottom-left-radius: 0 !important;
         border-bottom-right-radius: 0 !important;
         max-height: 92vh !important;
@@ -5170,31 +5187,33 @@ export default function App() {
         top: 8px;
         left: 50%;
         transform: translateX(-50%);
-        width: 40px;
+        width: 36px;
         height: 4px;
         border-radius: 9999px;
         background: rgba(148, 163, 184, 0.45);
         z-index: 30;
       }
       .erp-shell main button {
-        min-height: 48px;
+        min-height: 44px;
       }
     }
-    .erp-shell ::-webkit-scrollbar { width: 7px; height: 7px; }
+    .erp-shell ::-webkit-scrollbar { width: 6px; height: 6px; }
     .erp-shell ::-webkit-scrollbar-track { background: transparent; }
-    .erp-shell ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.35); border-radius: 9999px; }
-    .erp-shell ::-webkit-scrollbar-thumb:hover { background: rgba(100, 116, 139, 0.55); }
+    .erp-shell ::-webkit-scrollbar-thumb { background: rgba(113, 113, 122, 0.25); border-radius: 9999px; }
+    .erp-shell ::-webkit-scrollbar-thumb:hover { background: rgba(113, 113, 122, 0.45); }
 
     .erp-dark { color-scheme: dark; color: #F4F4F5; }
     .erp-dark .bg-white,
     .erp-dark .bg-white\\/95,
     .erp-dark .bg-white\\/80 {
-      background-color: rgba(19, 21, 26, 0.92) !important;
+      background-color: #16181D !important;
       color: #F4F4F5 !important;
     }
     .erp-dark .border-slate-200,
     .erp-dark .border-slate-200\\/80,
-    .erp-dark .border-slate-100 {
+    .erp-dark .border-slate-100,
+    .erp-dark .border-zinc-200,
+    .erp-dark .border-zinc-100 {
       border-color: rgba(255, 255, 255, 0.08) !important;
     }
     .erp-dark .bg-slate-50,
@@ -5202,21 +5221,23 @@ export default function App() {
     .erp-dark .bg-slate-50\\/80,
     .erp-dark .bg-slate-50\\/70,
     .erp-dark .bg-slate-50\\/50,
-    .erp-dark .bg-stone-50 {
-      background-color: rgba(26, 29, 36, 0.85) !important;
+    .erp-dark .bg-stone-50,
+    .erp-dark .bg-zinc-50 {
+      background-color: #1E2028 !important;
     }
     .erp-dark .bg-slate-100,
-    .erp-dark .bg-slate-100\\/90 {
-      background-color: rgba(34, 38, 48, 0.9) !important;
+    .erp-dark .bg-slate-100\\/90,
+    .erp-dark .bg-zinc-100 {
+      background-color: #252833 !important;
     }
-    .erp-dark .bg-slate-200 { background-color: #273549 !important; }
+    .erp-dark .bg-slate-200 { background-color: #2D313E !important; }
     .erp-dark .bg-indigo-50,
     .erp-dark .bg-indigo-50\\/80,
     .erp-dark .bg-indigo-50\\/70,
     .erp-dark .bg-indigo-50\\/50,
     .erp-dark .bg-indigo-50\\/40,
     .erp-dark .bg-indigo-50\\/20 {
-      background-color: rgba(37, 99, 235, 0.16) !important;
+      background-color: rgba(30, 70, 49, 0.25) !important;
     }
     .erp-dark .bg-emerald-50,
     .erp-dark .bg-emerald-50\\/80,
@@ -5235,7 +5256,7 @@ export default function App() {
     .erp-dark .bg-rose-50\\/40,
     .erp-dark .bg-rose-50\\/25,
     .erp-dark .from-rose-50 {
-      background-color: rgba(217, 26, 42, 0.16) !important;
+      background-color: rgba(225, 29, 72, 0.16) !important;
     }
     .erp-dark .bg-purple-50,
     .erp-dark .bg-purple-50\\/70 {
@@ -5247,17 +5268,22 @@ export default function App() {
     .erp-dark .text-slate-900,
     .erp-dark .text-slate-800,
     .erp-dark .text-stone-900,
-    .erp-dark .text-stone-800 { color: #F8FAFC !important; }
+    .erp-dark .text-stone-800,
+    .erp-dark .text-zinc-900,
+    .erp-dark .text-zinc-800 { color: #F4F4F5 !important; }
     .erp-dark .text-slate-700,
-    .erp-dark .text-stone-700 { color: #E2E8F0 !important; }
+    .erp-dark .text-stone-700,
+    .erp-dark .text-zinc-700 { color: #D4D4D8 !important; }
     .erp-dark .text-slate-600,
-    .erp-dark .text-stone-600 { color: #CBD5E1 !important; }
+    .erp-dark .text-stone-600,
+    .erp-dark .text-zinc-600 { color: #A1A1AA !important; }
     .erp-dark .text-slate-500,
-    .erp-dark .text-stone-500 { color: #94A3B8 !important; }
+    .erp-dark .text-stone-500,
+    .erp-dark .text-zinc-500 { color: #71717A !important; }
     .erp-dark .text-indigo-900,
     .erp-dark .text-indigo-800,
     .erp-dark .text-indigo-700,
-    .erp-dark .text-indigo-600 { color: #93C5FD !important; }
+    .erp-dark .text-indigo-600 { color: #86EFAC !important; }
     .erp-dark .text-emerald-900,
     .erp-dark .text-emerald-700,
     .erp-dark .text-emerald-600 { color: #6EE7B7 !important; }
@@ -5277,52 +5303,36 @@ export default function App() {
     .erp-dark .border-slate-200\\/70,
     .erp-dark .border-slate-300,
     .erp-dark .border-stone-200,
-    .erp-dark .divide-slate-100 > :not([hidden]) ~ :not([hidden]) {
-      border-color: #1E293B !important;
+    .erp-dark .divide-slate-100 > :not([hidden]) ~ :not([hidden]),
+    .erp-dark .divide-zinc-100 > :not([hidden]) ~ :not([hidden]),
+    .erp-dark .divide-zinc-200 > :not([hidden]) ~ :not([hidden]) {
+      border-color: rgba(255, 255, 255, 0.08) !important;
     }
     .erp-dark [class*="ring-slate-200"],
     .erp-dark [class*="ring-slate-100"],
     .erp-dark [class*="ring-slate-300"],
     .erp-dark [class*="ring-stone-200"] {
-      --tw-ring-color: #1E293B !important;
-    }
-    .erp-dark [class*="ring-indigo-100"],
-    .erp-dark [class*="ring-indigo-200"] {
-      --tw-ring-color: rgba(59, 130, 246, 0.35) !important;
-    }
-    .erp-dark [class*="ring-emerald-200"],
-    .erp-dark [class*="ring-emerald-100"] {
-      --tw-ring-color: rgba(16, 185, 129, 0.35) !important;
-    }
-    .erp-dark [class*="ring-amber-200"] {
-      --tw-ring-color: rgba(217, 119, 6, 0.35) !important;
-    }
-    .erp-dark [class*="ring-rose-200"],
-    .erp-dark [class*="ring-rose-100"] {
-      --tw-ring-color: rgba(217, 26, 42, 0.4) !important;
-    }
-    .erp-dark [class*="ring-purple-200"] {
-      --tw-ring-color: rgba(168, 85, 247, 0.35) !important;
+      --tw-ring-color: rgba(255, 255, 255, 0.08) !important;
     }
     .erp-dark input,
     .erp-dark select,
     .erp-dark textarea {
-      background-color: #0F172A !important;
-      color: #F8FAFC !important;
-      border-color: #334155 !important;
+      background-color: #111318 !important;
+      color: #F4F4F5 !important;
+      border-color: #2A2E39 !important;
     }
     .erp-dark input::placeholder,
     .erp-dark textarea::placeholder {
-      color: #64748B !important;
+      color: #71717A !important;
     }
     .erp-dark tr:hover {
-      background-color: rgba(30, 41, 59, 0.72) !important;
+      background-color: rgba(255, 255, 255, 0.03) !important;
     }
     .erp-dark .print-paper-surface,
     .erp-dark .print-paper-surface * {
       background-color: #FFFFFF !important;
-      color: #0F172A !important;
-      border-color: #CBD5E1 !important;
+      color: #141413 !important;
+      border-color: #D4D4CE !important;
     }
     @media print {
       body { background: #FFFFFF !important; }
@@ -5335,35 +5345,35 @@ export default function App() {
   // ==========================================
   if (!currentUser) {
     return (
-      <div className={`min-h-screen flex items-center justify-center p-4 font-sans transition-colors ${darkMode ? 'bg-[#0D0E11]' : 'bg-[#F9FAFB]'}`} dir="rtl">
+      <div className={`min-h-screen flex items-center justify-center p-4 font-sans transition-colors ${darkMode ? 'bg-[#0C0D10]' : 'bg-[#F7F7F5]'}`} dir="rtl">
         <style>{themeStyles}</style>
         <button
           type="button"
           onClick={() => setDarkMode(!darkMode)}
-          className={`fixed top-5 left-5 z-20 flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors ${
+          className={`fixed top-5 left-5 z-20 flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors ${
             darkMode
-              ? 'bg-[#14161B] text-zinc-200 border-white/10 hover:bg-zinc-800'
-              : 'bg-white text-zinc-700 border-zinc-200 hover:bg-zinc-50'
+              ? 'bg-[#16181D] text-zinc-200 border-white/10 hover:bg-zinc-800'
+              : 'bg-white text-zinc-700 border-[#E5E5E0] hover:bg-[#F7F7F5]'
           }`}
         >
           {darkMode ? <Sun className="w-3.5 h-3.5 text-amber-400" /> : <Moon className="w-3.5 h-3.5 text-zinc-600" />}
           <span>{darkMode ? 'מצב יום' : 'מצב לילה'}</span>
         </button>
 
-        <div className={`w-full max-w-md rounded-2xl border shadow-sm overflow-hidden ${darkMode ? 'bg-[#14161B] border-white/10 text-zinc-100' : 'bg-white border-zinc-200 text-zinc-900'}`}>
-          <div className="px-7 pt-7 pb-5 border-b border-zinc-200/80 space-y-2">
-            <div className="w-10 h-10 rounded-lg bg-zinc-900 text-white flex items-center justify-center">
+        <div className={`w-full max-w-[420px] rounded-xl border overflow-hidden ${darkMode ? 'bg-[#16181D] border-white/10 text-zinc-100' : 'bg-white border-[#E5E5E0] text-[#141413] shadow-[0_4px_24px_rgba(20,20,19,0.05)]'}`}>
+          <div className="px-7 pt-7 pb-5 border-b border-[#ECECE7] space-y-3">
+            <div className="w-10 h-10 rounded-lg bg-[#1E4631] text-white flex items-center justify-center">
               <BookOpen className="w-5 h-5" />
             </div>
             <div>
-              <h1 className="font-editorial text-2xl font-extrabold tracking-tight">הוצאת ספרי ישיבת ירוחם</h1>
-              <p className="text-xs text-zinc-500 mt-0.5">כניסה למערכת הניהול, המלאי וההפקה</p>
+              <h1 className="font-editorial text-2xl font-bold tracking-tight">הוצאת ספרי ישיבת ירוחם</h1>
+              <p className="text-xs text-zinc-500 mt-0.5">מערכת ניהול ההוצאה, המלאי וההפצה</p>
             </div>
           </div>
 
           <form onSubmit={handleLogin} className="p-7 space-y-4">
             <div className="space-y-1.5">
-              <label className="block text-xs font-semibold text-zinc-600">שם משתמש</label>
+              <label className="block text-xs font-medium text-zinc-600">שם משתמש</label>
               <div className="relative">
                 <UserCog className="w-4 h-4 text-zinc-400 absolute right-3.5 top-1/2 -translate-y-1/2" />
                 <input
@@ -5375,8 +5385,8 @@ export default function App() {
                   placeholder="username"
                   className={`w-full pr-10 pl-3 py-2.5 border rounded-lg text-sm outline-none transition-colors ${
                     darkMode
-                      ? 'bg-zinc-900 border-zinc-800 text-white focus:border-zinc-500'
-                      : 'bg-white border-zinc-300 text-zinc-900 focus:border-zinc-900'
+                      ? 'bg-[#111318] border-zinc-800 text-white focus:border-zinc-500'
+                      : 'bg-white border-[#D4D4CE] text-[#141413] focus:border-[#1E4631]'
                   }`}
                   dir="ltr"
                 />
@@ -5384,7 +5394,7 @@ export default function App() {
             </div>
 
             <div className="space-y-1.5">
-              <label className="block text-xs font-semibold text-zinc-600">סיסמה</label>
+              <label className="block text-xs font-medium text-zinc-600">סיסמה</label>
               <div className="relative">
                 <Lock className="w-4 h-4 text-zinc-400 absolute right-3.5 top-1/2 -translate-y-1/2" />
                 <input
@@ -5395,8 +5405,8 @@ export default function App() {
                   placeholder="••••••••"
                   className={`w-full pr-10 pl-3 py-2.5 border rounded-lg text-sm outline-none transition-colors ${
                     darkMode
-                      ? 'bg-zinc-900 border-zinc-800 text-white focus:border-zinc-500'
-                      : 'bg-white border-zinc-300 text-zinc-900 focus:border-zinc-900'
+                      ? 'bg-[#111318] border-zinc-800 text-white focus:border-zinc-500'
+                      : 'bg-white border-[#D4D4CE] text-[#141413] focus:border-[#1E4631]'
                   }`}
                   dir="ltr"
                 />
@@ -5404,7 +5414,7 @@ export default function App() {
             </div>
 
             {loginError && (
-              <div className="bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold p-3 rounded-lg flex items-center gap-2">
+              <div className="bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium p-3 rounded-lg flex items-center gap-2">
                 <AlertTriangle className="w-4 h-4 shrink-0" />
                 <span>{loginError}</span>
               </div>
@@ -5412,15 +5422,15 @@ export default function App() {
 
             <button
               type="submit"
-              className="w-full bg-zinc-900 hover:bg-zinc-800 text-white py-2.5 rounded-lg font-semibold text-sm flex items-center justify-center gap-2 transition-colors"
+              className="w-full bg-[#1E4631] hover:bg-[#163625] text-white py-2.5 rounded-lg font-semibold text-sm flex items-center justify-center gap-2 transition-colors"
             >
               <LogIn className="w-4 h-4" /> כניסה למערכת
             </button>
 
-            <div className="flex items-center justify-between text-[11px] text-zinc-400 pt-2 border-t border-zinc-100">
+            <div className="flex items-center justify-between text-[11px] text-zinc-400 pt-2 border-t border-[#ECECE7]">
               <span>ישיבת ההסדר ירוחם</span>
               <span className="flex items-center gap-1.5">
-                <span className={`w-1.5 h-1.5 rounded-full ${dbConnected ? 'bg-emerald-500' : 'bg-amber-500'}`} />
+                <span className={`w-1.5 h-1.5 rounded-full ${dbConnected ? 'bg-emerald-600' : 'bg-amber-500'}`} />
                 {dbConnected ? 'מחובר לענן' : 'מצב מקומי'}
               </span>
             </div>
@@ -5434,40 +5444,201 @@ export default function App() {
   // תצוגה ראשית
   // ==========================================
   return (
-    <div className={`erp-shell ${isLargeFontMode ? 'erp-large-font' : ''} min-h-screen flex flex-col font-sans antialiased transition-colors duration-300 ${darkMode ? 'erp-dark bg-[#0A0B0D] text-zinc-100' : 'bg-[#F6F5F2] text-[#141413]'}`} dir="rtl">
+    <div className={`erp-shell ${isLargeFontMode ? 'erp-large-font' : ''} min-h-screen flex flex-col lg:flex-row font-sans antialiased transition-colors duration-200 ${darkMode ? 'erp-dark bg-[#0C0D10] text-zinc-100' : 'bg-[#F7F7F5] text-[#141413]'}`} dir="rtl">
       <style>{themeStyles}</style>
 
       {/* Toast Notification */}
       {toast && (
-        <div className={`animate-toast fixed bottom-24 lg:bottom-24 left-5 z-[100] px-4 py-3 rounded-2xl shadow-2xl backdrop-blur-xl text-white text-sm font-bold flex items-center gap-2.5 ring-1 ring-white/20 print:hidden ${
-          toast.type === 'success' ? 'bg-emerald-600/95' :
-          toast.type === 'error' ? 'bg-rose-600/95' :
-          toast.type === 'warning' ? 'bg-amber-600/95' : 'bg-zinc-900/95'
+        <div className={`animate-toast fixed bottom-20 lg:bottom-6 left-5 z-[100] px-4 py-2.5 rounded-lg shadow-lg text-white text-xs font-semibold flex items-center gap-2 border border-white/15 print:hidden ${
+          toast.type === 'success' ? 'bg-[#1E4631]' :
+          toast.type === 'error' ? 'bg-rose-700' :
+          toast.type === 'warning' ? 'bg-amber-700' : 'bg-[#141413]'
         }`}>
           {toast.type === 'success' && <CheckCircle className="w-4 h-4 shrink-0" />}
           {toast.type === 'error' && <AlertTriangle className="w-4 h-4 shrink-0" />}
           <span>{toast.message}</span>
-          <button onClick={() => setToast(null)} className="opacity-75 hover:opacity-100 mr-1"><X className="w-4 h-4" /></button>
+          <button onClick={() => setToast(null)} className="opacity-75 hover:opacity-100 mr-1"><X className="w-3.5 h-3.5" /></button>
         </div>
+      )}
+
+      {/* Desktop Architectural Right Workspace Sidebar (Linear / Mercury / Attio Style) */}
+      {!isKioskMode && (
+        <aside className={`hidden lg:flex flex-col shrink-0 sticky top-0 h-screen border-l select-none transition-all duration-200 print:hidden ${
+          isSidebarCollapsed ? 'w-[68px]' : 'w-[244px]'
+        } ${darkMode ? 'bg-[#121317] border-white/[0.07]' : 'bg-[#EFEFED] border-[#E2E2DC]'}`}>
+          {/* Brand & Collapse Header */}
+          <div className={`h-14 px-3.5 flex items-center justify-between border-b shrink-0 ${darkMode ? 'border-white/[0.06]' : 'border-[#E2E2DC]'}`}>
+            <button
+              type="button"
+              onClick={() => setActiveTab('dashboard')}
+              className="flex items-center gap-2.5 min-w-0 text-right"
+            >
+              <span className="w-8 h-8 rounded-lg bg-[#1E4631] text-white flex items-center justify-center shrink-0">
+                <BookOpen className="w-4 h-4" />
+              </span>
+              {!isSidebarCollapsed && (
+                <div className="min-w-0">
+                  <span className={`font-editorial text-sm font-bold block leading-tight truncate ${darkMode ? 'text-white' : 'text-[#141413]'}`}>הוצאת ירוחם</span>
+                  <span className="text-[10px] text-zinc-500 block leading-tight truncate">מערכת ניהול והפקה</span>
+                </div>
+              )}
+            </button>
+            <button
+              type="button"
+              onClick={() => setIsSidebarCollapsed(prev => !prev)}
+              className={`p-1.5 rounded-md transition-colors shrink-0 ${darkMode ? 'text-zinc-400 hover:bg-white/[0.06] hover:text-zinc-200' : 'text-zinc-500 hover:bg-black/[0.05] hover:text-zinc-900'}`}
+              title={isSidebarCollapsed ? 'הרחב תפריט צד' : 'כווץ תפריט צד'}
+            >
+              <ChevronRight className={`w-4 h-4 transition-transform ${isSidebarCollapsed ? 'rotate-180' : ''}`} />
+            </button>
+          </div>
+
+          {/* Embedded Command Search */}
+          <div className="px-2.5 pt-3 pb-1.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => { setIsCommandOpen(true); setCommandQuery(''); }}
+              className={`w-full flex items-center ${isSidebarCollapsed ? 'justify-center px-2' : 'justify-between px-2.5'} py-1.5 rounded-lg border text-xs transition-colors ${
+                darkMode
+                  ? 'bg-[#191B21] border-white/[0.08] text-zinc-400 hover:text-zinc-200'
+                  : 'bg-white/85 border-black/[0.08] text-zinc-500 hover:bg-white hover:border-black/15'
+              }`}
+              title="חיפוש מהיר ופקודות (Ctrl+K)"
+            >
+              <span className="flex items-center gap-2 truncate">
+                <Search className="w-3.5 h-3.5 shrink-0" />
+                {!isSidebarCollapsed && <span>חיפוש מהיר...</span>}
+              </span>
+              {!isSidebarCollapsed && (
+                <kbd className={`text-[10px] font-mono px-1.5 py-0.5 rounded border ${darkMode ? 'bg-zinc-800 border-zinc-700 text-zinc-400' : 'bg-[#F7F7F5] border-zinc-200 text-zinc-500'}`} dir="ltr">Ctrl+K</kbd>
+              )}
+            </button>
+          </div>
+
+          {/* Grouped Navigation Links */}
+          <nav className="flex-1 overflow-y-auto px-2.5 py-2 space-y-4">
+            {['ראשי', 'מכירות והזמנות', 'מלאי והפצה', 'הפקה ושיווק', 'מערכת'].map(groupName => {
+              const items = navItems.filter(i => i.group === groupName);
+              if (items.length === 0) return null;
+              return (
+                <div key={groupName} className="space-y-0.5">
+                  {!isSidebarCollapsed && (
+                    <div className="px-2.5 pb-1 text-[10px] font-semibold text-zinc-500 tracking-wide">
+                      {groupName}
+                    </div>
+                  )}
+                  {items.map(item => {
+                    const Icon = item.icon;
+                    const isAct = activeTab === item.id;
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => setActiveTab(item.id)}
+                        title={item.label}
+                        className={`w-full flex items-center ${isSidebarCollapsed ? 'justify-center px-2' : 'justify-between px-2.5'} py-1.5 rounded-lg text-[13px] transition-all ${
+                          isAct
+                            ? darkMode
+                              ? 'bg-[#20232B] text-white font-semibold border border-white/[0.08]'
+                              : 'bg-white text-[#141413] font-semibold border border-black/[0.07] shadow-[0_1px_2px_rgba(0,0,0,0.04)]'
+                            : darkMode
+                              ? 'text-zinc-400 hover:text-zinc-200 hover:bg-white/[0.04] font-normal border border-transparent'
+                              : 'text-zinc-600 hover:text-[#141413] hover:bg-black/[0.04] font-normal border border-transparent'
+                        }`}
+                      >
+                        <span className="flex items-center gap-2.5 min-w-0">
+                          <Icon className={`w-4 h-4 shrink-0 ${isAct ? (darkMode ? 'text-emerald-400' : 'text-[#1E4631]') : 'text-zinc-400'}`} />
+                          {!isSidebarCollapsed && <span className="truncate">{item.label}</span>}
+                        </span>
+                        {!isSidebarCollapsed && item.badge > 0 && (
+                          <span className={`text-[10px] font-mono font-semibold px-1.5 py-0.5 rounded ${
+                            isAct
+                              ? darkMode ? 'bg-emerald-500/20 text-emerald-300' : 'bg-[#EEF3EF] text-[#1E4631]'
+                              : darkMode ? 'bg-white/[0.08] text-zinc-300' : 'bg-black/[0.06] text-zinc-600'
+                          }`}>
+                            {item.badge}
+                          </span>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              );
+            })}
+          </nav>
+
+          {/* Sidebar Footer: User & Display Preferences */}
+          <div className={`p-2.5 border-t space-y-2 shrink-0 ${darkMode ? 'border-white/[0.06]' : 'border-[#E2E2DC]'}`}>
+            {!isSidebarCollapsed && (
+              <div className={`flex items-center justify-between px-2 py-1.5 rounded-lg ${darkMode ? 'bg-white/[0.03]' : 'bg-white/60 border border-black/[0.05]'}`}>
+                <div className="flex items-center gap-2 min-w-0">
+                  <span className="w-7 h-7 rounded-md bg-[#1E4631] text-white text-xs font-bold flex items-center justify-center shrink-0">
+                    {userInitial}
+                  </span>
+                  <div className="min-w-0">
+                    <span className={`text-xs font-semibold block truncate ${darkMode ? 'text-zinc-100' : 'text-[#141413]'}`}>{currentUserName}</span>
+                    <span className="text-[10px] text-zinc-500 block leading-tight">{userRole === 'admin' ? 'מנהל מערכת' : 'צופה'}</span>
+                  </div>
+                </div>
+                <span className={`w-2 h-2 rounded-full shrink-0 ${dbConnected ? 'bg-emerald-600' : 'bg-amber-500'}`} title={dbConnected ? 'מחובר לענן' : 'מצב מקומי'} />
+              </div>
+            )}
+
+            <div className={`flex items-center ${isSidebarCollapsed ? 'flex-col gap-1' : 'justify-between gap-1'}`}>
+              <button
+                type="button"
+                onClick={() => setIsLargeFontMode(prev => !prev)}
+                className={`flex-1 py-1.5 px-2 rounded-md text-xs font-semibold flex items-center justify-center gap-1 transition-colors ${
+                  isLargeFontMode
+                    ? 'bg-[#1E4631] text-white'
+                    : darkMode ? 'text-zinc-400 hover:bg-white/[0.06]' : 'text-zinc-600 hover:bg-black/[0.05]'
+                }`}
+                title="הגדלת גופנים"
+              >
+                א+
+              </button>
+              <button
+                type="button"
+                onClick={() => setDarkMode(!darkMode)}
+                className={`flex-1 py-1.5 px-2 rounded-md text-xs flex items-center justify-center transition-colors ${
+                  darkMode ? 'text-amber-400 hover:bg-white/[0.06]' : 'text-zinc-600 hover:bg-black/[0.05]'
+                }`}
+                title={darkMode ? 'מצב יום' : 'מצב לילה'}
+              >
+                {darkMode ? <Sun className="w-3.5 h-3.5" /> : <Moon className="w-3.5 h-3.5" />}
+              </button>
+              <button
+                type="button"
+                onClick={handleLogout}
+                className={`flex-1 py-1.5 px-2 rounded-md text-xs flex items-center justify-center transition-colors ${
+                  darkMode ? 'text-zinc-400 hover:text-rose-400 hover:bg-white/[0.06]' : 'text-zinc-600 hover:text-rose-700 hover:bg-rose-50'
+                }`}
+                title="התנתק"
+              >
+                <LogOut className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          </div>
+        </aside>
       )}
 
       {/* Mobile Header */}
       {!isKioskMode && (
-      <header className={`lg:hidden glass-panel px-4 py-3 flex items-center justify-between sticky top-0 z-30 border-b print:hidden ${darkMode ? 'bg-[#13151A]/90 border-white/[0.08] text-white' : 'bg-white/85 border-black/[0.08] text-[#141413]'}`}>
+      <header className={`lg:hidden glass-panel px-4 py-3 flex items-center justify-between sticky top-0 z-30 border-b print:hidden ${darkMode ? 'bg-[#121317]/95 border-white/[0.08] text-white' : 'bg-white/95 border-[#E5E5E0] text-[#141413]'}`}>
         <div className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-[#3D4A26] to-[#566636] flex items-center justify-center shadow-xs">
-            <BookOpen className="w-4 h-4 text-amber-100" />
+          <div className="w-8 h-8 rounded-lg bg-[#1E4631] text-white flex items-center justify-center">
+            <BookOpen className="w-4 h-4" />
           </div>
           <div>
-            <span className="font-editorial font-extrabold text-sm block leading-tight">הוצאת ספרי ישיבת ירוחם</span>
-            <span className="text-[10px] opacity-65">{activeNavItem?.label}</span>
+            <span className="font-editorial font-bold text-sm block leading-tight">הוצאת ספרי ישיבת ירוחם</span>
+            <span className="text-[10px] text-zinc-500">{activeNavItem?.label}</span>
           </div>
         </div>
         <div className="flex items-center gap-1.5">
           <button
             type="button"
             onClick={() => { setIsCommandOpen(true); setCommandQuery(''); }}
-            className="p-2 rounded-xl bg-black/5 hover:bg-black/10 transition-colors"
+            className="p-2 rounded-lg border border-black/[0.08] hover:bg-black/[0.04] transition-colors"
             title="חיפוש ופקודות (Ctrl+K)"
           >
             <Search className="w-4 h-4" />
@@ -5475,12 +5646,12 @@ export default function App() {
           <button
             type="button"
             onClick={() => setDarkMode(!darkMode)}
-            className="p-2 rounded-xl bg-black/5 hover:bg-black/10 transition-colors"
+            className="p-2 rounded-lg border border-black/[0.08] hover:bg-black/[0.04] transition-colors"
             title={darkMode ? 'מצב יום' : 'מצב לילה'}
           >
-            {darkMode ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4 text-[#3D4A26]" />}
+            {darkMode ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4 text-zinc-600" />}
           </button>
-          <button onClick={() => setMobileMenuOpen(!mobileMenuOpen)} className="p-2 rounded-xl bg-[#3D4A26] text-white">
+          <button onClick={() => setMobileMenuOpen(!mobileMenuOpen)} className="p-2 rounded-lg bg-[#1E4631] text-white">
             {mobileMenuOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
           </button>
         </div>
@@ -5489,14 +5660,14 @@ export default function App() {
 
       {/* Mobile Drawer */}
       {!isKioskMode && mobileMenuOpen && (
-        <div className="lg:hidden fixed inset-0 z-40 bg-black/60 backdrop-blur-xs print:hidden" onClick={() => setMobileMenuOpen(false)}>
-          <div className="bg-[#13151A] text-white w-72 h-full p-4 space-y-1.5 overflow-y-auto shadow-2xl" onClick={e => e.stopPropagation()}>
+        <div className="lg:hidden fixed inset-0 z-40 bg-black/50 backdrop-blur-xs print:hidden" onClick={() => setMobileMenuOpen(false)}>
+          <div className="bg-[#121317] text-white w-72 h-full p-4 space-y-1.5 overflow-y-auto shadow-2xl" onClick={e => e.stopPropagation()}>
             <div className="flex justify-between items-center pb-3.5 mb-2 border-b border-white/10">
               <div className="flex items-center gap-2">
-                <BookOpen className="w-4 h-4 text-amber-200" />
-                <span className="font-editorial font-bold text-base">כל מסכי ההוצאה</span>
+                <BookOpen className="w-4 h-4 text-emerald-400" />
+                <span className="font-editorial font-bold text-base">תפריט ההוצאה</span>
               </div>
-              <button onClick={() => setMobileMenuOpen(false)} className="p-1.5 rounded-xl bg-white/10"><X className="w-4 h-4" /></button>
+              <button onClick={() => setMobileMenuOpen(false)} className="p-1.5 rounded-lg bg-white/10"><X className="w-4 h-4" /></button>
             </div>
             {navItems.map(item => {
               const Icon = item.icon;
@@ -5504,25 +5675,25 @@ export default function App() {
                 <button
                   key={item.id}
                   onClick={() => { setActiveTab(item.id); setMobileMenuOpen(false); }}
-                  className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium transition-colors ${
-                    activeTab === item.id ? 'bg-[#3D4A26] text-amber-50 font-bold' : 'text-zinc-300 hover:bg-white/10'
+                  className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
+                    activeTab === item.id ? 'bg-[#1E4631] text-white font-semibold' : 'text-zinc-300 hover:bg-white/10'
                   }`}
                 >
                   <span className="flex items-center gap-3"><Icon className="w-4 h-4" />{item.label}</span>
-                  {item.badge > 0 && <span className="bg-amber-500 text-slate-950 text-xs font-extrabold px-2 py-0.5 rounded-full">{item.badge}</span>}
+                  {item.badge > 0 && <span className="bg-amber-500 text-slate-950 text-xs font-bold px-2 py-0.5 rounded-full">{item.badge}</span>}
                 </button>
               );
             })}
             <button
               type="button"
               onClick={() => { setMobileMenuOpen(false); setIsBoxCalcOpen(true); }}
-              className="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-bold text-amber-200 bg-white/10 hover:bg-white/15"
+              className="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-semibold text-emerald-200 bg-white/10 hover:bg-white/15"
             >
-              <Boxes className="w-4 h-4 text-amber-300" /> מחשבון משקל ועמודים
+              <Boxes className="w-4 h-4 text-emerald-300" /> מחשבון משקל ועמודים
             </button>
             <div className="pt-4 mt-4 border-t border-white/10 space-y-2.5">
               <div className="px-3 text-xs text-zinc-300 flex items-center gap-2">
-                <div className="w-7 h-7 rounded-lg bg-[#3D4A26] text-amber-100 font-bold flex items-center justify-center">{userInitial}</div>
+                <div className="w-7 h-7 rounded-md bg-[#1E4631] text-white font-bold flex items-center justify-center">{userInitial}</div>
                 <div>
                   <strong className="text-white block">{currentUserName}</strong>
                   <span className="text-[10px] text-zinc-400">{userRole === 'admin' ? 'מנהל מערכת' : 'צופה בלבד'}</span>
@@ -5530,7 +5701,7 @@ export default function App() {
               </div>
               <button
                 onClick={handleLogout}
-                className="w-full bg-rose-600/90 hover:bg-rose-700 text-white py-2.5 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-2"
+                className="w-full bg-rose-700 hover:bg-rose-800 text-white py-2 px-3 rounded-lg text-xs font-semibold flex items-center justify-center gap-2"
               >
                 <LogOut className="w-4 h-4" /> התנתק מהמערכת
               </button>
@@ -5539,348 +5710,262 @@ export default function App() {
         </div>
       )}
 
-      {/* Main Content Wrapper (Full Edge-to-Edge Canvas) */}
+      {/* Main Content Wrapper */}
       <div className="flex-1 flex flex-col min-w-0 relative">
         {isTabTransitioning && (
-          <div className="fixed top-0 inset-x-0 h-[3px] z-50 pointer-events-none print:hidden overflow-hidden">
-            <div className="animate-tab-progress h-full w-full bg-gradient-to-l from-[#3D4A26] via-amber-500 to-emerald-500" />
+          <div className="fixed top-0 inset-x-0 h-[2px] z-50 pointer-events-none print:hidden overflow-hidden">
+            <div className="animate-tab-progress h-full w-full bg-[#1E4631]" />
           </div>
         )}
 
-        {/* Desktop Vercel / Linear Single-Line Architectural Top Navigation Rail */}
+        {/* Desktop Clean Contextual Top Bar */}
         {!isKioskMode && (
-        <header className={`hidden lg:block sticky top-0 z-30 border-b backdrop-blur-md print:hidden ${
-          darkMode ? 'bg-[#14161B]/95 border-white/[0.08]' : 'bg-white/95 border-zinc-200'
+        <header className={`hidden lg:flex h-14 px-6 xl:px-8 items-center justify-between gap-4 border-b sticky top-0 z-20 backdrop-blur-md print:hidden ${
+          darkMode ? 'bg-[#0C0D10]/90 border-white/[0.07]' : 'bg-[#F7F7F5]/90 border-[#E5E5E0]'
         }`}>
-          <div className="max-w-[1600px] mx-auto px-6 h-14 flex items-center justify-between gap-4">
-            {/* ימין: סימן מותג נקי וטאבי קו תחתון ללא ארגזים צבעוניים */}
-            <div className="flex items-center gap-6 h-full min-w-0">
+          <div className="flex items-center gap-3 min-w-0">
+            <h2 className={`text-sm font-semibold truncate ${darkMode ? 'text-white' : 'text-[#141413]'}`}>
+              {activeNavItem?.label}
+            </h2>
+            <span className="h-3.5 w-px bg-zinc-300 dark:bg-zinc-700 shrink-0" />
+            <span className="text-xs text-zinc-500 shrink-0">{hebrewOpportunityWindow.hebrewDateText}</span>
+            {auditLogs[0] && (
               <button
                 type="button"
-                onClick={() => setActiveTab('dashboard')}
-                className="flex items-center gap-2.5 shrink-0"
+                onClick={() => setIsAuditModalOpen(true)}
+                className={`hidden xl:inline-flex items-center gap-2 px-2.5 py-1 rounded-md border text-[11px] truncate max-w-md transition-colors ${
+                  darkMode ? 'bg-[#16181D] border-white/[0.08] text-zinc-300 hover:border-white/20' : 'bg-white border-[#E5E5E0] text-zinc-600 hover:border-zinc-300'
+                }`}
+                title="לחץ לצפייה ביומן הפעולות המלא"
               >
-                <span className="w-7 h-7 rounded-md bg-zinc-900 text-white flex items-center justify-center">
-                  <BookOpen className="w-3.5 h-3.5" />
-                </span>
-                <span className="font-editorial text-sm font-extrabold tracking-tight hidden xl:inline">ספרי ישיבת ירוחם</span>
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-600 shrink-0" />
+                <span className="font-medium truncate">{auditLogs[0].action}</span>
+                <span className="text-zinc-400 shrink-0">({auditLogs[0].date})</span>
+              </button>
+            )}
+          </div>
+
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => setIsAiAssistantOpen(true)}
+              className={`px-3 py-1.5 rounded-lg border text-xs font-medium flex items-center gap-1.5 transition-colors ${
+                darkMode ? 'bg-[#16181D] border-white/[0.08] text-zinc-200 hover:bg-zinc-800' : 'bg-white border-[#E5E5E0] text-[#141413] hover:bg-zinc-50'
+              }`}
+              title="עוזר ניהולי ופקודות קוליות"
+            >
+              <Bot className="w-3.5 h-3.5 text-[#1E4631]" />
+              <span>עוזר חכם</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => { setIsAiAssistantOpen(true); handleStartVoiceRecognition(); }}
+              className={`p-2 rounded-lg border transition-colors ${
+                darkMode ? 'bg-[#16181D] border-white/[0.08] text-zinc-300 hover:bg-zinc-800' : 'bg-white border-[#E5E5E0] text-zinc-600 hover:bg-zinc-50'
+              }`}
+              title="הקלטת פקודה קולית"
+            >
+              <Mic className="w-3.5 h-3.5" />
+            </button>
+
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => setIsNotificationsOpen(prev => !prev)}
+                className={`relative p-2 rounded-lg border transition-colors ${
+                  darkMode ? 'bg-[#16181D] border-white/[0.08] text-zinc-300 hover:bg-zinc-800' : 'bg-white border-[#E5E5E0] text-zinc-600 hover:bg-zinc-50'
+                }`}
+                title="התראות מערכת"
+              >
+                <Bell className="w-3.5 h-3.5" />
+                {smartNotifications.length > 0 && (
+                  <span className="absolute -top-1 -left-1 bg-rose-600 text-white text-[9px] font-mono font-bold min-w-[16px] h-4 px-1 rounded-full flex items-center justify-center">
+                    {smartNotifications.length}
+                  </span>
+                )}
               </button>
 
-              <nav className="flex items-center gap-1 h-full">
-                {[
-                  { id: 'dashboard', label: 'סקירה' },
-                  { id: 'pos', label: 'קופת דוכן' },
-                  { id: 'inventory', label: 'מלאי ספרים' },
-                  { id: 'orders', label: 'הזמנות', badge: pendingOrders.length },
-                  { id: 'suppliers', label: 'ספקים' },
-                  { id: 'production', label: 'הפקה' }
-                ].map(tab => {
-                  const isAct = activeTab === tab.id;
-                  return (
-                    <button
-                      key={tab.id}
-                      type="button"
-                      onClick={() => setActiveTab(tab.id)}
-                      className={`h-full px-3 text-xs font-medium flex items-center gap-1.5 border-b-2 transition-colors ${
-                        isAct
-                          ? darkMode ? 'border-white text-white font-semibold' : 'border-zinc-900 text-zinc-950 font-semibold'
-                          : darkMode ? 'border-transparent text-zinc-400 hover:text-zinc-200' : 'border-transparent text-zinc-500 hover:text-zinc-900'
-                      }`}
-                    >
-                      <span>{tab.label}</span>
-                      {tab.badge > 0 && (
-                        <span className="text-[10px] font-mono font-bold px-1.5 py-0.2 rounded-full bg-zinc-100 text-zinc-800 border border-zinc-200">
-                          {tab.badge}
-                        </span>
-                      )}
-                    </button>
-                  );
-                })}
-
-                <div className="relative h-full flex items-center">
-                  <button
-                    type="button"
-                    onClick={() => setIsAllScreensMenuOpen(prev => !prev)}
-                    className={`h-full px-2.5 text-xs font-medium flex items-center gap-1 border-b-2 transition-colors ${
-                      ['subscribers', 'internal_loans', 'community_boxes', 'print_quotes', 'marketing', 'notes', 'integrations', 'users'].includes(activeTab)
-                        ? darkMode ? 'border-white text-white font-semibold' : 'border-zinc-900 text-zinc-950 font-semibold'
-                        : darkMode ? 'border-transparent text-zinc-400 hover:text-zinc-200' : 'border-transparent text-zinc-500 hover:text-zinc-900'
-                    }`}
-                  >
-                    <span>עוד</span>
-                    <ChevronDown className="w-3.5 h-3.5" />
-                  </button>
-                  {isAllScreensMenuOpen && (
-                    <div className="absolute right-0 top-12 w-56 bg-white rounded-xl shadow-lg border border-zinc-200 z-50 overflow-hidden py-1" dir="rtl">
-                      {navItems
-                        .filter(i => !['dashboard', 'pos', 'inventory', 'orders', 'suppliers', 'production'].includes(i.id))
-                        .map(item => {
-                          const Icon = item.icon;
-                          return (
-                            <button
-                              key={item.id}
-                              type="button"
-                              onClick={() => { setActiveTab(item.id); setIsAllScreensMenuOpen(false); }}
-                              className={`w-full text-right px-3.5 py-2 text-xs font-medium flex items-center justify-between hover:bg-zinc-50 ${
-                                activeTab === item.id ? 'text-zinc-950 bg-zinc-100 font-semibold' : 'text-zinc-600'
-                              }`}
-                            >
-                              <span className="flex items-center gap-2"><Icon className="w-3.5 h-3.5 text-zinc-400" /> {item.label}</span>
-                              {item.badge > 0 && <span className="text-[10px] font-mono text-zinc-500">{item.badge}</span>}
-                            </button>
-                          );
-                        })}
-                    </div>
-                  )}
+              {isNotificationsOpen && (
+                <div className="absolute left-0 mt-2 w-80 bg-white rounded-xl shadow-xl border border-[#E5E5E0] z-50 overflow-hidden" dir="rtl">
+                  <div className="p-3 border-b border-zinc-100 bg-[#F7F7F5] flex justify-between items-center">
+                    <span className="font-semibold text-xs text-[#141413]">התראות ({smartNotifications.length})</span>
+                    <button onClick={() => setIsNotificationsOpen(false)} className="text-zinc-400 hover:text-zinc-700"><X className="w-3.5 h-3.5" /></button>
+                  </div>
+                  <div className="max-h-72 overflow-y-auto divide-y divide-zinc-100">
+                    {smartNotifications.length === 0 ? (
+                      <div className="p-6 text-center text-xs text-zinc-500">אין התראות דחופות.</div>
+                    ) : (
+                      smartNotifications.map(n => (
+                        <button
+                          key={n.id}
+                          type="button"
+                          onClick={() => { setActiveTab(n.tab); setIsNotificationsOpen(false); }}
+                          className="w-full text-right p-3 hover:bg-[#F7F7F5] transition-colors block"
+                        >
+                          <p className={`text-xs font-semibold ${n.type === 'urgent' || n.type === 'debt' ? 'text-rose-700' : 'text-[#141413]'}`}>{n.title}</p>
+                          <p className="text-[11px] text-zinc-500 mt-0.5">{n.desc}</p>
+                        </button>
+                      ))
+                    )}
+                  </div>
                 </div>
-              </nav>
+              )}
             </div>
 
-            {/* שמאל: שורת חיפוש/פקודות שקטה + כלי ניהול מאופקים */}
-            <div className="flex items-center gap-2 shrink-0">
+            <div className="relative">
               <button
                 type="button"
-                onClick={() => { setIsCommandOpen(true); setCommandQuery(''); }}
-                className={`hidden xl:flex items-center justify-between gap-4 w-64 px-3 py-1.5 rounded-lg border text-xs transition-colors ${
-                  darkMode ? 'bg-zinc-900 border-zinc-800 text-zinc-400 hover:border-zinc-700' : 'bg-zinc-100/80 border-zinc-200 text-zinc-500 hover:bg-zinc-100 hover:border-zinc-300'
+                onClick={() => setIsMoreToolsOpen(prev => !prev)}
+                className={`px-3 py-1.5 rounded-lg text-xs font-medium border flex items-center gap-1.5 transition-colors ${
+                  darkMode ? 'bg-[#16181D] border-white/[0.08] text-zinc-200 hover:bg-zinc-800' : 'bg-white border-[#E5E5E0] text-[#141413] hover:bg-zinc-50'
                 }`}
               >
-                <span className="flex items-center gap-2 truncate"><Search className="w-3.5 h-3.5" /> חיפוש ספר, ספק או פעולה...</span>
-                <kbd className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-white border border-zinc-200 text-zinc-500" dir="ltr">Ctrl+K</kbd>
+                <Sliders className="w-3.5 h-3.5 text-zinc-500" />
+                <span>כלים ודוחות</span>
+                <ChevronDown className="w-3 h-3 text-zinc-400" />
               </button>
 
-              <button
-                type="button"
-                onClick={() => setIsAiAssistantOpen(true)}
-                className={`px-2.5 py-1.5 rounded-lg border text-xs font-semibold flex items-center gap-1.5 transition-colors ${
-                  darkMode ? 'bg-zinc-900 border-zinc-800 text-zinc-200 hover:bg-zinc-800' : 'bg-white border-zinc-200 text-zinc-700 hover:bg-zinc-50'
-                }`}
-                title="עוזר ניהולי ופקודות קוליות"
-              >
-                <Bot className="w-3.5 h-3.5" />
-                <span>עוזר חכם</span>
-              </button>
+              {isMoreToolsOpen && (
+                <div className="absolute left-0 mt-2 w-72 bg-white rounded-xl shadow-xl border border-[#E5E5E0] z-50 overflow-hidden py-1.5" dir="rtl">
+                  <div className="px-3.5 py-1 text-[10px] font-semibold text-zinc-400">מחשבונים ותמחור</div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsMoreToolsOpen(false);
+                      setCalcItems([{ bookId: inventoryList[0]?.id || '', quantity: 10, customPrice: '' }]);
+                      setCalcDiscountPct(0);
+                      setIsPurchaseCalcOpen(true);
+                    }}
+                    className="w-full text-right px-3.5 py-2 text-xs font-medium text-zinc-700 hover:bg-[#F7F7F5] flex items-center gap-2.5"
+                  >
+                    <Calculator className="w-3.5 h-3.5 text-zinc-400" /> מחשבון ספרים והצעות
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => { setIsMoreToolsOpen(false); setIsBoxCalcOpen(true); }}
+                    className="w-full text-right px-3.5 py-2 text-xs font-medium text-zinc-700 hover:bg-[#F7F7F5] flex items-center gap-2.5"
+                  >
+                    <Boxes className="w-3.5 h-3.5 text-zinc-400" /> מחשבון ארגזים ועמודים
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => { setIsMoreToolsOpen(false); setIsWhatIfOpen(true); }}
+                    className="w-full text-right px-3.5 py-2 text-xs font-medium text-zinc-700 hover:bg-[#F7F7F5] flex items-center gap-2.5"
+                  >
+                    <Sliders className="w-3.5 h-3.5 text-zinc-400" /> סימולטור "מה אם?"
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsMoreToolsOpen(false);
+                      setPrintPlannerBookId(prev => prev || inventoryList[0]?.id || '');
+                      setIsPrintPlannerOpen(true);
+                    }}
+                    className="w-full text-right px-3.5 py-2 text-xs font-medium text-zinc-700 hover:bg-[#F7F7F5] flex items-center gap-2.5"
+                  >
+                    <Printer className="w-3.5 h-3.5 text-zinc-400" /> סימולטור הדפסה מול מלאי
+                  </button>
 
-              <button
-                type="button"
-                onClick={() => { setIsAiAssistantOpen(true); handleStartVoiceRecognition(); }}
-                className={`p-2 rounded-lg border transition-colors ${
-                  darkMode ? 'border-zinc-800 text-zinc-300 hover:bg-zinc-800' : 'border-zinc-200 text-zinc-600 hover:bg-zinc-50'
-                }`}
-                title="הקלטת פקודה קולית"
-              >
-                <Mic className="w-3.5 h-3.5" />
-              </button>
+                  <div className="border-t border-zinc-100 my-1" />
+                  <div className="px-3.5 py-1 text-[10px] font-semibold text-zinc-400">קהילה, שוברים ומפות</div>
+                  <button
+                    type="button"
+                    onClick={() => { setIsMoreToolsOpen(false); setIsVouchersModalOpen(true); }}
+                    className="w-full text-right px-3.5 py-2 text-xs font-medium text-zinc-700 hover:bg-[#F7F7F5] flex items-center gap-2.5"
+                  >
+                    <Ticket className="w-3.5 h-3.5 text-zinc-400" /> שוברי מתנה ({vouchersList.filter(v => Number(v.remainingBalance || 0) > 0).length})
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => { setIsMoreToolsOpen(false); setIsDedicationsModalOpen(true); }}
+                    className="w-full text-right px-3.5 py-2 text-xs font-medium text-zinc-700 hover:bg-[#F7F7F5] flex items-center gap-2.5"
+                  >
+                    <Heart className="w-3.5 h-3.5 text-zinc-400" /> הקדשות וגיוס מהדורות ({dedicationsList.length})
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => { setIsMoreToolsOpen(false); setIsBundleBuilderOpen(true); }}
+                    className="w-full text-right px-3.5 py-2 text-xs font-medium text-zinc-700 hover:bg-[#F7F7F5] flex items-center gap-2.5"
+                  >
+                    <Gift className="w-3.5 h-3.5 text-zinc-400" /> מחולל חבילות מתנה וחתנים
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => { setIsMoreToolsOpen(false); setIsCustomersModalOpen(true); }}
+                    className="w-full text-right px-3.5 py-2 text-xs font-medium text-zinc-700 hover:bg-[#F7F7F5] flex items-center gap-2.5"
+                  >
+                    <Users className="w-3.5 h-3.5 text-zinc-400" /> לקוחות ובוגרים ({customersList.length})
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => { setIsMoreToolsOpen(false); setIsQuickPayLinkOpen(true); }}
+                    className="w-full text-right px-3.5 py-2 text-xs font-medium text-zinc-700 hover:bg-[#F7F7F5] flex items-center gap-2.5"
+                  >
+                    <CreditCard className="w-3.5 h-3.5 text-zinc-400" /> קישור תשלום לבוגרים
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => { setIsMoreToolsOpen(false); setIsGeoHeatmapOpen(true); }}
+                    className="w-full text-right px-3.5 py-2 text-xs font-medium text-zinc-700 hover:bg-[#F7F7F5] flex items-center gap-2.5"
+                  >
+                    <Globe className="w-3.5 h-3.5 text-zinc-400" /> מפת חום גיאוגרפית (קוראים)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => { setIsMoreToolsOpen(false); setIsStoreLocatorOpen(true); }}
+                    className="w-full text-right px-3.5 py-2 text-xs font-medium text-zinc-700 hover:bg-[#F7F7F5] flex items-center gap-2.5"
+                  >
+                    <Compass className="w-3.5 h-3.5 text-zinc-400" /> מפת חנויות ארצית
+                  </button>
 
-              <div className="relative">
-                <button
-                  type="button"
-                  onClick={() => setIsNotificationsOpen(prev => !prev)}
-                  className={`relative p-2 rounded-lg border transition-colors ${
-                    darkMode ? 'border-zinc-800 text-zinc-300 hover:bg-zinc-800' : 'border-zinc-200 text-zinc-600 hover:bg-zinc-50'
-                  }`}
-                  title="התראות מערכת"
-                >
-                  <Bell className="w-3.5 h-3.5" />
-                  {smartNotifications.length > 0 && (
-                    <span className="absolute -top-1 -left-1 bg-rose-600 text-white text-[9px] font-mono font-bold min-w-[16px] h-4 px-1 rounded-full flex items-center justify-center">
-                      {smartNotifications.length}
-                    </span>
-                  )}
-                </button>
-
-                {isNotificationsOpen && (
-                  <div className="absolute left-0 mt-2 w-80 bg-white rounded-xl shadow-xl border border-zinc-200 z-50 overflow-hidden" dir="rtl">
-                    <div className="p-3 border-b border-zinc-100 bg-zinc-50 flex justify-between items-center">
-                      <span className="font-bold text-xs text-zinc-800">התראות ({smartNotifications.length})</span>
-                      <button onClick={() => setIsNotificationsOpen(false)} className="text-zinc-400 hover:text-zinc-700"><X className="w-3.5 h-3.5" /></button>
-                    </div>
-                    <div className="max-h-72 overflow-y-auto divide-y divide-zinc-100">
-                      {smartNotifications.length === 0 ? (
-                        <div className="p-6 text-center text-xs text-zinc-500">אין התראות דחופות.</div>
-                      ) : (
-                        smartNotifications.map(n => (
-                          <button
-                            key={n.id}
-                            type="button"
-                            onClick={() => { setActiveTab(n.tab); setIsNotificationsOpen(false); }}
-                            className="w-full text-right p-3 hover:bg-zinc-50 transition-colors block"
-                          >
-                            <p className={`text-xs font-bold ${n.type === 'urgent' || n.type === 'debt' ? 'text-rose-700' : 'text-zinc-900'}`}>{n.title}</p>
-                            <p className="text-[11px] text-zinc-500 mt-0.5">{n.desc}</p>
-                          </button>
-                        ))
-                      )}
-                    </div>
-                  </div>
-                )}
-              </div>
-
-              <div className="relative">
-                <button
-                  type="button"
-                  onClick={() => setIsMoreToolsOpen(prev => !prev)}
-                  className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold border flex items-center gap-1 transition-colors ${
-                    darkMode ? 'border-zinc-800 text-zinc-200 hover:bg-zinc-800' : 'border-zinc-200 text-zinc-700 hover:bg-zinc-50'
-                  }`}
-                >
-                  <span>כלים</span>
-                  <ChevronDown className="w-3 h-3" />
-                </button>
-
-                {isMoreToolsOpen && (
-                  <div className="absolute left-0 mt-2 w-64 bg-white rounded-xl shadow-xl border border-zinc-200 z-50 overflow-hidden py-1" dir="rtl">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setIsMoreToolsOpen(false);
-                        setCalcItems([{ bookId: inventoryList[0]?.id || '', quantity: 10, customPrice: '' }]);
-                        setCalcDiscountPct(0);
-                        setIsPurchaseCalcOpen(true);
-                      }}
-                      className="w-full text-right px-3.5 py-2 text-xs font-medium text-zinc-700 hover:bg-zinc-50 flex items-center gap-2.5"
-                    >
-                      <Calculator className="w-3.5 h-3.5 text-zinc-400" /> מחשבון ספרים והצעות
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => { setIsMoreToolsOpen(false); setIsBundleBuilderOpen(true); }}
-                      className="w-full text-right px-3.5 py-2 text-xs font-medium text-zinc-700 hover:bg-zinc-50 flex items-center gap-2.5"
-                    >
-                      <Gift className="w-3.5 h-3.5 text-zinc-400" /> מחולל חבילות מתנה וחתנים
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => { setIsMoreToolsOpen(false); setIsStoreLocatorOpen(true); }}
-                      className="w-full text-right px-3.5 py-2 text-xs font-medium text-zinc-700 hover:bg-zinc-50 flex items-center gap-2.5"
-                    >
-                      <Compass className="w-3.5 h-3.5 text-zinc-400" /> מפת חנויות ארצית
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => { setIsMoreToolsOpen(false); setIsGeoHeatmapOpen(true); }}
-                      className="w-full text-right px-3.5 py-2 text-xs font-medium text-zinc-700 hover:bg-zinc-50 flex items-center gap-2.5"
-                    >
-                      <Globe className="w-3.5 h-3.5 text-zinc-400" /> מפת חום גיאוגרפית (קוראים)
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => { setIsMoreToolsOpen(false); setIsVouchersModalOpen(true); }}
-                      className="w-full text-right px-3.5 py-2 text-xs font-medium text-zinc-700 hover:bg-zinc-50 flex items-center gap-2.5"
-                    >
-                      <Ticket className="w-3.5 h-3.5 text-zinc-400" /> שוברי מתנה ({vouchersList.filter(v => Number(v.remainingBalance || 0) > 0).length})
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => { setIsMoreToolsOpen(false); setIsDedicationsModalOpen(true); }}
-                      className="w-full text-right px-3.5 py-2 text-xs font-medium text-zinc-700 hover:bg-zinc-50 flex items-center gap-2.5"
-                    >
-                      <Heart className="w-3.5 h-3.5 text-zinc-400" /> הקדשות וגיוס מהדורות ({dedicationsList.length})
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => { setIsMoreToolsOpen(false); setActiveTab('community_boxes'); }}
-                      className="w-full text-right px-3.5 py-2 text-xs font-medium text-zinc-700 hover:bg-zinc-50 flex items-center gap-2.5"
-                    >
-                      <Store className="w-3.5 h-3.5 text-zinc-400" /> ארגזי קהילות ({communityBoxes.filter(c => c.status !== 'settled').length})
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => { setIsMoreToolsOpen(false); setIsContinuousVoiceCountOpen(true); }}
-                      className="w-full text-right px-3.5 py-2 text-xs font-medium text-zinc-700 hover:bg-zinc-50 flex items-center gap-2.5"
-                    >
-                      <Mic className="w-3.5 h-3.5 text-zinc-400" /> ספירה קולית רציפה במחסן
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => { setIsMoreToolsOpen(false); setIsBoxCalcOpen(true); }}
-                      className="w-full text-right px-3.5 py-2 text-xs font-medium text-zinc-700 hover:bg-zinc-50 flex items-center gap-2.5"
-                    >
-                      <Boxes className="w-3.5 h-3.5 text-zinc-400" /> מחשבון ארגזים ועמודים
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => { setIsMoreToolsOpen(false); setIsBoardSummaryOpen(true); }}
-                      className="w-full text-right px-3.5 py-2 text-xs font-medium text-zinc-700 hover:bg-zinc-50 flex items-center gap-2.5"
-                    >
-                      <Award className="w-3.5 h-3.5 text-zinc-400" /> דוח שנתי להנהלה
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => { setIsMoreToolsOpen(false); setIsCustomersModalOpen(true); }}
-                      className="w-full text-right px-3.5 py-2 text-xs font-medium text-zinc-700 hover:bg-zinc-50 flex items-center gap-2.5"
-                    >
-                      <Users className="w-3.5 h-3.5 text-zinc-400" /> לקוחות ובוגרים ({customersList.length})
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => { setIsMoreToolsOpen(false); setIsQuickPayLinkOpen(true); }}
-                      className="w-full text-right px-3.5 py-2 text-xs font-medium text-zinc-700 hover:bg-zinc-50 flex items-center gap-2.5"
-                    >
-                      <CreditCard className="w-3.5 h-3.5 text-zinc-400" /> קישור תשלום לבוגרים
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setIsMoreToolsOpen(false);
-                        setPrintPlannerBookId(prev => prev || inventoryList[0]?.id || '');
-                        setIsPrintPlannerOpen(true);
-                      }}
-                      className="w-full text-right px-3.5 py-2 text-xs font-medium text-zinc-700 hover:bg-zinc-50 flex items-center gap-2.5"
-                    >
-                      <Printer className="w-3.5 h-3.5 text-zinc-400" /> סימולטור הדפסה מול מלאי
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => { setIsMoreToolsOpen(false); setIsAuditModalOpen(true); }}
-                      className="w-full text-right px-3.5 py-2 text-xs font-medium text-zinc-700 hover:bg-zinc-50 flex items-center gap-2.5"
-                    >
-                      <Activity className="w-3.5 h-3.5 text-zinc-400" /> יומן פעולות וביקורת
-                    </button>
-                    <div className="border-t border-zinc-100 my-1" />
-                    <button
-                      type="button"
-                      onClick={() => { setIsMoreToolsOpen(false); setActiveTab('integrations'); }}
-                      className="w-full text-right px-3.5 py-2 text-xs font-medium text-emerald-700 hover:bg-zinc-50 flex items-center gap-2.5"
-                    >
-                      <ShieldCheck className="w-3.5 h-3.5" /> {autoBackupSettings.enabled ? 'גיבוי אוטומטי פעיל' : 'הגדרות גיבוי'}
-                    </button>
-                  </div>
-                )}
-              </div>
-
-              <button
-                type="button"
-                onClick={() => setIsLargeFontMode(prev => !prev)}
-                className={`px-2 py-1.5 rounded-lg text-xs font-bold border transition-colors ${
-                  isLargeFontMode ? 'bg-zinc-900 text-white border-zinc-900' : darkMode ? 'border-zinc-800 text-zinc-300 hover:bg-zinc-800' : 'border-zinc-200 text-zinc-600 hover:bg-zinc-50'
-                }`}
-                title="הגדלת גופנים"
-              >
-                א+
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setDarkMode(!darkMode)}
-                className={`p-2 rounded-lg border transition-colors ${
-                  darkMode ? 'border-zinc-800 text-amber-400 hover:bg-zinc-800' : 'border-zinc-200 text-zinc-600 hover:bg-zinc-50'
-                }`}
-                title={darkMode ? 'מצב יום' : 'מצב לילה'}
-              >
-                {darkMode ? <Sun className="w-3.5 h-3.5" /> : <Moon className="w-3.5 h-3.5" />}
-              </button>
-
-              <button
-                type="button"
-                onClick={handleLogout}
-                className={`p-2 rounded-lg border transition-colors ${
-                  darkMode ? 'border-zinc-800 text-zinc-400 hover:text-rose-400 hover:bg-zinc-800' : 'border-zinc-200 text-zinc-500 hover:text-rose-700 hover:bg-rose-50'
-                }`}
-                title={`התנתק (${currentUserName})`}
-              >
-                <LogOut className="w-3.5 h-3.5" />
-              </button>
+                  <div className="border-t border-zinc-100 my-1" />
+                  <div className="px-3.5 py-1 text-[10px] font-semibold text-zinc-400">דוחות ובקרה</div>
+                  <button
+                    type="button"
+                    onClick={() => { setIsMoreToolsOpen(false); setIsBoardSummaryOpen(true); }}
+                    className="w-full text-right px-3.5 py-2 text-xs font-medium text-zinc-700 hover:bg-[#F7F7F5] flex items-center gap-2.5"
+                  >
+                    <Award className="w-3.5 h-3.5 text-zinc-400" /> דוח שנתי להנהלה
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => { setIsMoreToolsOpen(false); setIsRoyaltiesModalOpen(true); }}
+                    className="w-full text-right px-3.5 py-2 text-xs font-medium text-zinc-700 hover:bg-[#F7F7F5] flex items-center gap-2.5"
+                  >
+                    <Percent className="w-3.5 h-3.5 text-zinc-400" /> דוח תמלוגים למחברים
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => { setIsMoreToolsOpen(false); setIsPublicCardOpen(true); }}
+                    className="w-full text-right px-3.5 py-2 text-xs font-medium text-zinc-700 hover:bg-[#F7F7F5] flex items-center gap-2.5"
+                  >
+                    <QrCode className="w-3.5 h-3.5 text-zinc-400" /> קטלוג QR ציבורי
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => { setIsMoreToolsOpen(false); setIsContinuousVoiceCountOpen(true); }}
+                    className="w-full text-right px-3.5 py-2 text-xs font-medium text-zinc-700 hover:bg-[#F7F7F5] flex items-center gap-2.5"
+                  >
+                    <Mic className="w-3.5 h-3.5 text-zinc-400" /> ספירה קולית רציפה במחסן
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => { setIsMoreToolsOpen(false); setIsAuditModalOpen(true); }}
+                    className="w-full text-right px-3.5 py-2 text-xs font-medium text-zinc-700 hover:bg-[#F7F7F5] flex items-center gap-2.5"
+                  >
+                    <Activity className="w-3.5 h-3.5 text-zinc-400" /> יומן פעולות וביקורת
+                  </button>
+                  <div className="border-t border-zinc-100 my-1" />
+                  <button
+                    type="button"
+                    onClick={() => { setIsMoreToolsOpen(false); setActiveTab('integrations'); }}
+                    className="w-full text-right px-3.5 py-2 text-xs font-medium text-[#1E4631] hover:bg-[#F7F7F5] flex items-center gap-2.5"
+                  >
+                    <ShieldCheck className="w-3.5 h-3.5" /> {autoBackupSettings.enabled ? 'גיבוי אוטומטי פעיל' : 'הגדרות גיבוי'}
+                  </button>
+                </div>
+              )}
             </div>
           </div>
         </header>
@@ -5888,172 +5973,325 @@ export default function App() {
 
         {/* סרגל נעילת מצב דוכן */}
         {isKioskMode && (
-          <div className="bg-gradient-to-l from-[#1C2414] via-slate-900 to-[#0F172A] text-white px-4 py-3 flex items-center justify-between gap-3 shadow-lg sticky top-0 z-30 print:hidden">
+          <div className="bg-[#141413] text-white px-5 py-3 flex items-center justify-between gap-3 sticky top-0 z-30 border-b border-white/10 print:hidden">
             <div className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-xl bg-amber-400/20 text-amber-300 flex items-center justify-center ring-1 ring-amber-300/30">
+              <div className="w-8 h-8 rounded-lg bg-[#1E4631] text-white flex items-center justify-center">
                 <Store className="w-4 h-4" />
               </div>
               <div>
-                <span className="font-extrabold text-sm block leading-tight">מצב דוכן — הוצאת ספרי ישיבת ירוחם</span>
-                <span className="text-[11px] text-slate-300">גישה מוגבלת לקופה המהירה בלבד (נתוני הנהלה ועלויות מוסתרים)</span>
+                <span className="font-semibold text-sm block leading-tight">מצב דוכן — הוצאת ספרי ישיבת ירוחם</span>
+                <span className="text-[11px] text-zinc-400">גישה מוגבלת לקופה המהירה בלבד (נתוני הנהלה ועלויות מוסתרים)</span>
               </div>
             </div>
             <button
               type="button"
               onClick={() => { setKioskUnlockPass(''); setIsKioskUnlockOpen(true); }}
-              className="bg-amber-500 hover:bg-amber-400 text-slate-950 px-3.5 py-2 rounded-xl text-xs font-extrabold flex items-center gap-1.5 shadow-sm shrink-0"
+              className="bg-white hover:bg-zinc-100 text-[#141413] px-3.5 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 shrink-0"
             >
               <Unlock className="w-3.5 h-3.5" /> שחרר מצב דוכן
             </button>
           </div>
         )}
 
-        {/* Main Content Area — Edge-to-Edge Container */}
-        <main className={`flex-1 p-4 pb-28 md:p-6 lg:px-8 lg:pt-6 lg:pb-28 max-w-[1680px] w-full mx-auto overflow-x-hidden ${(printDoc || isPosterModalOpen || supplierStatementTarget) ? 'print:hidden' : ''}`}>
+        {/* Main Content Area */}
+        <main className={`flex-1 p-4 pb-24 md:p-6 lg:px-8 lg:py-7 max-w-[1480px] w-full mx-auto overflow-x-hidden ${(printDoc || isPosterModalOpen || supplierStatementTarget) ? 'print:hidden' : ''}`}>
           <div key={activeTab} className="animate-page-enter">
         {/* ==================== 1. DASHBOARD ==================== */}
         {activeTab === 'dashboard' && (
-          <div className="space-y-6">
-            {/* באנר עדכון אחרון מיומן הפעולות */}
-            <div className="bg-white border border-zinc-200 rounded-lg px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
-              <div className="flex items-center gap-2.5 min-w-0">
-                <span className="inline-flex items-center gap-1.5 bg-zinc-100 text-zinc-700 px-2.5 py-0.5 rounded-md text-[11px] font-medium shrink-0">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-600" />
-                  עדכון אחרון
-                </span>
-                {auditLogs[0] ? (
-                  <div className="min-w-0 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs">
-                    <span className="font-medium text-zinc-600 bg-zinc-100 px-2 py-0.5 rounded">{auditLogs[0].category}</span>
-                    <span className="font-semibold text-zinc-900 truncate">{auditLogs[0].action}</span>
-                    {auditLogs[0].details && <span className="text-zinc-500 truncate max-w-md">— {auditLogs[0].details}</span>}
-                    <span className="text-[11px] text-zinc-400">({auditLogs[0].user} · {auditLogs[0].date})</span>
+          <div className="space-y-5">
+            {/* כותרת דף, טווח תאריכים ופעולות מהירות */}
+            <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-4">
+              <div>
+                <div className="flex items-center gap-2 text-xs text-zinc-500 mb-0.5">
+                  <span>{hebrewOpportunityWindow.hebrewDateText}</span>
+                  {hasAnyDashboardAdjustment && <span className="text-amber-700 font-medium">· התאמות ידניות פעילות</span>}
+                  {isPeakSeasonActive && <span className="text-amber-700 font-medium">· מצב עונה בוערת</span>}
+                </div>
+                <h1 className="font-editorial text-2xl md:text-3xl font-bold tracking-tight text-[#141413]">
+                  שלום {currentUserName}, תמונת ההוצאה
+                </h1>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2 shrink-0">
+                <div className="bg-white border border-[#E5E5E0] p-1 rounded-lg flex items-center gap-0.5">
+                  {[
+                    { id: 'all', label: 'כל הזמן' },
+                    { id: 'month', label: 'החודש' },
+                    { id: '30d', label: '30 ימים' },
+                    { id: 'custom', label: 'מותאם' }
+                  ].map(p => (
+                    <button
+                      key={p.id}
+                      type="button"
+                      onClick={() => setDashboardDatePreset(p.id)}
+                      className={`px-2.5 py-1 rounded-md text-xs font-medium transition-colors ${
+                        dashboardDatePreset === p.id
+                          ? 'bg-[#141413] text-white'
+                          : 'text-zinc-600 hover:text-[#141413] hover:bg-[#F7F7F5]'
+                      }`}
+                    >
+                      {p.label}
+                    </button>
+                  ))}
+                </div>
+
+                {dashboardDatePreset === 'custom' && (
+                  <div className="flex items-center gap-1.5 bg-white border border-[#E5E5E0] px-2 py-1 rounded-lg">
+                    <input type="date" value={dashboardDateFrom} onChange={e => setDashboardDateFrom(e.target.value)} className="text-xs outline-none bg-transparent" dir="ltr" />
+                    <span className="text-xs text-zinc-400">–</span>
+                    <input type="date" value={dashboardDateTo} onChange={e => setDashboardDateTo(e.target.value)} className="text-xs outline-none bg-transparent" dir="ltr" />
                   </div>
-                ) : (
-                  <span className="text-xs text-zinc-500">עדיין לא נרשמו פעולות אחרונות — כל עדכון מלאי, מכירה או הזמנה יופיע כאן בזמן אמת.</span>
+                )}
+
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('pos')}
+                  className="bg-[#1E4631] hover:bg-[#163625] text-white px-3.5 py-2 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors"
+                >
+                  <CreditCard className="w-3.5 h-3.5" /> מכירה בדוכן
+                </button>
+                <button
+                  type="button"
+                  onClick={() => { setScannerError(''); setManualBarcodeInput(''); setUnmatchedScanCode(''); setScannerTarget('pos'); }}
+                  className="bg-white hover:bg-zinc-50 text-[#141413] border border-[#E5E5E0] px-3 py-2 rounded-lg text-xs font-medium flex items-center gap-1.5 transition-colors"
+                >
+                  <Camera className="w-3.5 h-3.5 text-zinc-500" /> סריקה
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setIsDailyReportOpen(true)}
+                  className="bg-white hover:bg-zinc-50 text-[#141413] border border-[#E5E5E0] px-3 py-2 rounded-lg text-xs font-medium flex items-center gap-1.5 transition-colors"
+                >
+                  <FileText className="w-3.5 h-3.5 text-zinc-500" /> דוח יומי
+                </button>
+                <button
+                  type="button"
+                  onClick={handleExportAccountingCSV}
+                  className="bg-white hover:bg-zinc-50 text-[#141413] border border-[#E5E5E0] px-3 py-2 rounded-lg text-xs font-medium flex items-center gap-1.5 transition-colors"
+                  title="ייצוא להנהלת חשבונות (CSV)"
+                >
+                  <Download className="w-3.5 h-3.5 text-zinc-500" /> CSV
+                </button>
+                {userRole === 'admin' && (
+                  <button
+                    type="button"
+                    onClick={() => setIsDashboardEditOpen(true)}
+                    className="bg-white hover:bg-zinc-50 text-zinc-600 border border-[#E5E5E0] p-2 rounded-lg transition-colors"
+                    title="התאמות ידניות של נתוני הדאשבורד"
+                  >
+                    <Edit className="w-3.5 h-3.5" />
+                  </button>
                 )}
               </div>
-              <button
-                type="button"
-                onClick={() => setIsAuditModalOpen(true)}
-                className="text-xs font-medium text-zinc-600 hover:text-zinc-900 hover:bg-zinc-100 px-2.5 py-1 rounded-md transition-colors shrink-0 flex items-center gap-1.5"
-              >
-                <Activity className="w-3.5 h-3.5" /> יומן פעולות ({auditLogs.length})
-              </button>
             </div>
 
-            {/* Swiss Editorial / Mercury Light Financial Overview Grid */}
-            <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-stretch">
-              <div className="xl:col-span-8 bg-white p-6 rounded-xl border border-zinc-200 shadow-2xs flex flex-col justify-between gap-6">
-                <div className="flex flex-col md:flex-row md:items-start justify-between gap-4">
-                  <div className="space-y-1">
-                    <div className="flex items-center gap-2 text-xs text-zinc-500">
-                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-600" />
-                      <span>{hebrewOpportunityWindow.hebrewDateText}</span>
-                      {hasAnyDashboardAdjustment && <span className="text-amber-700 font-medium">· התאמות ידניות פעילות</span>}
-                    </div>
-                    <h2 className="font-editorial text-2xl md:text-3xl font-bold tracking-tight text-zinc-900">שלום {currentUserName}, תמונת ההוצאה</h2>
-                    <p className="text-xs text-zinc-500">מעקב פיננסי, מלאי ותזרים ערוצי ההפצה בזמן אמת</p>
-                  </div>
-
-                  {/* פעולות מהירות — Hairline + Monochrome CTA */}
-                  <div className="flex flex-wrap items-center gap-2 shrink-0">
-                    <button
-                      type="button"
-                      onClick={() => setActiveTab('pos')}
-                      className="bg-zinc-900 hover:bg-zinc-800 text-white px-3.5 py-2 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors"
-                    >
-                      <CreditCard className="w-3.5 h-3.5" />
-                      <span>מכירה בדוכן</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => { setScannerError(''); setManualBarcodeInput(''); setUnmatchedScanCode(''); setScannerTarget('pos'); }}
-                      className="bg-white hover:bg-zinc-50 text-zinc-700 border border-zinc-200 px-3 py-2 rounded-lg text-xs font-medium flex items-center gap-1.5 transition-colors"
-                    >
-                      <Camera className="w-3.5 h-3.5 text-zinc-500" />
-                      <span>סריקה מהירה</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setActiveTab('suppliers')}
-                      className="bg-white hover:bg-zinc-50 text-zinc-700 border border-zinc-200 px-3 py-2 rounded-lg text-xs font-medium flex items-center gap-1.5 transition-colors"
-                    >
-                      <Truck className="w-3.5 h-3.5 text-zinc-500" />
-                      <span>הזמנה מספק</span>
-                    </button>
-                  </div>
+            {/* שורת מדדים פיננסיים מחוברת בקווי שיער (Connected Financial Ledger) */}
+            <div className="bg-white border border-[#E5E5E0] rounded-xl grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x sm:divide-x-reverse divide-[#ECECE7] tabular-nums">
+              <div
+                role="button"
+                tabIndex={0}
+                onClick={() => { setKpiRevenueTab('summary'); setKpiDrilldownModal('revenue'); }}
+                onKeyDown={e => { if (e.key === 'Enter') { setKpiRevenueTab('summary'); setKpiDrilldownModal('revenue'); } }}
+                className="p-5 hover:bg-[#FAF9F7] cursor-pointer transition-colors"
+              >
+                <div className="flex items-center justify-between text-xs text-zinc-500 mb-1.5">
+                  <span className="font-medium">רווח נקי משוער</span>
+                  <Award className="w-3.5 h-3.5 text-[#1E4631]" />
                 </div>
-
-                {/* מדדים פיננסיים מופרדים בקווי שיער נקיים */}
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-0 sm:divide-x sm:divide-x-reverse sm:divide-zinc-200 border-y border-zinc-100 py-4 tabular-nums">
-                  <div className="sm:pl-5">
-                    <span className="text-xs font-medium text-zinc-500 block mb-1">רווח נקי משוער</span>
-                    <span className={`text-3xl font-bold tracking-tight ${salesAnalytics.netProfitEstimate >= 0 ? 'text-zinc-900' : 'text-rose-600'}`}>
-                      ₪{Math.round(salesAnalytics.netProfitEstimate).toLocaleString()}
-                    </span>
-                  </div>
-                  <div className="sm:px-5">
-                    <span className="text-xs font-medium text-zinc-500 block mb-1">שווי מלאי כולל (צרכן)</span>
-                    <span className="text-2xl font-semibold tracking-tight text-zinc-900">₪{totalRetailValue.toLocaleString()}</span>
-                  </div>
-                  <div className="sm:pr-5">
-                    <span className="text-xs font-medium text-zinc-500 block mb-1">יתרת חוב מספקים</span>
-                    <span className={`text-2xl font-semibold tracking-tight ${totalOpenSupplierDebt > 0 ? 'text-rose-600' : 'text-emerald-700'}`}>
-                      ₪{totalOpenSupplierDebt.toLocaleString()}
-                    </span>
-                  </div>
+                <div className={`text-2xl md:text-[28px] font-bold tracking-tight ${salesAnalytics.netProfitEstimate >= 0 ? 'text-[#141413]' : 'text-rose-600'}`}>
+                  ₪{Math.round(salesAnalytics.netProfitEstimate).toLocaleString()}
                 </div>
-
-                {/* גרף קו נקי בסגנון Stripe עם קווי רשת מקווקווים עדינים */}
-                <div>
-                  {(() => {
-                    const dayMs = 24 * 60 * 60 * 1000;
-                    const now = Date.now();
-                    const pts = Array.from({ length: 12 }, (_, idx) => {
-                      const start = now - (11 - idx) * dayMs;
-                      const end = start + dayMs;
-                      const revDay =
-                        posSales.filter(s => Number(s.timestamp || 0) >= start && Number(s.timestamp || 0) < end).reduce((a, b) => a + Number(b.totalAmount || 0), 0) +
-                        ordersList.filter(o => !o.isTest && Number(o.timestamp || 0) >= start && Number(o.timestamp || 0) < end).reduce((a, b) => a + Number(b.total || 0), 0);
-                      return revDay;
-                    });
-                    const hasData = pts.some(v => v > 0);
-                    const vals = hasData ? pts : [18, 26, 22, 34, 41, 38, 52, 47, 63, 58, 72, 84];
-                    const maxV = Math.max(1, ...vals);
-                    const coords = vals.map((v, i) => {
-                      const x = Math.round((i / (vals.length - 1)) * 540);
-                      const y = Math.round(62 - (v / maxV) * 50);
-                      return `${x},${y}`;
-                    });
-                    const linePath = `M ${coords.join(' L ')}`;
-                    const areaPath = `${linePath} L 540,68 L 0,68 Z`;
-                    return (
-                      <div className="space-y-2">
-                        <div className="flex justify-between items-center text-xs text-zinc-500">
-                          <span className="font-medium">מגמת הכנסות (12 ימים אחרונים)</span>
-                          <span className="text-[11px] font-mono text-zinc-400">{hasData ? 'נתונים חיים' : 'קצב משוער'}</span>
-                        </div>
-                        <svg viewBox="0 0 540 72" className="w-full h-16 overflow-visible">
-                          <defs>
-                            <linearGradient id="heroAreaGrad" x1="0" y1="0" x2="0" y2="1">
-                              <stop offset="0%" stopColor="#18181B" stopOpacity="0.09" />
-                              <stop offset="100%" stopColor="#18181B" stopOpacity="0.0" />
-                            </linearGradient>
-                          </defs>
-                          <line x1="0" y1="16" x2="540" y2="16" stroke="#E4E4E7" strokeWidth="1" strokeDasharray="3 3" />
-                          <line x1="0" y1="42" x2="540" y2="42" stroke="#E4E4E7" strokeWidth="1" strokeDasharray="3 3" />
-                          <line x1="0" y1="68" x2="540" y2="68" stroke="#F4F4F5" strokeWidth="1" />
-                          <path d={areaPath} fill="url(#heroAreaGrad)" />
-                          <path d={linePath} fill="none" stroke="#18181B" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-                        </svg>
-                      </div>
-                    );
-                  })()}
-                </div>
+                <p className="text-[11px] text-zinc-500 mt-1.5">
+                  הפקה ושיווק: <span className="text-rose-700 font-medium">-₪{Math.round(salesAnalytics.totalAllExpenses).toLocaleString()}</span>
+                </p>
               </div>
 
-              {/* כרטיס התפלגות ערוצים ומלאי */}
-              <div className="xl:col-span-4 bg-white p-6 rounded-xl border border-zinc-200 shadow-2xs flex flex-col justify-between gap-5 tabular-nums">
+              <div
+                role="button"
+                tabIndex={0}
+                onClick={() => { setKpiRevenueTab('summary'); setKpiDrilldownModal('revenue'); }}
+                onKeyDown={e => { if (e.key === 'Enter') { setKpiRevenueTab('summary'); setKpiDrilldownModal('revenue'); } }}
+                className="p-5 hover:bg-[#FAF9F7] cursor-pointer transition-colors"
+              >
+                <div className="flex items-center justify-between text-xs text-zinc-500 mb-1.5">
+                  <span className="font-medium">סה"כ הכנסות מתועדות</span>
+                  <TrendingUp className="w-3.5 h-3.5 text-zinc-400" />
+                </div>
+                <div className="text-2xl md:text-[28px] font-bold tracking-tight text-[#141413]">
+                  ₪{Math.round(liveStoreRevenue + liveSupplierRevenue + livePosRevenue).toLocaleString()}
+                </div>
+                <p className="text-[11px] text-zinc-500 mt-1.5 truncate">
+                  אתר ₪{liveStoreRevenue.toLocaleString()} · ספקים ₪{liveSupplierRevenue.toLocaleString()} · דוכן ₪{livePosRevenue.toLocaleString()}
+                </p>
+              </div>
+
+              <div
+                role="button"
+                tabIndex={0}
+                onClick={() => setKpiDrilldownModal('valuation')}
+                onKeyDown={e => { if (e.key === 'Enter') setKpiDrilldownModal('valuation'); }}
+                className="p-5 hover:bg-[#FAF9F7] cursor-pointer transition-colors"
+              >
+                <div className="flex items-center justify-between text-xs text-zinc-500 mb-1.5">
+                  <span className="font-medium">שווי מלאי כולל (צרכן)</span>
+                  <BookOpen className="w-3.5 h-3.5 text-zinc-400" />
+                </div>
+                <div className="text-2xl md:text-[28px] font-bold tracking-tight text-[#141413]">
+                  ₪{totalRetailValue.toLocaleString()}
+                </div>
+                <p className="text-[11px] text-zinc-500 mt-1.5">
+                  {totalCopiesInSystem.toLocaleString()} עותקים · {inventoryList.length - lowStockBooks.length}/{inventoryList.length} תקינים
+                </p>
+              </div>
+
+              <div
+                role="button"
+                tabIndex={0}
+                onClick={() => setKpiDrilldownModal('debt')}
+                onKeyDown={e => { if (e.key === 'Enter') setKpiDrilldownModal('debt'); }}
+                className="p-5 hover:bg-[#FAF9F7] cursor-pointer transition-colors"
+              >
+                <div className="flex items-center justify-between text-xs text-zinc-500 mb-1.5">
+                  <span className="font-medium">יתרת חוב מספקים</span>
+                  <Wallet className="w-3.5 h-3.5 text-zinc-400" />
+                </div>
+                <div className={`text-2xl md:text-[28px] font-bold tracking-tight ${totalOpenSupplierDebt > 0 ? 'text-rose-600' : 'text-[#1E4631]'}`}>
+                  ₪{totalOpenSupplierDebt.toLocaleString()}
+                </div>
+                <div className="flex items-center justify-between text-[11px] mt-1.5">
+                  <span className="text-zinc-500">{totalOpenSupplierDebt > 0 ? 'פתוח לגבייה ←' : 'כל הספקים מאוזנים'}</span>
+                  <button
+                    type="button"
+                    onClick={e => { e.stopPropagation(); setActiveTab('suppliers'); }}
+                    className="font-semibold text-[#1E4631] hover:underline"
+                  >
+                    לספקים
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            {/* גרף מגמת הכנסות אינטראקטיבי + התפלגות ערוצים */}
+            <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-stretch">
+              <div className="xl:col-span-8 bg-white p-6 rounded-xl border border-[#E5E5E0] flex flex-col justify-between gap-5 tabular-nums">
+                {(() => {
+                  const dayMs = 24 * 60 * 60 * 1000;
+                  const now = Date.now();
+                  const series = Array.from({ length: 12 }, (_, idx) => {
+                    const start = now - (11 - idx) * dayMs;
+                    const end = start + dayMs;
+                    const revDay =
+                      posSales.filter(s => Number(s.timestamp || 0) >= start && Number(s.timestamp || 0) < end).reduce((a, b) => a + Number(b.totalAmount || 0), 0) +
+                      ordersList.filter(o => !o.isTest && Number(o.timestamp || 0) >= start && Number(o.timestamp || 0) < end).reduce((a, b) => a + Number(b.total || 0), 0);
+                    return {
+                      label: new Date(start).toLocaleDateString('he-IL', { day: 'numeric', month: 'numeric' }),
+                      val: revDay
+                    };
+                  });
+                  const hasData = series.some(p => p.val > 0);
+                  const fallback = [180, 260, 220, 340, 410, 380, 520, 470, 630, 580, 720, 840];
+                  const vals = series.map((p, i) => ({ label: p.label, val: hasData ? p.val : fallback[i] }));
+                  const maxV = Math.max(1, ...vals.map(v => v.val));
+                  const points = vals.map((p, i) => ({
+                    ...p,
+                    x: Math.round((i / (vals.length - 1)) * 560),
+                    y: Math.round(112 - (p.val / maxV) * 96)
+                  }));
+                  const linePath = `M ${points.map(pt => `${pt.x},${pt.y}`).join(' L ')}`;
+                  const areaPath = `${linePath} L 560,120 L 0,120 Z`;
+                  const activePt = hoveredChartIdx !== null ? points[hoveredChartIdx] : null;
+                  const period12Total = series.reduce((s, p) => s + p.val, 0);
+
+                  const maxBarVal = Math.max(1, salesAnalytics.totalGrossRevenue, salesAnalytics.totalAllExpenses, Math.max(0, salesAnalytics.netProfitEstimate));
+                  const bars = [
+                    { label: 'הכנסות ברוטו', val: Math.round(salesAnalytics.totalGrossRevenue), color: 'bg-[#141413]' },
+                    { label: 'עלויות הפקה ושיווק', val: Math.round(salesAnalytics.totalAllExpenses), color: 'bg-rose-600' },
+                    { label: 'רווח נקי משוער', val: Math.max(0, Math.round(salesAnalytics.netProfitEstimate)), color: 'bg-[#1E4631]' }
+                  ];
+
+                  return (
+                    <>
+                      <div className="flex flex-wrap items-start justify-between gap-3">
+                        <div>
+                          <span className="text-xs font-medium text-zinc-500 block">תנועת מכירות (12 ימים אחרונים)</span>
+                          <div className="flex items-baseline gap-2.5 mt-0.5">
+                            <span className="text-xl font-bold text-[#141413]">
+                              {activePt ? `₪${Math.round(activePt.val).toLocaleString()}` : `₪${Math.round(period12Total).toLocaleString()}`}
+                            </span>
+                            <span className="text-xs text-zinc-500">
+                              {activePt ? `בתאריך ${activePt.label}` : hasData ? 'סה"כ בדוכן ובאתר ב-12 הימים האחרונים' : 'קצב פעילות משוער'}
+                            </span>
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => { setKpiRevenueTab('summary'); setKpiDrilldownModal('revenue'); }}
+                          className="text-xs font-medium text-[#1E4631] hover:underline"
+                        >
+                          דוח רווח והפסד ←
+                        </button>
+                      </div>
+
+                      <div className="relative pt-1">
+                        <svg viewBox="0 0 560 128" className="w-full h-32 overflow-visible">
+                          <defs>
+                            <linearGradient id="cedarAreaGrad" x1="0" y1="0" x2="0" y2="1">
+                              <stop offset="0%" stopColor="#1E4631" stopOpacity="0.14" />
+                              <stop offset="100%" stopColor="#1E4631" stopOpacity="0.0" />
+                            </linearGradient>
+                          </defs>
+                          <line x1="0" y1="20" x2="560" y2="20" stroke="#EAEAE5" strokeWidth="1" strokeDasharray="3 3" />
+                          <line x1="0" y1="70" x2="560" y2="70" stroke="#EAEAE5" strokeWidth="1" strokeDasharray="3 3" />
+                          <line x1="0" y1="120" x2="560" y2="120" stroke="#E5E5E0" strokeWidth="1" />
+                          <path d={areaPath} fill="url(#cedarAreaGrad)" />
+                          <path d={linePath} fill="none" stroke="#1E4631" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+                          {points.map((pt, i) => (
+                            <g
+                              key={i}
+                              onMouseEnter={() => setHoveredChartIdx(i)}
+                              onMouseLeave={() => setHoveredChartIdx(null)}
+                              className="cursor-pointer"
+                            >
+                              <circle cx={pt.x} cy={pt.y} r="10" fill="transparent" />
+                              <circle
+                                cx={pt.x}
+                                cy={pt.y}
+                                r={hoveredChartIdx === i ? 4.5 : 2.5}
+                                fill={hoveredChartIdx === i ? '#1E4631' : '#FFFFFF'}
+                                stroke="#1E4631"
+                                strokeWidth="1.75"
+                              />
+                            </g>
+                          ))}
+                        </svg>
+                        <div className="flex justify-between text-[10px] font-mono text-zinc-400 mt-1" dir="ltr">
+                          <span>{vals[0]?.label}</span>
+                          <span>{vals[3]?.label}</span>
+                          <span>{vals[7]?.label}</span>
+                          <span>{vals[11]?.label}</span>
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-4 border-t border-[#ECECE7]">
+                        {bars.map(b => (
+                          <div key={b.label} className="space-y-1.5">
+                            <div className="flex justify-between items-center text-xs">
+                              <span className="text-zinc-500">{b.label}</span>
+                              <span className="font-semibold text-[#141413]">₪{b.val.toLocaleString()}</span>
+                            </div>
+                            <div className="w-full h-1.5 bg-[#F2F2EE] rounded-full overflow-hidden">
+                              <div className={`h-full ${b.color} rounded-full`} style={{ width: `${Math.min(100, Math.round((b.val / maxBarVal) * 100))}%` }} />
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </>
+                  );
+                })()}
+              </div>
+
+              {/* כרטיס ערוצי מכירה ופריסת מלאי */}
+              <div className="xl:col-span-4 bg-white p-6 rounded-xl border border-[#E5E5E0] flex flex-col justify-between gap-5 tabular-nums">
                 {(() => {
                   const sumRev = Math.max(1, liveStoreRevenue + liveSupplierRevenue + livePosRevenue);
                   const webPct = Math.round((liveStoreRevenue / sumRev) * 100);
@@ -6064,18 +6302,20 @@ export default function App() {
                   const webLen = (webPct / 100) * circ;
                   const supLen = (supPct / 100) * circ;
                   const posLen = (posPct / 100) * circ;
+                  const healthyCount = Math.max(0, inventoryList.length - lowStockBooks.length);
+                  const healthPct = inventoryList.length > 0 ? Math.round((healthyCount / inventoryList.length) * 100) : 100;
 
                   return (
                     <>
                       <div className="flex items-center justify-between">
                         <div>
-                          <span className="text-[11px] font-medium text-zinc-400">התפלגות הכנסות</span>
-                          <h3 className="font-semibold text-base text-zinc-900">לפי ערוץ מכירה</h3>
+                          <span className="text-xs font-medium text-zinc-500 block">פילוח הכנסות</span>
+                          <h3 className="font-semibold text-base text-[#141413]">לפי ערוץ מכירה</h3>
                         </div>
                         <button
                           type="button"
                           onClick={() => { setKpiRevenueTab('summary'); setKpiDrilldownModal('revenue'); }}
-                          className="text-xs font-medium text-zinc-600 hover:text-zinc-900 hover:underline"
+                          className="text-xs font-medium text-[#1E4631] hover:underline"
                         >
                           פירוט ←
                         </button>
@@ -6084,21 +6324,21 @@ export default function App() {
                       <div className="flex items-center gap-5">
                         <div className="relative w-28 h-28 shrink-0 flex items-center justify-center">
                           <svg viewBox="0 0 100 100" className="w-28 h-28 -rotate-90">
-                            <circle cx="50" cy="50" r={r} fill="none" stroke="#F4F4F5" strokeWidth="12" />
+                            <circle cx="50" cy="50" r={r} fill="none" stroke="#F2F2EE" strokeWidth="11" />
                             <circle
-                              cx="50" cy="50" r={r} fill="none" stroke="#18181B" strokeWidth="12"
+                              cx="50" cy="50" r={r} fill="none" stroke="#1E4631" strokeWidth="11"
                               strokeDasharray={`${webLen} ${circ}`} strokeDashoffset={0}
                               className="cursor-pointer hover:opacity-80 transition-opacity"
                               onClick={() => { setKpiRevenueTab('web'); setKpiDrilldownModal('revenue'); }}
                             />
                             <circle
-                              cx="50" cy="50" r={r} fill="none" stroke="#71717A" strokeWidth="12"
+                              cx="50" cy="50" r={r} fill="none" stroke="#6B7280" strokeWidth="11"
                               strokeDasharray={`${supLen} ${circ}`} strokeDashoffset={-webLen}
                               className="cursor-pointer hover:opacity-80 transition-opacity"
                               onClick={() => { setKpiRevenueTab('suppliers'); setKpiDrilldownModal('revenue'); }}
                             />
                             <circle
-                              cx="50" cy="50" r={r} fill="none" stroke="#059669" strokeWidth="12"
+                              cx="50" cy="50" r={r} fill="none" stroke="#B45309" strokeWidth="11"
                               strokeDasharray={`${posLen} ${circ}`} strokeDashoffset={-(webLen + supLen)}
                               className="cursor-pointer hover:opacity-80 transition-opacity"
                               onClick={() => { setKpiRevenueTab('pos'); setKpiDrilldownModal('revenue'); }}
@@ -6106,41 +6346,49 @@ export default function App() {
                           </svg>
                           <div className="absolute text-center pointer-events-none">
                             <span className="text-[10px] text-zinc-400 block">סה"כ</span>
-                            <strong className="text-xs font-bold text-zinc-900">₪{Math.round(liveStoreRevenue + liveSupplierRevenue + livePosRevenue).toLocaleString()}</strong>
+                            <strong className="text-xs font-bold text-[#141413]">₪{Math.round(liveStoreRevenue + liveSupplierRevenue + livePosRevenue).toLocaleString()}</strong>
                           </div>
                         </div>
 
                         <div className="flex-1 space-y-1.5 text-xs">
-                          <button type="button" onClick={() => { setKpiRevenueTab('web'); setKpiDrilldownModal('revenue'); }} className="w-full flex items-center justify-between p-1.5 rounded-lg hover:bg-zinc-50 transition-colors">
-                            <span className="flex items-center gap-2 font-medium text-zinc-700"><span className="w-2 h-2 rounded-full bg-zinc-900" /> אתר הישיבה</span>
-                            <span className="font-mono font-semibold text-zinc-900">{webPct}%</span>
+                          <button type="button" onClick={() => { setKpiRevenueTab('web'); setKpiDrilldownModal('revenue'); }} className="w-full flex items-center justify-between p-1.5 rounded-lg hover:bg-[#F7F7F5] transition-colors">
+                            <span className="flex items-center gap-2 font-medium text-zinc-700"><span className="w-2 h-2 rounded-full bg-[#1E4631]" /> אתר הישיבה</span>
+                            <span className="font-mono font-semibold text-[#141413]">{webPct}%</span>
                           </button>
-                          <button type="button" onClick={() => { setKpiRevenueTab('suppliers'); setKpiDrilldownModal('revenue'); }} className="w-full flex items-center justify-between p-1.5 rounded-lg hover:bg-zinc-50 transition-colors">
+                          <button type="button" onClick={() => { setKpiRevenueTab('suppliers'); setKpiDrilldownModal('revenue'); }} className="w-full flex items-center justify-between p-1.5 rounded-lg hover:bg-[#F7F7F5] transition-colors">
                             <span className="flex items-center gap-2 font-medium text-zinc-700"><span className="w-2 h-2 rounded-full bg-zinc-500" /> ספקים וחנויות</span>
                             <span className="font-mono font-semibold text-zinc-700">{supPct}%</span>
                           </button>
-                          <button type="button" onClick={() => { setKpiRevenueTab('pos'); setKpiDrilldownModal('revenue'); }} className="w-full flex items-center justify-between p-1.5 rounded-lg hover:bg-zinc-50 transition-colors">
-                            <span className="flex items-center gap-2 font-medium text-zinc-700"><span className="w-2 h-2 rounded-full bg-emerald-600" /> דוכן / קופה</span>
-                            <span className="font-mono font-semibold text-emerald-700">{posPct}%</span>
+                          <button type="button" onClick={() => { setKpiRevenueTab('pos'); setKpiDrilldownModal('revenue'); }} className="w-full flex items-center justify-between p-1.5 rounded-lg hover:bg-[#F7F7F5] transition-colors">
+                            <span className="flex items-center gap-2 font-medium text-zinc-700"><span className="w-2 h-2 rounded-full bg-amber-700" /> דוכן / קופה</span>
+                            <span className="font-mono font-semibold text-amber-800">{posPct}%</span>
                           </button>
                         </div>
                       </div>
 
-                      {/* פס מלאי מחסן מול ספקים */}
-                      <div
-                        role="button"
-                        tabIndex={0}
-                        onClick={() => setKpiDrilldownModal('copies')}
-                        onKeyDown={e => { if (e.key === 'Enter') setKpiDrilldownModal('copies'); }}
-                        className="pt-3 border-t border-zinc-100 space-y-1.5 cursor-pointer"
-                      >
-                        <div className="flex justify-between text-[11px] font-medium">
-                          <span className="text-zinc-500">מחסן: <strong className="text-zinc-900">{totalWarehouseCopies.toLocaleString()}</strong></span>
-                          <span className="text-zinc-500">ספקים: <strong className="text-zinc-900">{totalSuppliersCopies.toLocaleString()}</strong></span>
+                      <div className="pt-4 border-t border-[#ECECE7] space-y-3">
+                        <div
+                          role="button"
+                          tabIndex={0}
+                          onClick={() => setKpiDrilldownModal('copies')}
+                          onKeyDown={e => { if (e.key === 'Enter') setKpiDrilldownModal('copies'); }}
+                          className="space-y-1.5 cursor-pointer"
+                        >
+                          <div className="flex justify-between text-[11px]">
+                            <span className="text-zinc-500">מחסן ראשי: <strong className="text-[#141413]">{totalWarehouseCopies.toLocaleString()}</strong></span>
+                            <span className="text-zinc-500">אצל ספקים: <strong className="text-[#141413]">{totalSuppliersCopies.toLocaleString()}</strong></span>
+                          </div>
+                          <div className="w-full h-1.5 bg-[#F2F2EE] rounded-full overflow-hidden flex">
+                            <div className="bg-[#1E4631] h-full" style={{ width: `${totalCopiesInSystem > 0 ? Math.min(100, (totalWarehouseCopies / totalCopiesInSystem) * 100) : 50}%` }} />
+                            <div className="bg-zinc-400 h-full" style={{ width: `${totalCopiesInSystem > 0 ? Math.min(100, (totalSuppliersCopies / totalCopiesInSystem) * 100) : 50}%` }} />
+                          </div>
                         </div>
-                        <div className="w-full h-1.5 bg-zinc-100 rounded-full overflow-hidden flex">
-                          <div className="bg-zinc-900 h-full" style={{ width: `${totalCopiesInSystem > 0 ? Math.min(100, (totalWarehouseCopies / totalCopiesInSystem) * 100) : 50}%` }} />
-                          <div className="bg-zinc-400 h-full" style={{ width: `${totalCopiesInSystem > 0 ? Math.min(100, (totalSuppliersCopies / totalCopiesInSystem) * 100) : 50}%` }} />
+
+                        <div className="flex items-center justify-between text-[11px] text-zinc-500">
+                          <span>בריאות מלאי קטלוג: <strong className="text-[#1E4631]">{healthPct}% תקין</strong></span>
+                          <button type="button" onClick={() => setPeakSeasonMode(prev => !prev)} className={`font-medium hover:underline ${isPeakSeasonActive ? 'text-amber-700' : 'text-zinc-600'}`}>
+                            {isPeakSeasonActive ? 'עונה בוערת: פעיל' : 'הפעל מצב חגים'}
+                          </button>
                         </div>
                       </div>
                     </>
@@ -6149,673 +6397,318 @@ export default function App() {
               </div>
             </div>
 
-            {/* סרגל כלים נקי — אחידות מונוכרומטית ללא רעש צבעוני */}
-            <div className="bg-white border border-zinc-200 rounded-xl p-2.5 flex flex-wrap items-center gap-1.5 shadow-2xs">
-              <button
-                type="button"
-                onClick={() => handleAskAiAssistant('הפק סיכום מנהלים חכם')}
-                className="bg-zinc-900 hover:bg-zinc-800 text-white px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors"
-              >
-                <Sparkles className="w-3.5 h-3.5" /> סיכום מנהלים
-              </button>
-              <button onClick={() => setIsAiAssistantOpen(true)} className="bg-white hover:bg-zinc-50 border border-zinc-200 text-zinc-700 px-2.5 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 transition-colors">
-                <Bot className="w-3.5 h-3.5 text-zinc-500" /> עוזר AI
-              </button>
-              <button onClick={() => setIsVouchersModalOpen(true)} className="bg-white hover:bg-zinc-50 border border-zinc-200 text-zinc-700 px-2.5 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 transition-colors">
-                <Ticket className="w-3.5 h-3.5 text-zinc-500" /> שוברי מתנה ({vouchersList.filter(v => Number(v.remainingBalance || 0) > 0).length})
-              </button>
-              <button onClick={() => setIsDedicationsModalOpen(true)} className="bg-white hover:bg-zinc-50 border border-zinc-200 text-zinc-700 px-2.5 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 transition-colors">
-                <Heart className="w-3.5 h-3.5 text-zinc-500" /> הקדשות וגיוס ({dedicationsList.length})
-              </button>
-              <button onClick={() => setActiveTab('community_boxes')} className="bg-white hover:bg-zinc-50 border border-zinc-200 text-zinc-700 px-2.5 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 transition-colors">
-                <Store className="w-3.5 h-3.5 text-zinc-500" /> ארגזי קהילות ({communityBoxes.filter(c => c.status !== 'settled').length})
-              </button>
-              <button onClick={() => setIsGeoHeatmapOpen(true)} className="bg-white hover:bg-zinc-50 border border-zinc-200 text-zinc-700 px-2.5 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 transition-colors">
-                <Globe className="w-3.5 h-3.5 text-zinc-500" /> מפת קוראים
-              </button>
-              <button onClick={() => setIsStoreLocatorOpen(true)} className="bg-white hover:bg-zinc-50 border border-zinc-200 text-zinc-700 px-2.5 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 transition-colors">
-                <Compass className="w-3.5 h-3.5 text-zinc-500" /> מפת חנויות
-              </button>
-              <button onClick={() => setIsWhatIfOpen(true)} className="bg-white hover:bg-zinc-50 border border-zinc-200 text-zinc-700 px-2.5 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 transition-colors">
-                <Sliders className="w-3.5 h-3.5 text-zinc-500" /> מה אם?
-              </button>
-              <button
-                onClick={() => {
-                  setPrintPlannerBookId(prev => prev || inventoryList[0]?.id || '');
-                  setIsPrintPlannerOpen(true);
-                }}
-                className="bg-white hover:bg-zinc-50 border border-zinc-200 text-zinc-700 px-2.5 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 transition-colors"
-              >
-                <Printer className="w-3.5 h-3.5 text-zinc-500" /> תכנון הדפסה
-              </button>
-              <button onClick={() => setIsPublicCardOpen(true)} className="bg-white hover:bg-zinc-50 border border-zinc-200 text-zinc-700 px-2.5 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 transition-colors">
-                <QrCode className="w-3.5 h-3.5 text-zinc-500" /> קטלוג QR
-              </button>
-              <button onClick={() => setIsBoardSummaryOpen(true)} className="bg-white hover:bg-zinc-50 border border-zinc-200 text-zinc-700 px-2.5 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 transition-colors">
-                <Award className="w-3.5 h-3.5 text-zinc-500" /> דוח הנהלה
-              </button>
-              <button onClick={() => setIsRoyaltiesModalOpen(true)} className="bg-white hover:bg-zinc-50 border border-zinc-200 text-zinc-700 px-2.5 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 transition-colors">
-                <Percent className="w-3.5 h-3.5 text-zinc-500" /> תמלוגים
-              </button>
-              <button
-                type="button"
-                onClick={() => setPeakSeasonMode(prev => !prev)}
-                className={`px-2.5 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 border transition-colors ${
-                  isPeakSeasonActive
-                    ? 'bg-amber-50 text-amber-900 border-amber-200'
-                    : 'bg-white hover:bg-zinc-50 text-zinc-700 border-zinc-200'
-                }`}
-              >
-                <Flame className={`w-3.5 h-3.5 ${isPeakSeasonActive ? 'text-amber-600' : 'text-zinc-500'}`} />
-                <span>{isPeakSeasonActive ? 'עונה בוערת: פעיל' : 'עונה בוערת'}</span>
-              </button>
-              <button
-                type="button"
-                onClick={handleExportAccountingCSV}
-                className="bg-white hover:bg-zinc-50 border border-zinc-200 text-zinc-800 px-2.5 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 mr-auto transition-colors"
-              >
-                <Download className="w-3.5 h-3.5 text-zinc-500" /> ייצוא להנה"ח
-              </button>
-              {userRole === 'admin' && (
-                <button onClick={() => setIsDashboardEditOpen(true)} className="bg-white hover:bg-zinc-50 text-zinc-700 border border-zinc-200 px-2.5 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1 transition-colors">
-                  <Edit className="w-3.5 h-3.5 text-zinc-500" /> התאמות
-                </button>
-              )}
-            </div>
-
-            {/* התראת "חלון הזדמנות" לפי לוח השנה העברי */}
-            <div className="bg-white border border-zinc-200 border-r-2 border-r-zinc-900 rounded-xl p-4 flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-2xs">
-              <div className="space-y-1">
+            {/* התראת מועד עברי + פעולת קמפיין בזק */}
+            <div className="bg-white border border-[#E5E5E0] border-r-[3px] border-r-[#1E4631] rounded-xl px-5 py-3.5 flex flex-col md:flex-row md:items-center justify-between gap-4">
+              <div className="space-y-0.5 min-w-0">
                 <div className="flex flex-wrap items-center gap-2 text-xs">
-                  <span className="bg-zinc-100 text-zinc-800 px-2 py-0.5 rounded font-medium">
+                  <span className="bg-[#EEF3EF] text-[#1E4631] px-2 py-0.5 rounded font-semibold">
                     {hebrewOpportunityWindow.hebrewDateText}
                   </span>
-                  <span className="font-semibold text-zinc-900 text-sm">{hebrewOpportunityWindow.title}</span>
+                  <span className="font-semibold text-[#141413] text-sm">{hebrewOpportunityWindow.title}</span>
                 </div>
-                <p className="text-xs text-zinc-500">{hebrewOpportunityWindow.subtitle}</p>
+                <p className="text-xs text-zinc-500 truncate">{hebrewOpportunityWindow.subtitle}</p>
               </div>
               <div className="flex flex-wrap items-center gap-2 shrink-0">
                 <button
                   type="button"
                   onClick={() => setFlashCampaignModal({ ...hebrewOpportunityWindow, draftText: hebrewOpportunityWindow.campaignTemplate })}
-                  className="bg-zinc-900 hover:bg-zinc-800 text-white px-3.5 py-2 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors"
+                  className="bg-[#1E4631] hover:bg-[#163625] text-white px-3.5 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors"
                 >
-                  <Megaphone className="w-3.5 h-3.5" /> הפק קמפיין בזק למועד זה
+                  <Megaphone className="w-3.5 h-3.5" /> הפק קמפיין בזק
                 </button>
                 <button
                   type="button"
                   onClick={() => setActiveTab('community_boxes')}
-                  className="bg-white hover:bg-zinc-50 border border-zinc-200 text-zinc-700 px-3 py-2 rounded-lg text-xs font-medium transition-colors"
+                  className="bg-white hover:bg-[#F7F7F5] border border-[#E5E5E0] text-[#141413] px-3 py-1.5 rounded-lg text-xs font-medium transition-colors"
                 >
-                  שלח ארגזים לקהילות
+                  ארגזי קהילות ({communityBoxes.filter(c => c.status !== 'settled').length})
                 </button>
               </div>
             </div>
 
-            {/* תובנות לניהול ההוצאה */}
-            <div className="space-y-2.5">
-              <div className="flex items-center justify-between">
-                <h3 className="text-xs font-semibold text-zinc-500 flex items-center gap-1.5">
-                  <Sparkles className="w-3.5 h-3.5 text-zinc-500" /> תובנות לניהול ההוצאה
-                </h3>
-                <span className="text-[11px] text-zinc-400">מבוסס נתונים חיים מהמחסן, הספקים והקופה</span>
-              </div>
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <div className="bg-white p-4 rounded-xl border border-zinc-200 shadow-2xs flex flex-col justify-between gap-3">
-                  <div className="space-y-1">
-                    <span className="text-[11px] font-medium text-zinc-500 flex items-center gap-1.5">
-                      <span className={`w-1.5 h-1.5 rounded-full ${totalOpenSupplierDebt > 0 ? 'bg-rose-600' : 'bg-emerald-600'}`} />
-                      גבייה וחובות ספקים
-                    </span>
-                    <p className="text-sm font-semibold text-zinc-900 tabular-nums">
-                      {totalOpenSupplierDebt > 0
-                        ? `יש ₪${totalOpenSupplierDebt.toLocaleString()} פתוחים לגבייה`
-                        : 'מצב גבייה תקין — אין חובות פתוחים'}
-                    </p>
-                    <p className="text-xs text-zinc-500">
-                      {totalOpenSupplierDebt > 0
-                        ? 'שלח הצהרת חוב חודשית או דרישת תשלום בוואטסאפ בלחיצה.'
-                        : 'כל החנויות והספקים מאוזנים נכון להיום.'}
-                    </p>
+            {/* סביבת תפעול ודירוגים (Unified Tabbed Cards — אפס כפילות) */}
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+              {/* 7 עמודות: זרם פעילות חי / התראות מלאי נמוך / הזמנות פתוחות */}
+              <div className="lg:col-span-7 bg-white p-6 rounded-xl border border-[#E5E5E0] flex flex-col justify-between gap-4">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="bg-[#F7F7F5] border border-[#E5E5E0] p-1 rounded-lg flex items-center gap-0.5">
+                    {[
+                      { id: 'feed', label: 'פעילות חיה' },
+                      { id: 'low_stock', label: `מלאי נמוך (${lowStockBooks.length})` },
+                      { id: 'orders', label: `הזמנות פתוחות (${pendingOrders.length})` }
+                    ].map(t => (
+                      <button
+                        key={t.id}
+                        type="button"
+                        onClick={() => setDashboardOpsTab(t.id)}
+                        className={`px-3 py-1 rounded-md text-xs font-medium transition-colors ${
+                          dashboardOpsTab === t.id
+                            ? 'bg-white text-[#141413] shadow-2xs font-semibold'
+                            : 'text-zinc-500 hover:text-[#141413]'
+                        }`}
+                      >
+                        {t.label}
+                      </button>
+                    ))}
                   </div>
                   <button
                     type="button"
-                    onClick={() => totalOpenSupplierDebt > 0 ? setKpiDrilldownModal('debt') : setActiveTab('suppliers')}
-                    className="self-start text-xs font-medium text-zinc-800 hover:underline flex items-center gap-1"
+                    onClick={() => dashboardOpsTab === 'orders' ? setActiveTab('orders') : dashboardOpsTab === 'low_stock' ? setActiveTab('inventory') : setIsAuditModalOpen(true)}
+                    className="text-xs font-medium text-[#1E4631] hover:underline"
                   >
-                    {totalOpenSupplierDebt > 0 ? 'פירוט חייבים וגבייה ←' : 'מעבר לכרטסת ספקים ←'}
+                    {dashboardOpsTab === 'orders' ? 'כל ההזמנות ←' : dashboardOpsTab === 'low_stock' ? 'לניהול מלאי ←' : `יומן מלא (${auditLogs.length}) ←`}
                   </button>
                 </div>
 
-                <div className="bg-white p-4 rounded-xl border border-zinc-200 shadow-2xs flex flex-col justify-between gap-3">
-                  <div className="space-y-1">
-                    <span className="text-[11px] font-medium text-zinc-500 flex items-center gap-1.5">
-                      <span className={`w-1.5 h-1.5 rounded-full ${lowStockBooks.length > 0 ? 'bg-amber-500' : 'bg-emerald-600'}`} />
-                      בריאות מלאי והדפסות
-                    </span>
-                    <p className="text-sm font-semibold text-zinc-900 tabular-nums">
-                      {lowStockBooks.length > 0
-                        ? `${lowStockBooks.length} כותרים מתחת לרף ההתראה`
-                        : 'כל הקטלוג במלאי תקין'}
-                    </p>
-                    <p className="text-xs text-zinc-500 truncate">
-                      {lowStockBooks.length > 0
-                        ? `בראשם: ${lowStockBooks.slice(0, 2).map(b => b.title).join(', ')}`
-                        : 'אין חוסרים דחופים להדפסה ברגע זה.'}
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (lowStockBooks[0]) setPrintPlannerBookId(lowStockBooks[0].id);
-                      setIsPrintPlannerOpen(true);
-                    }}
-                    className="self-start text-xs font-medium text-zinc-800 hover:underline flex items-center gap-1"
-                  >
-                    פתח מתכנן הדפסה מהיר ←
-                  </button>
-                </div>
+                {dashboardOpsTab === 'feed' && (() => {
+                  const ledgerItems = [
+                    ...posSales.map(s => ({
+                      id: `pos_${s.id}`,
+                      ts: Number(s.timestamp || 0),
+                      date: s.date || '',
+                      channel: 'דוכן',
+                      title: (s.items || []).map(i => `${i.title} ×${i.qty}`).join(', ') || 'מכירה בקופה',
+                      meta: `${s.paymentMethod || 'תשלום'}${s.buyerNote ? ` · ${s.buyerNote}` : ''}`,
+                      amountText: `+₪${Math.round(Number(s.totalAmount || 0)).toLocaleString()}`,
+                      tone: 'cedar',
+                      actionLabel: 'לקופה',
+                      onAction: () => setActiveTab('pos')
+                    })),
+                    ...ordersList.filter(o => !o.isTest).map(o => ({
+                      id: `ord_${o.id}`,
+                      ts: Number(o.timestamp || 0),
+                      date: o.date || '',
+                      channel: o.status === 'shipped' ? 'נשלח' : 'הזמנת אתר',
+                      title: `#${String(o.orderId || '').replace(/^#/, '')} — ${o.customerName || 'לקוח'}`,
+                      meta: `${(o.items || []).map(i => `${i.name} ×${i.quantity}`).join(', ')}`,
+                      amountText: `+₪${Math.round(Number(o.total || 0)).toLocaleString()}`,
+                      tone: 'ink',
+                      actionLabel: 'טפל',
+                      onAction: () => { setSelectedInspectorOrderId(o.id); setActiveTab('orders'); }
+                    })),
+                    ...supplierLogs.map(l => ({
+                      id: `sup_${l.id}`,
+                      ts: Number(l.timestamp || 0),
+                      date: l.date || '',
+                      channel: l.type === 'return' ? 'החזרה' : 'ספק',
+                      title: `${l.supplierName || 'ספק'} — ${l.action || ''}`,
+                      meta: l.type === 'payment' ? 'גביית תשלום' : l.type === 'return' ? 'החזרת מלאי' : 'חיוב / אספקה',
+                      amountText: `${l.type === 'return' ? '-' : '+'}₪${Math.abs(Math.round(Number(l.totalAmount || 0))).toLocaleString()}`,
+                      tone: l.type === 'return' ? 'rose' : 'slate',
+                      actionLabel: 'לספקים',
+                      onAction: () => setActiveTab('suppliers')
+                    })),
+                    ...auditLogs.filter(a => a.category === 'דפוס ומלאי').slice(0, 3).map(a => ({
+                      id: `aud_${a.id}`,
+                      ts: Number(a.timestamp || 0),
+                      date: a.date || '',
+                      channel: 'דפוס',
+                      title: a.action,
+                      meta: a.details || '',
+                      amountText: 'נקלט',
+                      tone: 'cedar',
+                      actionLabel: 'למלאי',
+                      onAction: () => setActiveTab('inventory')
+                    }))
+                  ]
+                    .sort((a, b) => b.ts - a.ts)
+                    .slice(0, 7);
 
-                <div className="bg-white p-4 rounded-xl border border-zinc-200 shadow-2xs flex flex-col justify-between gap-3">
-                  <div className="space-y-1">
-                    <span className="text-[11px] font-medium text-zinc-500 flex items-center gap-1.5">
-                      <span className="w-1.5 h-1.5 rounded-full bg-zinc-900" />
-                      מומנטום מכירות מוביל
-                    </span>
-                    <p className="text-sm font-semibold text-zinc-900 tabular-nums truncate">
-                      {salesAnalytics.topBooks[0]
-                        ? `רב-המכר: ${salesAnalytics.topBooks[0].title}`
-                        : 'מוכן למכירה הבאה בדוכן ובאתר'}
-                    </p>
-                    <p className="text-xs text-zinc-500 tabular-nums">
-                      {salesAnalytics.topBooks[0]
-                        ? `${salesAnalytics.topBooks[0].units} עותקים נמכרו (₪${Math.round(salesAnalytics.topBooks[0].revenue).toLocaleString()}) בטווח הנבחר.`
-                        : 'הוסף עסקה בקופה או בהזמנות כדי לראות ניתוח מגמות.'}
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => { setKpiRevenueTab('summary'); setKpiDrilldownModal('revenue'); }}
-                    className="self-start text-xs font-medium text-zinc-800 hover:underline flex items-center gap-1"
-                  >
-                    ניתוח הכנסות ורווחיות ←
-                  </button>
-                </div>
-              </div>
-            </div>
-
-            {/* סרגל סינון דוחות לפי טווח תאריכים */}
-            <div className="bg-white p-3.5 rounded-xl shadow-2xs border border-zinc-200 flex flex-wrap items-center justify-between gap-3">
-              <div className="flex items-center gap-2 text-xs font-medium text-zinc-700">
-                <Calendar className="w-4 h-4 text-zinc-500" />
-                <span>טווח תאריכים לניתוח מכירות ורווחיות:</span>
-              </div>
-              <div className="flex flex-wrap items-center gap-1.5">
-                {[
-                  { id: 'all', label: 'כל הזמן' },
-                  { id: 'month', label: 'החודש הנוכחי' },
-                  { id: '30d', label: '30 ימים אחרונים' },
-                  { id: 'custom', label: 'טווח מותאם' }
-                ].map(p => (
-                  <button
-                    key={p.id}
-                    type="button"
-                    onClick={() => setDashboardDatePreset(p.id)}
-                    className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
-                      dashboardDatePreset === p.id
-                        ? 'bg-zinc-900 text-white'
-                        : 'bg-zinc-100 text-zinc-600 hover:bg-zinc-200/70'
-                    }`}
-                  >
-                    {p.label}
-                  </button>
-                ))}
-                {dashboardDatePreset === 'custom' && (
-                  <div className="flex items-center gap-1.5 mr-2">
-                    <input type="date" value={dashboardDateFrom} onChange={e => setDashboardDateFrom(e.target.value)} className="p-1.5 border border-zinc-200 rounded-lg text-xs" dir="ltr" />
-                    <span className="text-xs text-zinc-400">עד</span>
-                    <input type="date" value={dashboardDateTo} onChange={e => setDashboardDateTo(e.target.value)} className="p-1.5 border border-zinc-200 rounded-lg text-xs" dir="ltr" />
-                  </div>
-                )}
-              </div>
-            </div>
-
-            {/* דוח רווחיות ורבי-מכר (Top 5) */}
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
-              <div className="lg:col-span-2 bg-white p-6 rounded-xl shadow-2xs border border-zinc-200 space-y-4">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h3 className="font-semibold text-zinc-900 flex items-center gap-2 text-sm">
-                    <span className="w-7 h-7 rounded-lg bg-zinc-100 text-zinc-700 flex items-center justify-center"><BarChart3 className="w-4 h-4" /></span>
-                    רבי-מכר מובילים (Top 5)
-                  </h3>
-                  <span className="text-xs text-zinc-500">לחץ על ספר לפירוט הכנסות ←</span>
-                </div>
-                {salesAnalytics.topBooks.length === 0 ? (
-                  <div className="bg-zinc-50 border border-dashed border-zinc-200 rounded-xl p-6 text-center space-y-2.5">
-                    <BookOpen className="w-7 h-7 text-zinc-400 mx-auto" />
-                    <p className="text-xs font-semibold text-zinc-800">עדיין לא נרשמו מכירות בטווח הנבחר</p>
-                    <p className="text-[11px] text-zinc-500">ברגע שתיפתח הזמנה או מכירה בדוכן, דירוג רבי-המכר יופיע כאן בזמן אמת.</p>
-                    <button type="button" onClick={() => setActiveTab('pos')} className="inline-flex items-center gap-1.5 bg-zinc-900 hover:bg-zinc-800 text-white px-3.5 py-2 rounded-lg text-xs font-semibold transition-colors">
-                      <CreditCard className="w-3.5 h-3.5" /> פתח קופה מהירה
-                    </button>
-                  </div>
-                ) : (
-                  <div className="space-y-3 tabular-nums">
-                    {salesAnalytics.topBooks.map((item, idx) => {
-                      const maxUnits = salesAnalytics.topBooks[0]?.units || 1;
-                      const barPct = Math.max(8, Math.round((item.units / maxUnits) * 100));
-                      return (
-                        <button
-                          key={item.id}
-                          type="button"
-                          onClick={() => { setSearchQuery(item.title); setActiveTab('inventory'); }}
-                          className="w-full text-right space-y-1.5 p-2 -mx-2 rounded-lg hover:bg-zinc-50 transition-colors"
-                          title="לחץ לאיתור הספר במלאי"
-                        >
-                          <div className="flex justify-between items-center text-xs">
-                            <span className="font-medium text-zinc-800 flex items-center gap-2">
-                              <span className={`w-5 h-5 rounded flex items-center justify-center text-[11px] font-semibold ${idx === 0 ? 'bg-zinc-900 text-white' : 'bg-zinc-100 text-zinc-600'}`}>
-                                {idx + 1}
-                              </span>
-                              {item.title}
-                            </span>
-                            <span className="font-semibold text-zinc-900">{item.units} עותקים · ₪{Math.round(item.revenue).toLocaleString()}</span>
-                          </div>
-                          <div className="w-full h-1.5 bg-zinc-100 rounded-full overflow-hidden">
-                            <div className="h-full bg-zinc-900 rounded-full" style={{ width: `${barPct}%` }} />
-                          </div>
-                        </button>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
-
-              <div
-                role="button"
-                tabIndex={0}
-                onClick={() => { setKpiRevenueTab('summary'); setKpiDrilldownModal('revenue'); }}
-                onKeyDown={e => { if (e.key === 'Enter') { setKpiRevenueTab('summary'); setKpiDrilldownModal('revenue'); } }}
-                className="bg-white p-6 rounded-xl shadow-2xs border border-zinc-200 hover:border-zinc-400 cursor-pointer flex flex-col justify-between space-y-4 transition-colors tabular-nums"
-              >
-                <div className="space-y-3">
-                  <div className="flex items-center justify-between">
-                    <h3 className="font-semibold text-zinc-900 text-sm flex items-center gap-1.5">
-                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-600" />
-                      אומדן רווחיות נקי
-                    </h3>
-                    <span className="w-7 h-7 rounded-lg bg-zinc-100 text-zinc-700 flex items-center justify-center"><Award className="w-4 h-4" /></span>
-                  </div>
-                  <p className={`text-3xl font-bold tracking-tight ${salesAnalytics.netProfitEstimate >= 0 ? 'text-zinc-900' : 'text-rose-600'}`}>
-                    ₪{Math.round(salesAnalytics.netProfitEstimate).toLocaleString()}
-                  </p>
-                  <div className="space-y-1.5 text-xs text-zinc-600 pt-2 border-t border-zinc-100">
-                    <div className="flex justify-between"><span>סה"כ הכנסות (אתר/ספקים/דוכן):</span><strong className="text-zinc-900">₪{Math.round(salesAnalytics.totalGrossRevenue).toLocaleString()}</strong></div>
-                    <div className="flex justify-between"><span>עלות הפקת ספרים שנמכרו:</span><strong className="text-rose-600">-₪{Math.round(salesAnalytics.totalBooksProductionCost).toLocaleString()}</strong></div>
-                    {salesAnalytics.totalMarketingSpent > 0 && (
-                      <div className="flex justify-between"><span>הוצאות שיווק וקמפיינים:</span><strong className="text-rose-600">-₪{Math.round(salesAnalytics.totalMarketingSpent).toLocaleString()}</strong></div>
-                    )}
-                    {salesAnalytics.totalRoyaltiesDue > 0 && (
-                      <div className="flex justify-between"><span>תמלוגים צבורים למחברים:</span><strong className="text-zinc-700">-₪{salesAnalytics.totalRoyaltiesDue.toLocaleString()}</strong></div>
-                    )}
-                  </div>
-                  <p className="text-[11px] font-medium text-zinc-600">לחץ לפירוט מלא ←</p>
-                </div>
-                <button
-                  type="button"
-                  onClick={e => { e.stopPropagation(); setIsDailyReportOpen(true); }}
-                  className="w-full bg-zinc-900 hover:bg-zinc-800 text-white py-2.5 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors"
-                >
-                  <FileText className="w-4 h-4" /> הפק דוח סיכום יומי לוואטסאפ
-                </button>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 tabular-nums">
-              <div
-                role="button"
-                tabIndex={0}
-                onClick={() => setKpiDrilldownModal('copies')}
-                onKeyDown={e => { if (e.key === 'Enter') setKpiDrilldownModal('copies'); }}
-                className="premium-card bg-white p-5 rounded-xl shadow-2xs border border-zinc-200 hover:border-zinc-400 cursor-pointer"
-              >
-                <div className="flex items-center justify-between">
-                  <p className="text-xs font-medium text-zinc-500">סה"כ עותקים במערכת</p>
-                  <div className="w-8 h-8 rounded-lg bg-zinc-100 text-zinc-700 flex items-center justify-center"><BookOpen className="w-4 h-4" /></div>
-                </div>
-                <div className="flex items-end justify-between gap-2 mt-2">
-                  <p className="text-2xl font-bold text-zinc-900 tracking-tight">{totalCopiesInSystem.toLocaleString()}</p>
-                  <svg className="w-16 h-6 text-zinc-400 shrink-0" viewBox="0 0 80 30" fill="none">
-                    <path d="M2 24 L16 19 L30 22 L46 12 L62 15 L78 5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-                  </svg>
-                </div>
-                <div className="w-full h-1.5 bg-zinc-100 rounded-full overflow-hidden mt-3 flex">
-                  <div className="bg-zinc-900 h-full" style={{ width: `${totalCopiesInSystem > 0 ? Math.min(100, Math.round((totalWarehouseCopies / totalCopiesInSystem) * 100)) : 50}%` }} />
-                </div>
-                <div className="mt-2.5 pt-2 border-t border-zinc-100 flex justify-between text-xs text-zinc-500">
-                  <span>במחסן: <strong className="text-zinc-900">{totalWarehouseCopies.toLocaleString()}</strong></span>
-                  <span>אצל ספקים: <strong className="text-zinc-900">{totalSuppliersCopies.toLocaleString()}</strong></span>
-                </div>
-                <p className="text-[11px] font-medium text-zinc-600 mt-1.5">לחץ לפירוט ←</p>
-              </div>
-
-              <div
-                role="button"
-                tabIndex={0}
-                onClick={() => setKpiDrilldownModal('valuation')}
-                onKeyDown={e => { if (e.key === 'Enter') setKpiDrilldownModal('valuation'); }}
-                className="premium-card bg-white p-5 rounded-xl shadow-2xs border border-zinc-200 hover:border-zinc-400 cursor-pointer"
-              >
-                <div className="flex items-center justify-between">
-                  <p className="text-xs font-medium text-zinc-500">שווי מלאי ובריאות קטלוג</p>
-                  {(() => {
-                    const healthyCount = Math.max(0, inventoryList.length - lowStockBooks.length);
-                    const healthPct = inventoryList.length > 0 ? Math.round((healthyCount / inventoryList.length) * 100) : 100;
-                    const dashOffset = 100 - healthPct;
-                    return (
-                      <div className="relative w-9 h-9 flex items-center justify-center" title={`${healthPct}% מהספרים במלאי תקין`}>
-                        <svg className="w-9 h-9 -rotate-90" viewBox="0 0 36 36">
-                          <circle cx="18" cy="18" r="14" fill="none" stroke="#E4E4E7" strokeWidth="3.5" />
-                          <circle cx="18" cy="18" r="14" fill="none" stroke="#059669" strokeWidth="3.5" strokeDasharray="100" strokeDashoffset={dashOffset} strokeLinecap="round" />
-                        </svg>
-                        <span className="absolute text-[9px] font-bold text-zinc-700">{healthPct}%</span>
-                      </div>
-                    );
-                  })()}
-                </div>
-                <p className="text-2xl font-bold text-zinc-900 mt-2 tracking-tight">₪{totalRetailValue.toLocaleString()}</p>
-                <div className="mt-3 pt-2.5 border-t border-zinc-100 text-xs text-zinc-500 flex justify-between">
-                  <span>הדפסה: <strong className="text-zinc-900">₪{totalProductionValue.toLocaleString()}</strong></span>
-                  <span className="text-emerald-700 font-medium">{inventoryList.length - lowStockBooks.length}/{inventoryList.length} תקינים</span>
-                </div>
-                <p className="text-[11px] font-medium text-zinc-600 mt-1.5">לחץ לפירוט ←</p>
-              </div>
-
-              <div
-                role="button"
-                tabIndex={0}
-                onClick={() => { setKpiRevenueTab('summary'); setKpiDrilldownModal('revenue'); }}
-                onKeyDown={e => { if (e.key === 'Enter') { setKpiRevenueTab('summary'); setKpiDrilldownModal('revenue'); } }}
-                className="premium-card bg-white p-5 rounded-xl shadow-2xs border border-zinc-200 hover:border-zinc-400 cursor-pointer"
-              >
-                <div className="flex items-center justify-between">
-                  <p className="text-xs font-medium text-zinc-500">סה"כ הכנסות מתועדות</p>
-                  <div className="w-8 h-8 rounded-lg bg-zinc-100 text-zinc-700 flex items-center justify-center"><TrendingUp className="w-4 h-4" /></div>
-                </div>
-                <div className="flex items-end justify-between gap-2 mt-2">
-                  <p className="text-2xl font-bold text-zinc-900 tracking-tight">₪{(liveStoreRevenue + liveSupplierRevenue + livePosRevenue).toLocaleString()}</p>
-                  <svg className="w-16 h-6 text-emerald-600 shrink-0" viewBox="0 0 80 30" fill="none">
-                    <path d="M2 26 L18 22 L34 16 L50 18 L64 9 L78 4" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-                  </svg>
-                </div>
-                <div className="mt-3 pt-2.5 border-t border-zinc-100 text-[11px] text-zinc-500 flex flex-wrap gap-x-2">
-                  <span>אתר ₪{liveStoreRevenue.toLocaleString()}</span>·
-                  <span>ספקים ₪{liveSupplierRevenue.toLocaleString()}</span>·
-                  <span>דוכן ₪{livePosRevenue.toLocaleString()}</span>
-                </div>
-                <p className="text-[11px] font-medium text-zinc-600 mt-1.5">לחץ לפירוט ←</p>
-              </div>
-
-              <div
-                role="button"
-                tabIndex={0}
-                onClick={() => setKpiDrilldownModal('debt')}
-                onKeyDown={e => { if (e.key === 'Enter') setKpiDrilldownModal('debt'); }}
-                className="premium-card bg-white p-5 rounded-xl shadow-2xs border border-zinc-200 hover:border-zinc-400 cursor-pointer"
-              >
-                <div className="flex items-center justify-between">
-                  <p className="text-xs font-medium text-zinc-500">יתרת חוב פתוחה מספקים</p>
-                  <div className="w-8 h-8 rounded-lg bg-zinc-100 text-zinc-700 flex items-center justify-center"><Wallet className="w-4 h-4" /></div>
-                </div>
-                <p className={`text-2xl font-bold mt-2 tracking-tight ${totalOpenSupplierDebt > 0 ? 'text-rose-600' : 'text-emerald-700'}`}>₪{totalOpenSupplierDebt.toLocaleString()}</p>
-                <div className="mt-3 pt-2.5 border-t border-zinc-100 flex items-center justify-between">
-                  <span className="text-[11px] font-medium text-zinc-600">לחץ לפירוט וגבייה ←</span>
-                  <button
-                    type="button"
-                    onClick={e => { e.stopPropagation(); setActiveTab('suppliers'); }}
-                    className="text-xs text-zinc-900 font-medium hover:underline"
-                  >
-                    לספקים
-                  </button>
-                </div>
-              </div>
-            </div>
-
-            {/* פס ויזואלי להתפלגות המלאי + התפלגות הכנסות לפי ערוצים (לחיצים לפירוט) */}
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 tabular-nums">
-              <div
-                role="button"
-                tabIndex={0}
-                onClick={() => setKpiDrilldownModal('copies')}
-                onKeyDown={e => { if (e.key === 'Enter') setKpiDrilldownModal('copies'); }}
-                className="bg-white p-5 rounded-2xl shadow-[0_2px_12px_rgba(15,23,42,0.04)] border border-slate-200/80 hover:border-[#0F172A]/40 cursor-pointer space-y-3 transition-all"
-              >
-                <div className="flex flex-wrap justify-between items-center gap-2 text-xs">
-                  <span className="font-extrabold text-slate-900 text-sm">התפלגות המלאי: מחסן ראשי מול ספקים</span>
-                  <div className="flex items-center gap-3">
-                    <span className="flex items-center gap-1.5 font-bold text-[#0F172A]"><span className="w-2.5 h-2.5 rounded-full bg-[#0F172A]" /> מחסן: {totalWarehouseCopies.toLocaleString()} ({totalCopiesInSystem > 0 ? Math.round((totalWarehouseCopies / totalCopiesInSystem) * 100) : 0}%)</span>
-                    <span className="flex items-center gap-1.5 font-bold text-emerald-600"><span className="w-2.5 h-2.5 rounded-full bg-emerald-500" /> ספקים: {totalSuppliersCopies.toLocaleString()} ({totalCopiesInSystem > 0 ? Math.round((totalSuppliersCopies / totalCopiesInSystem) * 100) : 0}%)</span>
-                  </div>
-                </div>
-                <div className="w-full h-3 bg-slate-100 rounded-full overflow-hidden flex">
-                  <div
-                    className="bg-[#0F172A] h-full transition-all duration-500"
-                    style={{ width: `${totalCopiesInSystem > 0 ? Math.min(100, (totalWarehouseCopies / totalCopiesInSystem) * 100) : 0}%` }}
-                  />
-                  <div
-                    className="bg-emerald-500 h-full transition-all duration-500"
-                    style={{ width: `${totalCopiesInSystem > 0 ? Math.min(100, (totalSuppliersCopies / totalCopiesInSystem) * 100) : 0}%` }}
-                  />
-                </div>
-              </div>
-
-              <div className="bg-white p-5 rounded-2xl shadow-[0_2px_12px_rgba(15,23,42,0.04)] border border-slate-200/80 space-y-3">
-                {(() => {
-                  const sumRev = Math.max(1, liveStoreRevenue + liveSupplierRevenue + livePosRevenue);
-                  const webPct = Math.round((liveStoreRevenue / sumRev) * 100);
-                  const supPct = Math.round((liveSupplierRevenue / sumRev) * 100);
-                  const posPct = Math.max(0, 100 - webPct - supPct);
+                  if (ledgerItems.length === 0) {
+                    return <div className="bg-[#F7F7F5] border border-[#E5E5E0] rounded-lg p-8 text-center text-xs text-zinc-500">עדיין לא תועדו פעולות במערכת.</div>;
+                  }
                   return (
-                    <>
-                      <div className="flex flex-wrap justify-between items-center gap-2 text-xs">
-                        <span className="font-extrabold text-slate-900 text-sm">התפלגות הכנסות לפי ערוץ מכירה</span>
-                        <div className="flex flex-wrap items-center gap-3">
-                          <button type="button" onClick={() => { setKpiRevenueTab('web'); setKpiDrilldownModal('revenue'); }} className="font-bold text-[#2563EB] hover:underline">● אתר ({webPct}%)</button>
-                          <button type="button" onClick={() => { setKpiRevenueTab('suppliers'); setKpiDrilldownModal('revenue'); }} className="font-bold text-[#0F172A] hover:underline">● ספקים ({supPct}%)</button>
-                          <button type="button" onClick={() => { setKpiRevenueTab('pos'); setKpiDrilldownModal('revenue'); }} className="font-bold text-emerald-600 hover:underline">● דוכן ({posPct}%)</button>
+                    <div className="divide-y divide-[#ECECE7] tabular-nums">
+                      {ledgerItems.map(tx => (
+                        <div key={tx.id} className="py-2.5 flex items-center justify-between gap-3">
+                          <div className="flex items-center gap-3 min-w-0">
+                            <span className={`px-2 py-0.5 rounded text-[11px] font-medium shrink-0 ${
+                              tx.tone === 'cedar' ? 'bg-[#EEF3EF] text-[#1E4631]' :
+                              tx.tone === 'rose' ? 'bg-rose-50 text-rose-700' :
+                              'bg-[#F2F2EE] text-zinc-700'
+                            }`}>
+                              {tx.channel}
+                            </span>
+                            <div className="min-w-0">
+                              <p className="text-xs font-semibold text-[#141413] truncate">{tx.title}</p>
+                              <p className="text-[11px] text-zinc-500 truncate">{tx.date}{tx.meta ? ` · ${tx.meta}` : ''}</p>
+                            </div>
+                          </div>
+                          <div className="flex items-center gap-2.5 shrink-0">
+                            <span className={`text-xs font-mono font-semibold ${tx.tone === 'rose' ? 'text-rose-700' : 'text-[#141413]'}`}>
+                              {tx.amountText}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={tx.onAction}
+                              className="hidden sm:inline-flex text-[11px] font-medium text-zinc-600 hover:text-[#141413] border border-[#E5E5E0] hover:bg-[#F7F7F5] px-2 py-0.5 rounded-md"
+                            >
+                              {tx.actionLabel}
+                            </button>
+                          </div>
                         </div>
-                      </div>
-                      <div className="w-full h-3 bg-slate-100 rounded-full overflow-hidden flex cursor-pointer">
-                        <button type="button" onClick={() => { setKpiRevenueTab('web'); setKpiDrilldownModal('revenue'); }} title="פירוט מכירות אתר" className="bg-[#2563EB] hover:opacity-85 h-full transition-all duration-500" style={{ width: `${webPct}%` }} />
-                        <button type="button" onClick={() => { setKpiRevenueTab('suppliers'); setKpiDrilldownModal('revenue'); }} title="פירוט תנועות ספקים" className="bg-[#0F172A] hover:opacity-85 h-full transition-all duration-500" style={{ width: `${supPct}%` }} />
-                        <button type="button" onClick={() => { setKpiRevenueTab('pos'); setKpiDrilldownModal('revenue'); }} title="פירוט מכירות דוכן" className="bg-emerald-500 hover:opacity-85 h-full transition-all duration-500" style={{ width: `${posPct}%` }} />
-                      </div>
-                    </>
+                      ))}
+                    </div>
                   );
                 })()}
-              </div>
-            </div>
 
-            {/* גרף עמודות חזותי: הכנסות מול הוצאות ורווח נקי */}
-            <div
-              role="button"
-              tabIndex={0}
-              onClick={() => { setKpiRevenueTab('summary'); setKpiDrilldownModal('revenue'); }}
-              onKeyDown={e => { if (e.key === 'Enter') { setKpiRevenueTab('summary'); setKpiDrilldownModal('revenue'); } }}
-              className="bg-white p-5 rounded-2xl shadow-[0_2px_12px_rgba(15,23,42,0.04)] border border-slate-200/80 hover:border-[#0F172A]/40 cursor-pointer space-y-3 tabular-nums transition-all"
-            >
-              <div className="flex flex-wrap justify-between items-center gap-2">
-                <h3 className="font-extrabold text-slate-900 text-sm flex items-center gap-2">
-                  <BarChart3 className="w-4 h-4 text-[#D91A2A]" /> השוואה חזותית: הכנסות מול עלויות הפקה ורווח
-                </h3>
-                <span className="text-[11px] font-semibold text-slate-400">מעודכן לפי טווח התאריכים הנבחר · לחץ לפירוט</span>
-              </div>
-              {(() => {
-                const maxVal = Math.max(1, salesAnalytics.totalGrossRevenue, salesAnalytics.totalAllExpenses, Math.max(0, salesAnalytics.netProfitEstimate));
-                const bars = [
-                  { label: 'הכנסות ברוטו', val: Math.round(salesAnalytics.totalGrossRevenue), color: 'bg-[#0F172A]', text: 'text-[#0F172A]' },
-                  { label: 'עלויות הפקה ושיווק', val: Math.round(salesAnalytics.totalAllExpenses), color: 'bg-[#D91A2A]', text: 'text-[#D91A2A]' },
-                  { label: 'רווח נקי משוער', val: Math.max(0, Math.round(salesAnalytics.netProfitEstimate)), color: 'bg-emerald-600', text: 'text-emerald-700' }
-                ];
-                return (
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-1">
-                    {bars.map(b => (
-                      <div key={b.label} className="bg-[#F4F6F9] p-3.5 rounded-2xl border border-slate-200/70 space-y-2">
-                        <div className="flex justify-between items-center text-xs">
-                          <span className="font-bold text-slate-600">{b.label}</span>
-                          <span className={`font-extrabold ${b.text}`}>₪{b.val.toLocaleString()}</span>
-                        </div>
-                        <div className="w-full h-2.5 bg-slate-200/80 rounded-full overflow-hidden">
-                          <div className={`h-full ${b.color} rounded-full transition-all duration-500`} style={{ width: `${Math.min(100, Math.round((b.val / maxVal) * 100))}%` }} />
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                );
-              })()}
-            </div>
-
-            {/* זרם פעילות חי (Live Activity Pulse Stream) */}
-            <div className="bg-white p-6 rounded-3xl shadow-xs border border-slate-200/80 space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <h3 className="font-extrabold text-slate-900 text-sm flex items-center gap-2">
-                  <span className="w-8 h-8 rounded-xl bg-[#3D4A26]/10 text-[#3D4A26] flex items-center justify-center"><Activity className="w-4 h-4" /></span>
-                  זרם פעילות חי (מכירות, הזמנות, הדפסות והתראות)
-                </h3>
-                <button
-                  type="button"
-                  onClick={() => setIsAuditModalOpen(true)}
-                  className="text-xs font-bold text-[#3D4A26] hover:underline"
-                >
-                  יומן פעולות מלא ({auditLogs.length}) ←
-                </button>
-              </div>
-              {(() => {
-                const ledgerItems = [
-                  ...posSales.map(s => ({
-                    id: `pos_${s.id}`,
-                    ts: Number(s.timestamp || 0),
-                    date: s.date || '',
-                    channel: 'מכירה בדוכן',
-                    title: (s.items || []).map(i => `${i.title} ×${i.qty}`).join(', ') || 'מכירה בקופה',
-                    meta: `${s.paymentMethod || 'תשלום'}${s.buyerNote ? ` · ${s.buyerNote}` : ''}`,
-                    amountText: `+₪${Math.round(Number(s.totalAmount || 0)).toLocaleString()}`,
-                    tone: 'emerald',
-                    actionLabel: 'לקופה',
-                    onAction: () => setActiveTab('pos')
-                  })),
-                  ...ordersList.filter(o => !o.isTest).map(o => ({
-                    id: `ord_${o.id}`,
-                    ts: Number(o.timestamp || 0),
-                    date: o.date || '',
-                    channel: o.status === 'shipped' ? 'נשלח מהאתר' : 'הזמנת אתר',
-                    title: `#${String(o.orderId || '').replace(/^#/, '')} — ${o.customerName || 'לקוח'}`,
-                    meta: `${(o.items || []).map(i => `${i.name} ×${i.quantity}`).join(', ')}`,
-                    amountText: `+₪${Math.round(Number(o.total || 0)).toLocaleString()}`,
-                    tone: 'blue',
-                    actionLabel: 'טפל בהזמנה',
-                    onAction: () => { setSelectedInspectorOrderId(o.id); setActiveTab('orders'); }
-                  })),
-                  ...supplierLogs.map(l => ({
-                    id: `sup_${l.id}`,
-                    ts: Number(l.timestamp || 0),
-                    date: l.date || '',
-                    channel: l.type === 'return' ? 'החזרת ספק' : 'ספק / גבייה',
-                    title: `${l.supplierName || 'ספק'} — ${l.action || ''}`,
-                    meta: l.type === 'payment' ? 'גביית תשלום' : l.type === 'return' ? 'החזרת מלאי' : 'חיוב / אספקה',
-                    amountText: `${l.type === 'return' ? '-' : '+'}₪${Math.abs(Math.round(Number(l.totalAmount || 0))).toLocaleString()}`,
-                    tone: l.type === 'return' ? 'rose' : 'slate',
-                    actionLabel: 'לספקים',
-                    onAction: () => setActiveTab('suppliers')
-                  })),
-                  ...auditLogs.filter(a => a.category === 'דפוס ומלאי').slice(0, 3).map(a => ({
-                    id: `aud_${a.id}`,
-                    ts: Number(a.timestamp || 0),
-                    date: a.date || '',
-                    channel: 'קליטת הדפסה',
-                    title: a.action,
-                    meta: a.details || '',
-                    amountText: 'דפוס ✓',
-                    tone: 'emerald',
-                    actionLabel: 'למלאי',
-                    onAction: () => setActiveTab('inventory')
-                  })),
-                  ...lowStockBooks.slice(0, 2).map((b, idx) => ({
-                    id: `low_${b.id}`,
-                    ts: Date.now() - (idx + 1) * 60000,
-                    date: 'התראת מלאי',
-                    channel: 'מלאי נמוך',
-                    title: `${b.title} — נותרו ${calculateTotalStock(b)} עותקים`,
-                    meta: `רף התראה: ${getEffectiveBookThreshold(b)} עותקים`,
-                    amountText: `${calculateTotalStock(b)} יח׳`,
-                    tone: 'amber',
-                    actionLabel: 'תכנן הדפסה',
-                    onAction: () => { setPrintPlannerBookId(b.id); setIsPrintPlannerOpen(true); }
-                  }))
-                ]
-                  .sort((a, b) => b.ts - a.ts)
-                  .slice(0, 8);
-
-                if (ledgerItems.length === 0) {
-                  return <div className="bg-[#F6F5F2] border border-slate-200/80 rounded-xl p-6 text-center text-xs text-slate-500">עדיין לא תועדו פעולות במערכת.</div>;
-                }
-                return (
-                  <div className="divide-y divide-slate-100 tabular-nums">
-                    {ledgerItems.map(tx => (
-                      <div key={tx.id} className="py-3 flex items-center justify-between gap-3">
-                        <div className="flex items-center gap-3 min-w-0">
-                          <span className={`px-2.5 py-1 rounded-full text-[10px] font-extrabold shrink-0 ${
-                            tx.tone === 'emerald' ? 'bg-emerald-50 text-emerald-700' :
-                            tx.tone === 'blue' ? 'bg-blue-50 text-[#2563EB]' :
-                            tx.tone === 'amber' ? 'bg-amber-50 text-amber-800' :
-                            tx.tone === 'rose' ? 'bg-rose-50 text-rose-700' :
-                            'bg-slate-100 text-slate-800'
-                          }`}>
-                            {tx.channel}
-                          </span>
+                {dashboardOpsTab === 'low_stock' && (
+                  lowStockBooks.length === 0 ? (
+                    <div className="bg-[#F7F7F5] border border-[#E5E5E0] rounded-lg p-6 text-xs text-[#1E4631] font-medium flex items-center justify-center gap-2">
+                      <CheckCircle className="w-4 h-4" /> כל הספרים מעל רף ההתראה.
+                    </div>
+                  ) : (
+                    <div className="divide-y divide-[#ECECE7] max-h-72 overflow-y-auto tabular-nums">
+                      {lowStockBooks.map(b => (
+                        <div key={b.id} className="py-2.5 flex justify-between items-center gap-3 text-xs">
                           <div className="min-w-0">
-                            <p className="text-xs font-extrabold text-slate-900 truncate">{tx.title}</p>
-                            <p className="text-[11px] text-slate-500 truncate">{tx.date}{tx.meta ? ` · ${tx.meta}` : ''}</p>
+                            <span className="font-semibold text-[#141413]">{b.title}</span>
+                            {isPeakSeasonActive && isSeasonalTitle(b.title) && (
+                              <span className="text-[10px] font-medium bg-amber-50 text-amber-800 border border-amber-200 px-1.5 py-0.5 rounded mr-2">עונתי</span>
+                            )}
+                          </div>
+                          <div className="flex items-center gap-2 shrink-0">
+                            <span className="font-semibold text-amber-800 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded">
+                              {calculateTotalStock(b)} / רף {getEffectiveBookThreshold(b)}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => { setPrintPlannerBookId(b.id); setIsPrintPlannerOpen(true); }}
+                              className="text-[11px] font-medium text-[#1E4631] hover:underline"
+                            >
+                              תכנן הדפסה
+                            </button>
                           </div>
                         </div>
-                        <div className="flex items-center gap-2.5 shrink-0">
-                          <span className={`text-sm font-mono font-black ${
-                            tx.tone === 'rose' ? 'text-rose-700' : tx.tone === 'amber' ? 'text-amber-700' : 'text-emerald-700'
-                          }`}>
-                            {tx.amountText}
-                          </span>
+                      ))}
+                    </div>
+                  )
+                )}
+
+                {dashboardOpsTab === 'orders' && (
+                  pendingOrders.length === 0 ? (
+                    <div className="bg-[#F7F7F5] border border-[#E5E5E0] rounded-lg p-6 text-center text-xs text-zinc-500">אין הזמנות פתוחות כרגע.</div>
+                  ) : (
+                    <div className="divide-y divide-[#ECECE7] max-h-72 overflow-y-auto tabular-nums">
+                      {pendingOrders.slice(0, 7).map(o => (
+                        <div key={o.id} className="py-2.5 flex justify-between items-center gap-3 text-xs">
+                          <div className="min-w-0">
+                            <p className="font-semibold text-[#141413] truncate">#{String(o.orderId || '').replace(/^#/, '')} — {o.customerName}</p>
+                            <p className="text-[11px] text-zinc-500">{o.date} · ₪{Number(o.total || 0).toLocaleString()}</p>
+                          </div>
                           <button
                             type="button"
-                            onClick={tx.onAction}
-                            className="hidden sm:inline-flex text-[11px] font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 px-2.5 py-1 rounded-lg"
+                            onClick={() => { setSelectedInspectorOrderId(o.id); setActiveTab('orders'); }}
+                            className="bg-[#1E4631] hover:bg-[#163625] text-white px-3 py-1 rounded-md text-xs font-medium shrink-0"
                           >
-                            {tx.actionLabel} ←
+                            טפל
                           </button>
                         </div>
-                      </div>
+                      ))}
+                    </div>
+                  )
+                )}
+              </div>
+
+              {/* 5 עמודות: רבי-מכר / מפיצים מובילים / מפת פעילות 35 יום */}
+              <div className="lg:col-span-5 bg-white p-6 rounded-xl border border-[#E5E5E0] flex flex-col justify-between gap-4 tabular-nums">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="bg-[#F7F7F5] border border-[#E5E5E0] p-1 rounded-lg flex items-center gap-0.5">
+                    {[
+                      { id: 'books', label: 'רבי-מכר (Top 5)' },
+                      { id: 'suppliers', label: 'מפיצים מובילים' },
+                      { id: 'heatmap', label: '35 ימים' }
+                    ].map(t => (
+                      <button
+                        key={t.id}
+                        type="button"
+                        onClick={() => setDashboardRankTab(t.id)}
+                        className={`px-2.5 py-1 rounded-md text-xs font-medium transition-colors ${
+                          dashboardRankTab === t.id
+                            ? 'bg-white text-[#141413] shadow-2xs font-semibold'
+                            : 'text-zinc-500 hover:text-[#141413]'
+                        }`}
+                      >
+                        {t.label}
+                      </button>
                     ))}
                   </div>
-                );
-              })()}
-            </div>
-
-            {/* מפת חום של פעילות ההוצאה (Heatmap) + טבלת מובילים ויעדים */}
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-              <div className="lg:col-span-7 bg-white p-6 rounded-2xl shadow-xs ring-1 ring-slate-200/70 space-y-3.5">
-                <div className="flex items-center justify-between">
-                  <h3 className="font-extrabold text-slate-800 text-sm flex items-center gap-2">
-                    <Flame className="w-4 h-4 text-orange-500" /> מפת חום — פעילות מכירות והזמנות (35 הימים האחרונים)
-                  </h3>
-                  <div className="flex items-center gap-1 text-[10px] text-slate-400">
-                    <span>פחות</span>
-                    <span className="w-3 h-3 rounded-xs bg-slate-100 inline-block" />
-                    <span className="w-3 h-3 rounded-xs bg-emerald-200 inline-block" />
-                    <span className="w-3 h-3 rounded-xs bg-emerald-400 inline-block" />
-                    <span className="w-3 h-3 rounded-xs bg-emerald-600 inline-block" />
-                    <span>שיא</span>
-                  </div>
                 </div>
-                {(() => {
+
+                {dashboardRankTab === 'books' && (
+                  salesAnalytics.topBooks.length === 0 ? (
+                    <div className="bg-[#F7F7F5] border border-dashed border-[#D4D4CE] rounded-lg p-6 text-center space-y-2">
+                      <BookOpen className="w-6 h-6 text-zinc-400 mx-auto" />
+                      <p className="text-xs font-semibold text-[#141413]">עדיין לא נרשמו מכירות בטווח הנבחר</p>
+                      <button type="button" onClick={() => setActiveTab('pos')} className="inline-flex items-center gap-1.5 bg-[#1E4631] hover:bg-[#163625] text-white px-3 py-1.5 rounded-lg text-xs font-semibold">
+                        <CreditCard className="w-3.5 h-3.5" /> פתח קופה מהירה
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="space-y-3">
+                      {salesAnalytics.topBooks.map((item, idx) => {
+                        const maxUnits = salesAnalytics.topBooks[0]?.units || 1;
+                        const barPct = Math.max(8, Math.round((item.units / maxUnits) * 100));
+                        return (
+                          <button
+                            key={item.id}
+                            type="button"
+                            onClick={() => { setSearchQuery(item.title); setActiveTab('inventory'); }}
+                            className="w-full text-right space-y-1.5 p-1.5 -mx-1.5 rounded-lg hover:bg-[#F7F7F5] transition-colors"
+                          >
+                            <div className="flex justify-between items-center text-xs">
+                              <span className="font-medium text-[#141413] flex items-center gap-2 truncate">
+                                <span className={`w-5 h-5 rounded flex items-center justify-center text-[11px] font-semibold shrink-0 ${idx === 0 ? 'bg-[#1E4631] text-white' : 'bg-[#F2F2EE] text-zinc-600'}`}>
+                                  {idx + 1}
+                                </span>
+                                <span className="truncate">{item.title}</span>
+                              </span>
+                              <span className="font-semibold text-[#141413] shrink-0 mr-2">{item.units} יח׳ · ₪{Math.round(item.revenue).toLocaleString()}</span>
+                            </div>
+                            <div className="w-full h-1.5 bg-[#F2F2EE] rounded-full overflow-hidden">
+                              <div className="h-full bg-[#1E4631] rounded-full" style={{ width: `${barPct}%` }} />
+                            </div>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )
+                )}
+
+                {dashboardRankTab === 'suppliers' && (() => {
+                  const ranking = suppliersList
+                    .map(s => {
+                      const totalVol = supplierLogs
+                        .filter(l => (l.supplierName || '').trim() === (s.name || '').trim() && l.type !== 'return')
+                        .reduce((sum, l) => sum + Number(l.totalAmount || 0), 0);
+                      const held = getSupplierInventoryItems(s.name).reduce((sum, x) => sum + x.amount, 0);
+                      return { id: s.id, name: s.name, totalVol, held };
+                    })
+                    .sort((a, b) => b.totalVol - a.totalVol || b.held - a.held)
+                    .slice(0, 5);
+                  return ranking.length === 0 ? (
+                    <p className="text-xs text-zinc-500 bg-[#F7F7F5] p-6 rounded-lg text-center">הוסף ספקים והזמנות כדי לראות את דירוג המפיצים המובילים.</p>
+                  ) : (
+                    <div className="divide-y divide-[#ECECE7]">
+                      {ranking.map((r, i) => (
+                        <div key={r.id} className="py-2.5 flex items-center justify-between text-xs">
+                          <div className="flex items-center gap-2.5">
+                            <span className={`w-5 h-5 rounded font-semibold flex items-center justify-center ${i === 0 ? 'bg-[#1E4631] text-white' : 'bg-[#F2F2EE] text-zinc-700'}`}>
+                              {i + 1}
+                            </span>
+                            <div>
+                              <span className="font-semibold text-[#141413] block">{r.name}</span>
+                              <span className="text-[11px] text-zinc-500">מלאי מוחזק: {r.held} עותקים</span>
+                            </div>
+                          </div>
+                          <span className="font-semibold text-[#141413]">₪{r.totalVol.toLocaleString()}</span>
+                        </div>
+                      ))}
+                    </div>
+                  );
+                })()}
+
+                {dashboardRankTab === 'heatmap' && (() => {
                   const days = [];
                   const dayMs = 24 * 60 * 60 * 1000;
                   const todayStart = new Date();
@@ -6833,118 +6726,32 @@ export default function App() {
                     });
                   }
                   return (
-                    <div className="grid grid-cols-7 gap-2 pt-1">
-                      {days.map((d, idx) => {
-                        const cls =
-                          d.count === 0 ? 'bg-slate-100 text-slate-400' :
-                          d.count === 1 ? 'bg-emerald-200 text-emerald-900' :
-                          d.count <= 3 ? 'bg-emerald-400 text-white' : 'bg-emerald-600 text-white shadow-xs';
-                        return (
-                          <div key={idx} title={`${d.label}: ${d.count} פעולות מכירה/הזמנה`} className={`p-2 rounded-xl text-center transition-transform hover:scale-105 ${cls}`}>
-                            <span className="text-[10px] font-bold block">{d.label}</span>
-                            <span className="text-xs font-black">{d.count > 0 ? d.count : '·'}</span>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  );
-                })()}
-              </div>
-
-              <div className="lg:col-span-5 bg-white p-6 rounded-2xl shadow-xs ring-1 ring-slate-200/70 space-y-3.5">
-                <h3 className="font-extrabold text-slate-800 text-sm flex items-center gap-2">
-                  <Trophy className="w-4 h-4 text-amber-500" /> מובילי הפצה וחנויות מובילות
-                </h3>
-                {(() => {
-                  const ranking = suppliersList
-                    .map(s => {
-                      const totalVol = supplierLogs
-                        .filter(l => (l.supplierName || '').trim() === (s.name || '').trim() && l.type !== 'return')
-                        .reduce((sum, l) => sum + Number(l.totalAmount || 0), 0);
-                      const held = getSupplierInventoryItems(s.name).reduce((sum, x) => sum + x.amount, 0);
-                      return { id: s.id, name: s.name, totalVol, held };
-                    })
-                    .sort((a, b) => b.totalVol - a.totalVol || b.held - a.held)
-                    .slice(0, 4);
-                  return ranking.length === 0 ? (
-                    <p className="text-xs text-slate-400 bg-slate-50 p-5 rounded-xl text-center">הוסף ספקים והזמנות כדי לראות את דירוג המפיצים המובילים.</p>
-                  ) : (
-                    <div className="space-y-2">
-                      {ranking.map((r, i) => (
-                        <div key={r.id} className="flex items-center justify-between p-3 bg-slate-50/90 rounded-xl ring-1 ring-slate-200/60 text-xs">
-                          <div className="flex items-center gap-2.5">
-                            <span className={`w-6 h-6 rounded-lg font-black flex items-center justify-center ${i === 0 ? 'bg-amber-400 text-slate-950' : 'bg-slate-200 text-slate-700'}`}>
-                              {i + 1}
-                            </span>
-                            <div>
-                              <span className="font-extrabold text-slate-800 block">{r.name}</span>
-                              <span className="text-[11px] text-slate-400">מלאי מוחזק: {r.held} עותקים</span>
+                    <div className="space-y-3">
+                      <div className="grid grid-cols-7 gap-1.5">
+                        {days.map((d, idx) => {
+                          const cls =
+                            d.count === 0 ? 'bg-[#F2F2EE] text-zinc-400' :
+                            d.count === 1 ? 'bg-[#DCE8DF] text-[#1E4631]' :
+                            d.count <= 3 ? 'bg-[#6FA07F] text-white' : 'bg-[#1E4631] text-white';
+                          return (
+                            <div key={idx} title={`${d.label}: ${d.count} פעולות`} className={`p-1.5 rounded-md text-center ${cls}`}>
+                              <span className="text-[9px] block leading-tight opacity-85">{d.label}</span>
+                              <span className="text-[11px] font-bold">{d.count > 0 ? d.count : '·'}</span>
                             </div>
-                          </div>
-                          <span className="font-extrabold text-indigo-700">₪{r.totalVol.toLocaleString()}</span>
-                        </div>
-                      ))}
+                          );
+                        })}
+                      </div>
+                      <div className="flex items-center justify-end gap-1.5 text-[10px] text-zinc-400">
+                        <span>פחות</span>
+                        <span className="w-2.5 h-2.5 rounded-sm bg-[#F2F2EE] inline-block" />
+                        <span className="w-2.5 h-2.5 rounded-sm bg-[#DCE8DF] inline-block" />
+                        <span className="w-2.5 h-2.5 rounded-sm bg-[#6FA07F] inline-block" />
+                        <span className="w-2.5 h-2.5 rounded-sm bg-[#1E4631] inline-block" />
+                        <span>שיא</span>
+                      </div>
                     </div>
                   );
                 })()}
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-              <div className="bg-white p-6 rounded-xl shadow-2xs border border-zinc-200">
-                <div className="flex items-center justify-between mb-4">
-                  <h3 className="font-semibold text-zinc-900 text-sm flex items-center gap-2">
-                    <span className="w-7 h-7 rounded-lg bg-zinc-100 text-amber-600 flex items-center justify-center"><AlertTriangle className="w-4 h-4" /></span>
-                    התראות מלאי נמוך
-                  </h3>
-                  <span className="text-xs font-medium bg-zinc-100 text-zinc-700 px-2.5 py-0.5 rounded-md">{lowStockBooks.length} ספרים</span>
-                </div>
-                {lowStockBooks.length === 0 ? (
-                  <div className="bg-zinc-50 border border-zinc-200 rounded-lg p-4 text-xs text-emerald-700 font-medium flex items-center gap-2">
-                    <CheckCircle className="w-4 h-4" /> כל הספרים מעל רף ההתראה.
-                  </div>
-                ) : (
-                  <div className="space-y-2 max-h-72 overflow-y-auto pl-1">
-                    {lowStockBooks.map(b => (
-                      <div key={b.id} className="flex justify-between items-center p-3 bg-zinc-50/60 hover:bg-zinc-50 border border-zinc-200 rounded-lg text-sm transition-colors">
-                        <span className="font-medium text-zinc-800">
-                          {b.title}
-                          {isPeakSeasonActive && isSeasonalTitle(b.title) && (
-                            <span className="text-[10px] font-semibold bg-amber-50 text-amber-800 border border-amber-200 px-2 py-0.5 rounded mr-1.5">עונתי</span>
-                          )}
-                        </span>
-                        <span className="font-semibold text-amber-800 bg-amber-50 border border-amber-200 px-2.5 py-0.5 rounded-md text-xs shrink-0">
-                          {calculateTotalStock(b)} / רף {getEffectiveBookThreshold(b)}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-
-              <div className="bg-white p-6 rounded-xl shadow-2xs border border-zinc-200">
-                <div className="flex items-center justify-between mb-4">
-                  <h3 className="font-semibold text-zinc-900 text-sm flex items-center gap-2">
-                    <span className="w-7 h-7 rounded-lg bg-zinc-100 text-zinc-700 flex items-center justify-center"><ShoppingCart className="w-4 h-4" /></span>
-                    הזמנות פתוחות לטיפול
-                  </h3>
-                  <span className="text-xs font-medium bg-zinc-100 text-zinc-700 px-2.5 py-0.5 rounded-md">{pendingOrders.length} פתוחות</span>
-                </div>
-                {pendingOrders.length === 0 ? (
-                  <div className="bg-zinc-50 border border-zinc-200 rounded-lg p-6 text-center text-xs text-zinc-400">אין הזמנות פתוחות כרגע.</div>
-                ) : (
-                  <div className="space-y-2 max-h-72 overflow-y-auto pl-1">
-                    {pendingOrders.slice(0, 6).map(o => (
-                      <div key={o.id} className="flex justify-between items-center p-3 bg-zinc-50/60 hover:bg-zinc-50 border border-zinc-200 rounded-lg text-sm transition-colors">
-                        <div>
-                          <p className="font-semibold text-zinc-900">#{String(o.orderId || '').replace(/^#/, '')} — {o.customerName}</p>
-                          <p className="text-xs text-zinc-500">{o.date}</p>
-                        </div>
-                        <button onClick={() => setActiveTab('orders')} className="text-xs bg-zinc-900 hover:bg-zinc-800 text-white px-3 py-1.5 rounded-lg font-medium transition-colors">טפל</button>
-                      </div>
-                    ))}
-                  </div>
-                )}
               </div>
             </div>
           </div>
@@ -6952,11 +6759,11 @@ export default function App() {
 
         {/* ==================== 2. POS (QUICK STALL SALES) ==================== */}
         {activeTab === 'pos' && (
-          <div className="space-y-6">
-            <div className="flex flex-col xl:flex-row justify-between items-stretch xl:items-center gap-4 bg-white p-5 rounded-xl shadow-2xs border border-zinc-200">
+          <div className="space-y-5">
+            <div className="flex flex-col xl:flex-row justify-between items-stretch xl:items-center gap-4 bg-white p-5 rounded-xl border border-[#E5E5E0]">
               <div className="min-w-0">
-                <h2 className="font-editorial text-xl font-bold text-zinc-900 flex items-center gap-2.5">
-                  <span className="w-8 h-8 rounded-lg bg-zinc-100 text-zinc-700 flex items-center justify-center shrink-0"><CreditCard className="w-4 h-4" /></span>
+                <h2 className="font-editorial text-xl font-bold text-[#141413] flex items-center gap-2.5">
+                  <span className="w-8 h-8 rounded-lg bg-[#EEF3EF] text-[#1E4631] flex items-center justify-center shrink-0"><CreditCard className="w-4 h-4" /></span>
                   קופה מהירה למכירות בישיבה / דוכן
                 </h2>
                 <p className="text-zinc-500 text-xs mt-1">
@@ -6969,7 +6776,7 @@ export default function App() {
                 <button
                   type="button"
                   onClick={() => setIsVouchersModalOpen(true)}
-                  className="bg-white hover:bg-zinc-50 text-zinc-700 border border-zinc-200 px-3 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 transition-colors"
+                  className="bg-white hover:bg-[#F7F7F5] text-[#141413] border border-[#E5E5E0] px-3 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 transition-colors"
                   title="הנפקת שוברי מתנה וזיכוי אישי"
                 >
                   <Ticket className="w-3.5 h-3.5 text-zinc-500" /> שוברי מתנה ({vouchersList.filter(v => Number(v.remainingBalance || 0) > 0).length})
@@ -6977,10 +6784,10 @@ export default function App() {
                 <button
                   type="button"
                   onClick={() => setIsQuickPayLinkOpen(true)}
-                  className="bg-white hover:bg-zinc-50 text-zinc-700 border border-zinc-200 px-3 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 transition-colors"
+                  className="bg-white hover:bg-[#F7F7F5] text-[#141413] border border-[#E5E5E0] px-3 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 transition-colors"
                   title="מחולל קישור תשלום מהיר לבוגרים והזמנות טלפוניות"
                 >
-                  <Send className="w-3.5 h-3.5 text-zinc-500" /> קישור תשלום מהיר
+                  <Send className="w-3.5 h-3.5 text-zinc-500" /> קישור תשלום
                 </button>
                 <button
                   type="button"
@@ -6988,7 +6795,7 @@ export default function App() {
                     setPosterSelectedBookIds(prev => prev.length > 0 ? prev : inventoryList.map(b => b.id));
                     setIsPosterModalOpen(true);
                   }}
-                  className="bg-white hover:bg-zinc-50 text-zinc-700 border border-zinc-200 px-3 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 transition-colors"
+                  className="bg-white hover:bg-[#F7F7F5] text-[#141413] border border-[#E5E5E0] px-3 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 transition-colors"
                   title="הפקת פוסטר מחירון A4 להדפסה ותלייה בדוכן עם QR לתשלום"
                 >
                   <Printer className="w-3.5 h-3.5 text-zinc-500" /> פוסטר מחירים
@@ -6998,8 +6805,8 @@ export default function App() {
                   onClick={() => { setEventInputDraft(activeEventName); setIsEventModalOpen(true); }}
                   className={`px-3 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 border transition-colors ${
                     activeEventName
-                      ? 'bg-zinc-900 text-white border-zinc-900'
-                      : 'bg-white hover:bg-zinc-50 text-zinc-700 border-zinc-200'
+                      ? 'bg-[#1E4631] text-white border-[#1E4631]'
+                      : 'bg-white hover:bg-[#F7F7F5] text-[#141413] border-[#E5E5E0]'
                   }`}
                 >
                   <PartyPopper className="w-3.5 h-3.5" />
@@ -7009,11 +6816,11 @@ export default function App() {
                   type="button"
                   onClick={() => setPosSoundEnabled(prev => !prev)}
                   className={`px-2.5 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 border transition-colors ${
-                    posSoundEnabled ? 'bg-white text-zinc-800 border-zinc-200' : 'bg-zinc-100 text-zinc-500 border-zinc-200'
+                    posSoundEnabled ? 'bg-white text-[#141413] border-[#E5E5E0]' : 'bg-[#F7F7F5] text-zinc-500 border-[#E5E5E0]'
                   }`}
                   title="צלילי משוב בקופה"
                 >
-                  {posSoundEnabled ? <Volume2 className="w-3.5 h-3.5 text-emerald-600" /> : <VolumeX className="w-3.5 h-3.5" />}
+                  {posSoundEnabled ? <Volume2 className="w-3.5 h-3.5 text-[#1E4631]" /> : <VolumeX className="w-3.5 h-3.5" />}
                   <span className="hidden sm:inline">{posSoundEnabled ? 'צלילים' : 'מושתק'}</span>
                 </button>
                 {!isKioskMode && (
@@ -7023,16 +6830,16 @@ export default function App() {
                       setIsKioskMode(true);
                       showToast('המערכת ננעלה למצב דוכן!', 'info');
                     }}
-                    className="bg-zinc-900 hover:bg-zinc-800 text-white px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors"
+                    className="bg-[#141413] hover:bg-zinc-800 text-white px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors"
                     title="נעל את המסך לקופה בלבד עבור תורן בדוכן"
                   >
                     <Store className="w-3.5 h-3.5" /> מצב דוכן
                   </button>
                 )}
-                <div className="bg-zinc-100 p-1 rounded-lg grid grid-cols-3 gap-0.5 border border-zinc-200 w-full sm:w-auto overflow-hidden">
-                  <button onClick={() => setPosPriceMode('yeshiva')} className={`px-2.5 sm:px-3 py-1.5 rounded-md text-xs font-medium whitespace-nowrap text-center transition-colors ${posPriceMode === 'yeshiva' ? 'bg-white text-zinc-900 shadow-2xs font-semibold' : 'text-zinc-600 hover:text-zinc-900'}`}>תלמיד ראשון</button>
-                  <button onClick={() => setPosPriceMode('yeshivaGuest')} className={`px-2.5 sm:px-3 py-1.5 rounded-md text-xs font-medium whitespace-nowrap text-center transition-colors ${posPriceMode === 'yeshivaGuest' ? 'bg-white text-zinc-900 shadow-2xs font-semibold' : 'text-zinc-600 hover:text-zinc-900'}`}>שני / אורח</button>
-                  <button onClick={() => setPosPriceMode('general')} className={`px-2.5 sm:px-3 py-1.5 rounded-md text-xs font-medium whitespace-nowrap text-center transition-colors ${posPriceMode === 'general' ? 'bg-white text-zinc-900 shadow-2xs font-semibold' : 'text-zinc-600 hover:text-zinc-900'}`}>צרכן (אתר)</button>
+                <div className="bg-[#F7F7F5] p-1 rounded-lg grid grid-cols-3 gap-0.5 border border-[#E5E5E0] w-full sm:w-auto overflow-hidden">
+                  <button onClick={() => setPosPriceMode('yeshiva')} className={`px-2.5 sm:px-3 py-1.5 rounded-md text-xs font-medium whitespace-nowrap text-center transition-colors ${posPriceMode === 'yeshiva' ? 'bg-white text-[#141413] shadow-2xs font-semibold' : 'text-zinc-500 hover:text-[#141413]'}`}>תלמיד ראשון</button>
+                  <button onClick={() => setPosPriceMode('yeshivaGuest')} className={`px-2.5 sm:px-3 py-1.5 rounded-md text-xs font-medium whitespace-nowrap text-center transition-colors ${posPriceMode === 'yeshivaGuest' ? 'bg-white text-[#141413] shadow-2xs font-semibold' : 'text-zinc-500 hover:text-[#141413]'}`}>שני / אורח</button>
+                  <button onClick={() => setPosPriceMode('general')} className={`px-2.5 sm:px-3 py-1.5 rounded-md text-xs font-medium whitespace-nowrap text-center transition-colors ${posPriceMode === 'general' ? 'bg-white text-[#141413] shadow-2xs font-semibold' : 'text-zinc-500 hover:text-[#141413]'}`}>צרכן (אתר)</button>
                 </div>
               </div>
             </div>
@@ -7048,13 +6855,13 @@ export default function App() {
                       value={posSearch}
                       onChange={e => setPosSearch(e.target.value)}
                       placeholder="חפש ספר בדוכן..."
-                      className="w-full pr-10 pl-3 py-2.5 border border-zinc-200 rounded-lg bg-white text-sm outline-none focus:border-zinc-400"
+                      className="w-full pr-10 pl-3 py-2.5 border border-[#E5E5E0] rounded-lg bg-white text-sm outline-none focus:border-[#1E4631]"
                     />
                   </div>
                   <button
                     type="button"
                     onClick={() => { setScannerError(''); setManualBarcodeInput(''); setScannerTarget('pos'); }}
-                    className="bg-zinc-900 hover:bg-zinc-800 text-white px-4 py-2.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 shrink-0 transition-colors"
+                    className="bg-[#1E4631] hover:bg-[#163625] text-white px-4 py-2.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 shrink-0 transition-colors"
                   >
                     <Camera className="w-4 h-4" /> סרוק ברקוד
                   </button>
@@ -7408,47 +7215,47 @@ export default function App() {
         {/* ==================== 3. STORE ORDERS ==================== */}
         {activeTab === 'orders' && (
           <div className="space-y-5">
-            <div className="bg-white p-5 rounded-2xl shadow-xs ring-1 ring-slate-200/70 space-y-4">
+            <div className="bg-white p-5 rounded-xl border border-[#E5E5E0] space-y-4">
               <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
                 <div>
-                  <h2 className="text-xl font-extrabold text-slate-900 flex items-center gap-2.5">
-                    <span className="w-9 h-9 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center"><ShoppingCart className="w-5 h-5" /></span>
+                  <h2 className="font-editorial text-xl font-bold text-[#141413] flex items-center gap-2.5">
+                    <span className="w-8 h-8 rounded-lg bg-[#EEF3EF] text-[#1E4631] flex items-center justify-center"><ShoppingCart className="w-4 h-4" /></span>
                     הזמנות מהחנות (אתר הישיבה)
                   </h2>
-                  <p className="text-xs text-slate-500 mt-1">הזמנות שנכנסות מהאתר וממתינות לאריזה ומשלוח</p>
+                  <p className="text-xs text-zinc-500 mt-1">הזמנות שנכנסות מהאתר וממתינות לאריזה ומשלוח</p>
                 </div>
                 <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
                   <button
                     type="button"
                     onClick={() => setIsBoxCalcOpen(true)}
-                    className="bg-indigo-50 hover:bg-indigo-100 text-indigo-800 ring-1 ring-indigo-200 px-3.5 py-2 rounded-xl text-xs font-extrabold flex items-center gap-1.5"
+                    className="bg-white hover:bg-[#F7F7F5] text-[#141413] border border-[#E5E5E0] px-3 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5"
                   >
-                    <Boxes className="w-4 h-4 text-indigo-600" /> מחשבון משקל וארגזים
+                    <Boxes className="w-3.5 h-3.5 text-zinc-500" /> מחשבון משקל וארגזים
                   </button>
                   {pendingOrders.length > 0 && (
                     <button
                       type="button"
                       onClick={() => setIsPickingListOpen(true)}
-                      className="bg-amber-50 hover:bg-amber-100 text-amber-900 ring-1 ring-amber-200 px-3.5 py-2 rounded-xl text-xs font-extrabold flex items-center gap-1.5"
+                      className="bg-white hover:bg-[#F7F7F5] text-[#141413] border border-[#E5E5E0] px-3 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5"
                     >
-                      <ClipboardCheck className="w-4 h-4 text-amber-600" /> רשימת ליקוט מרוכזת ({aggregatedPickingItems.length})
+                      <ClipboardCheck className="w-3.5 h-3.5 text-[#1E4631]" /> רשימת ליקוט ({aggregatedPickingItems.length})
                     </button>
                   )}
-                  <div className="bg-slate-100 p-1 rounded-xl flex gap-1 ring-1 ring-slate-200/80 flex-1 sm:flex-none">
-                    <button onClick={() => setOrdersSubTab('pending')} className={`flex-1 sm:flex-none px-4 py-2 rounded-lg text-sm font-bold transition-all ${ordersSubTab === 'pending' ? 'bg-white text-indigo-700 shadow-xs' : 'text-slate-600 hover:text-slate-800'}`}>הזמנות פתוחות ({pendingOrders.length})</button>
-                    <button onClick={() => setOrdersSubTab('shipped')} className={`flex-1 sm:flex-none px-4 py-2 rounded-lg text-sm font-bold transition-all ${ordersSubTab === 'shipped' ? 'bg-white text-emerald-700 shadow-xs' : 'text-slate-600 hover:text-slate-800'}`}>הזמנות שנשלחו ({shippedOrders.length})</button>
+                  <div className="bg-[#F7F7F5] p-1 rounded-lg flex gap-0.5 border border-[#E5E5E0] flex-1 sm:flex-none">
+                    <button onClick={() => setOrdersSubTab('pending')} className={`flex-1 sm:flex-none px-3.5 py-1.5 rounded-md text-xs font-medium transition-colors ${ordersSubTab === 'pending' ? 'bg-white text-[#141413] shadow-2xs font-semibold' : 'text-zinc-500 hover:text-[#141413]'}`}>הזמנות פתוחות ({pendingOrders.length})</button>
+                    <button onClick={() => setOrdersSubTab('shipped')} className={`flex-1 sm:flex-none px-3.5 py-1.5 rounded-md text-xs font-medium transition-colors ${ordersSubTab === 'shipped' ? 'bg-white text-[#141413] shadow-2xs font-semibold' : 'text-zinc-500 hover:text-[#141413]'}`}>הזמנות שנשלחו ({shippedOrders.length})</button>
                   </div>
                 </div>
               </div>
 
               {userRole === 'admin' && (
-                <div className="pt-3 border-t border-slate-100 space-y-2.5">
+                <div className="pt-3 border-t border-[#ECECE7] space-y-2.5">
                   <div className="grid grid-cols-2 sm:flex sm:flex-wrap gap-2">
                     <button
                       type="button"
                       disabled={webhookCheckState.loading}
                       onClick={handlePingWebhook}
-                      className="bg-slate-100 hover:bg-slate-200 text-slate-700 px-3.5 py-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 ring-1 ring-slate-200"
+                      className="bg-white hover:bg-[#F7F7F5] text-zinc-700 px-3 py-2 rounded-lg text-xs font-medium flex items-center justify-center gap-1.5 border border-[#E5E5E0]"
                     >
                       <RefreshCw className={`w-3.5 h-3.5 ${webhookCheckState.loading ? 'animate-spin' : ''}`} /> בדוק חיבור שרת
                     </button>
@@ -7456,18 +7263,18 @@ export default function App() {
                       type="button"
                       disabled={sendingTestOrder}
                       onClick={handleSendTestOrder}
-                      className="bg-indigo-600 hover:bg-indigo-700 text-white px-3.5 py-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 shadow-xs"
+                      className="bg-[#1E4631] hover:bg-[#163625] text-white px-3.5 py-2 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5"
                     >
                       <Send className="w-3.5 h-3.5" /> {sendingTestOrder ? 'שולח...' : 'שלח הזמנת ניסיון'}
                     </button>
                   </div>
                   {webhookCheckState.message && (
-                    <div className={`p-3 rounded-xl text-xs font-bold flex items-center gap-2 ${
+                    <div className={`p-3 rounded-lg text-xs font-medium flex items-center gap-2 border ${
                       webhookCheckState.status === 'ok'
-                        ? 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200'
+                        ? 'bg-[#EEF3EF] text-[#1E4631] border-[#DCE8DF]'
                         : webhookCheckState.status === 'error'
-                          ? 'bg-rose-50 text-rose-700 ring-1 ring-rose-200'
-                          : 'bg-slate-50 text-slate-600 ring-1 ring-slate-200'
+                          ? 'bg-rose-50 text-rose-700 border-rose-200'
+                          : 'bg-[#F7F7F5] text-zinc-600 border-[#E5E5E0]'
                     }`}>
                       {webhookCheckState.status === 'ok' ? <CheckCircle className="w-4 h-4 shrink-0" /> : <AlertTriangle className="w-4 h-4 shrink-0" />}
                       <span>{webhookCheckState.message}</span>
@@ -7490,31 +7297,31 @@ export default function App() {
                         <div
                           key={order.id}
                           onClick={() => setSelectedInspectorOrderId(isInspected ? null : order.id)}
-                          className={`bg-white p-5 rounded-2xl border-r-4 cursor-pointer transition-all space-y-3.5 ${
+                          className={`bg-white p-5 rounded-xl border border-r-[3px] cursor-pointer transition-colors space-y-3.5 ${
                             isInspected
-                              ? 'ring-2 ring-[#3D4A26] shadow-md border-r-[#3D4A26]'
-                              : `ring-1 ring-slate-200/70 hover:shadow-md ${ordersSubTab === 'pending' ? 'border-r-amber-500' : 'border-r-emerald-500'}`
+                              ? 'border-[#1E4631] border-r-[#1E4631] bg-[#FAFBF9]'
+                              : `border-[#E5E5E0] hover:border-[#C7C7BF] ${ordersSubTab === 'pending' ? 'border-r-amber-600' : 'border-r-[#1E4631]'}`
                           }`}
                         >
                           <div className="flex justify-between items-start gap-2">
                             <div>
                               <div className="flex items-center gap-1.5 mb-1">
-                                <span className="inline-block text-[11px] font-mono font-bold bg-indigo-50 text-indigo-700 px-2 py-0.5 rounded-md">#{String(order.orderId || '').replace(/^#/, '')}</span>
-                                {order.isTest && <span className="inline-block text-[10px] font-bold bg-amber-100 text-amber-800 px-2 py-0.5 rounded-md">בדיקה</span>}
+                                <span className="inline-block text-[11px] font-mono font-semibold bg-[#F2F2EE] text-[#141413] px-2 py-0.5 rounded">#{String(order.orderId || '').replace(/^#/, '')}</span>
+                                {order.isTest && <span className="inline-block text-[10px] font-medium bg-amber-50 text-amber-800 border border-amber-200 px-2 py-0.5 rounded">בדיקה</span>}
                               </div>
-                              <h4 className="font-extrabold text-slate-900 text-base">{order.customerName}</h4>
-                              <p className="text-xs text-slate-500 mt-0.5">{order.address} · {order.shippingMethod}</p>
+                              <h4 className="font-semibold text-[#141413] text-base">{order.customerName}</h4>
+                              <p className="text-xs text-zinc-500 mt-0.5">{order.address} · {order.shippingMethod}</p>
                             </div>
                             <div className="text-left">
-                              <span className="text-lg font-extrabold text-slate-900 tabular-nums">₪{Number(order.total || 0).toLocaleString()}</span>
-                              <p className="text-[11px] text-slate-400">{order.date}</p>
+                              <span className="text-lg font-bold text-[#141413] tabular-nums">₪{Number(order.total || 0).toLocaleString()}</span>
+                              <p className="text-[11px] text-zinc-400">{order.date}</p>
                             </div>
                           </div>
-                          <div className="bg-slate-50/90 p-3 rounded-xl ring-1 ring-slate-200/60 text-xs space-y-1">
+                          <div className="bg-[#F7F7F5] p-3 rounded-lg border border-[#ECECE7] text-xs space-y-1">
                             {(order.items || []).map((item, i) => (
                               <div key={i} className="flex justify-between items-center">
-                                <span className="text-slate-700">{item.name}</span>
-                                <span className="font-mono font-extrabold bg-white px-2 py-0.5 rounded-md ring-1 ring-slate-200">×{item.quantity}</span>
+                                <span className="text-zinc-700">{item.name}</span>
+                                <span className="font-mono font-semibold bg-white px-2 py-0.5 rounded border border-[#E5E5E0]">×{item.quantity}</span>
                               </div>
                             ))}
                           </div>
@@ -7528,9 +7335,9 @@ export default function App() {
                                 recipient: `${order.customerName} — ${order.address}`,
                                 items: order.items || []
                               })}
-                              className="bg-slate-100 hover:bg-slate-200 text-slate-700 px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1"
+                              className="bg-white hover:bg-[#F7F7F5] border border-[#E5E5E0] text-[#141413] px-3 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1"
                             >
-                              <Printer className="w-3.5 h-3.5" /> דף אריזה
+                              <Printer className="w-3.5 h-3.5 text-zinc-500" /> דף אריזה
                             </button>
                             <button
                               type="button"
@@ -7545,14 +7352,14 @@ export default function App() {
                                 notes: order.notes || '',
                                 totalAmount: Number(order.total || 0)
                               })}
-                              className="bg-[#0F172A] hover:bg-slate-800 text-white px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1"
+                              className="bg-[#141413] hover:bg-zinc-800 text-white px-3 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1"
                             >
                               <ImageIcon className="w-3.5 h-3.5" /> תמונה ממותגת
                             </button>
                             {ordersSubTab === 'pending' && userRole === 'admin' && (
                               <button
                                 onClick={() => handleMarkOrderShipped(order)}
-                                className="bg-emerald-600 hover:bg-emerald-700 text-white px-3.5 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1 mr-auto"
+                                className="bg-[#1E4631] hover:bg-[#163625] text-white px-3.5 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1 mr-auto"
                               >
                                 <CheckCircle className="w-3.5 h-3.5" /> סמן כנארז ונשלח
                               </button>
@@ -7562,35 +7369,35 @@ export default function App() {
                       );
                     })}
                     {displayedOrders.length === 0 && (
-                      <div className="col-span-full bg-white p-14 rounded-2xl border border-dashed border-slate-300 text-center space-y-2">
-                        <ShoppingCart className="w-10 h-10 text-slate-200 mx-auto" />
-                        <p className="text-slate-400 font-medium">{ordersSubTab === 'pending' ? 'אין הזמנות פתוחות כרגע.' : 'עדיין אין הזמנות שנשלחו.'}</p>
+                      <div className="col-span-full bg-white p-14 rounded-xl border border-dashed border-[#D4D4CE] text-center space-y-2">
+                        <ShoppingCart className="w-9 h-9 text-zinc-300 mx-auto" />
+                        <p className="text-zinc-400 text-sm font-medium">{ordersSubTab === 'pending' ? 'אין הזמנות פתוחות כרגע.' : 'עדיין אין הזמנות שנשלחו.'}</p>
                       </div>
                     )}
                   </div>
 
-                  {/* Frosted Glass Order Packing Inspector Panel */}
+                  {/* Order Packing Inspector Panel */}
                   {inspectedOrder && (
-                    <div className="lg:col-span-5 glass-panel bg-white/90 border border-slate-200/80 rounded-3xl p-5 shadow-xl sticky top-24 space-y-4">
-                      <div className="flex items-start justify-between border-b border-slate-100 pb-3">
+                    <div className="lg:col-span-5 bg-white border border-[#E5E5E0] rounded-xl p-5 sticky top-20 space-y-4">
+                      <div className="flex items-start justify-between border-b border-[#ECECE7] pb-3">
                         <div>
-                          <span className="text-[11px] font-mono font-extrabold text-[#3D4A26] uppercase">Order Inspector #{String(inspectedOrder.orderId || '').replace(/^#/, '')}</span>
-                          <h3 className="font-editorial text-xl font-extrabold text-slate-900">{inspectedOrder.customerName}</h3>
-                          <p className="text-xs text-slate-500 mt-0.5">{inspectedOrder.address} · {inspectedOrder.shippingMethod}</p>
+                          <span className="text-[11px] font-mono font-semibold text-[#1E4631]">הזמנה #{String(inspectedOrder.orderId || '').replace(/^#/, '')}</span>
+                          <h3 className="font-editorial text-xl font-bold text-[#141413]">{inspectedOrder.customerName}</h3>
+                          <p className="text-xs text-zinc-500 mt-0.5">{inspectedOrder.address} · {inspectedOrder.shippingMethod}</p>
                         </div>
-                        <button type="button" onClick={() => setSelectedInspectorOrderId(null)} className="p-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-500">
+                        <button type="button" onClick={() => setSelectedInspectorOrderId(null)} className="p-1.5 rounded-lg bg-[#F7F7F5] hover:bg-zinc-200 text-zinc-500">
                           <X className="w-4 h-4" />
                         </button>
                       </div>
 
                       <div className="grid grid-cols-2 gap-2.5 text-xs tabular-nums">
-                        <div className="bg-[#F6F5F2] p-3 rounded-xl">
-                          <span className="text-slate-500 block">סכום הזמנה</span>
-                          <strong className="text-lg font-black text-slate-900">₪{Number(inspectedOrder.total || 0).toLocaleString()}</strong>
+                        <div className="bg-[#F7F7F5] border border-[#ECECE7] p-3 rounded-lg">
+                          <span className="text-zinc-500 block">סכום הזמנה</span>
+                          <strong className="text-lg font-bold text-[#141413]">₪{Number(inspectedOrder.total || 0).toLocaleString()}</strong>
                         </div>
-                        <div className="bg-[#F6F5F2] p-3 rounded-xl">
-                          <span className="text-slate-500 block">טלפון / תקשורת</span>
-                          <strong className="text-xs font-mono font-bold text-slate-800" dir="ltr">{inspectedOrder.phone || inspectedOrder.email || '—'}</strong>
+                        <div className="bg-[#F7F7F5] border border-[#ECECE7] p-3 rounded-lg">
+                          <span className="text-zinc-500 block">טלפון / תקשורת</span>
+                          <strong className="text-xs font-mono font-semibold text-[#141413]" dir="ltr">{inspectedOrder.phone || inspectedOrder.email || '—'}</strong>
                         </div>
                       </div>
 
@@ -7672,8 +7479,8 @@ export default function App() {
 
         {/* ==================== 4. INVENTORY MANAGEMENT ==================== */}
         {activeTab === 'inventory' && (
-          <div className={`${isZenFocusMode ? 'fixed inset-0 z-[85] overflow-y-auto p-4 md:p-8 rounded-none' : 'rounded-xl shadow-2xs border border-zinc-200 overflow-hidden'} bg-white`}>
-            <div className="p-4 md:p-5 border-b border-zinc-100 space-y-3.5">
+          <div className={`${isZenFocusMode ? 'fixed inset-0 z-[85] overflow-y-auto p-4 md:p-8 rounded-none' : 'rounded-xl border border-[#E5E5E0] overflow-hidden'} bg-white`}>
+            <div className="p-4 md:p-5 border-b border-[#ECECE7] space-y-3.5">
               <div className="flex flex-col xl:flex-row justify-between items-stretch xl:items-center gap-3">
                 <div className="flex flex-col sm:flex-row gap-2 flex-1">
                   <div className="relative flex-1">
@@ -7683,13 +7490,13 @@ export default function App() {
                       value={searchQuery}
                       onChange={(e) => setSearchQuery(e.target.value)}
                       placeholder="חיפוש לפי שם ספר, מחבר או דאנאק..."
-                      className="w-full pr-10 pl-3 py-2 border border-zinc-200 rounded-lg bg-zinc-50/70 focus:bg-white focus:border-zinc-400 text-sm outline-none transition-colors"
+                      className="w-full pr-10 pl-3 py-2 border border-[#E5E5E0] rounded-lg bg-[#F7F7F5] focus:bg-white focus:border-[#1E4631] text-sm outline-none transition-colors"
                     />
                   </div>
                   <select
                     value={inventorySort}
                     onChange={(e) => setInventorySort(e.target.value)}
-                    className="p-2 border border-zinc-200 rounded-lg bg-white text-xs outline-none font-medium text-zinc-700"
+                    className="p-2 border border-[#E5E5E0] rounded-lg bg-white text-xs outline-none font-medium text-[#141413]"
                   >
                     <option value="alphabetical">מיון: אלף-בית</option>
                     <option value="date">מיון: עודכן לאחרונה</option>
@@ -7705,14 +7512,14 @@ export default function App() {
                         setBlindAuditSubmitted(false);
                         setIsBlindAuditOpen(true);
                       }}
-                      className="bg-white hover:bg-zinc-50 text-zinc-700 border border-zinc-200 px-3 py-2 rounded-lg text-xs font-medium flex items-center gap-1.5 transition-colors"
+                      className="bg-white hover:bg-[#F7F7F5] text-[#141413] border border-[#E5E5E0] px-3 py-2 rounded-lg text-xs font-medium flex items-center gap-1.5 transition-colors"
                     >
                       <EyeOff className="w-3.5 h-3.5 text-zinc-500" /> ספירה עיוורת
                     </button>
                     <button
                       type="button"
                       onClick={() => setIsContinuousVoiceCountOpen(true)}
-                      className="bg-white hover:bg-zinc-50 text-zinc-700 border border-zinc-200 px-3 py-2 rounded-lg text-xs font-medium flex items-center gap-1.5 transition-colors"
+                      className="bg-white hover:bg-[#F7F7F5] text-[#141413] border border-[#E5E5E0] px-3 py-2 rounded-lg text-xs font-medium flex items-center gap-1.5 transition-colors"
                       title="הקראה רציפה של שם ספר + כמות לעדכון מדפים בבת אחת"
                     >
                       <Mic className="w-3.5 h-3.5 text-zinc-500" /> ספירה קולית
@@ -7723,13 +7530,13 @@ export default function App() {
                         setPrintReceiptForm({ bookId: inventoryList[0]?.id || '', quantity: 500, totalCost: '', editionName: '', notes: '' });
                         setIsPrintReceiptModalOpen(true);
                       }}
-                      className="bg-white hover:bg-zinc-50 text-zinc-700 border border-zinc-200 px-3 py-2 rounded-lg text-xs font-medium flex items-center gap-1.5 transition-colors"
+                      className="bg-white hover:bg-[#F7F7F5] text-[#141413] border border-[#E5E5E0] px-3 py-2 rounded-lg text-xs font-medium flex items-center gap-1.5 transition-colors"
                     >
                       <PackagePlus className="w-3.5 h-3.5 text-zinc-500" /> קליטה מדפוס
                     </button>
-                    <button onClick={() => setIsGiftModalOpen(true)} className="bg-white hover:bg-zinc-50 text-zinc-700 border border-zinc-200 px-3 py-2 rounded-lg text-xs font-medium flex items-center gap-1.5 transition-colors"><Gift className="w-3.5 h-3.5 text-zinc-500" /> חלוקה לתורמים</button>
-                    <button onClick={handleImportYhyCatalog} className="bg-white hover:bg-zinc-50 text-zinc-700 border border-zinc-200 px-3 py-2 rounded-lg text-xs font-medium flex items-center gap-1.5 transition-colors"><RefreshCw className="w-3.5 h-3.5 text-zinc-500" /> סנכרן מחירון</button>
-                    <button onClick={() => { setNewBookForm(emptyBookForm); setIsAddBookModalOpen(true); }} className="bg-zinc-900 hover:bg-zinc-800 text-white px-3.5 py-2 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors"><Plus className="w-3.5 h-3.5" /> הוסף ספר</button>
+                    <button onClick={() => setIsGiftModalOpen(true)} className="bg-white hover:bg-[#F7F7F5] text-[#141413] border border-[#E5E5E0] px-3 py-2 rounded-lg text-xs font-medium flex items-center gap-1.5 transition-colors"><Gift className="w-3.5 h-3.5 text-zinc-500" /> חלוקה לתורמים</button>
+                    <button onClick={handleImportYhyCatalog} className="bg-white hover:bg-[#F7F7F5] text-[#141413] border border-[#E5E5E0] px-3 py-2 rounded-lg text-xs font-medium flex items-center gap-1.5 transition-colors"><RefreshCw className="w-3.5 h-3.5 text-zinc-500" /> סנכרן מחירון</button>
+                    <button onClick={() => { setNewBookForm(emptyBookForm); setIsAddBookModalOpen(true); }} className="bg-[#1E4631] hover:bg-[#163625] text-white px-3.5 py-2 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors"><Plus className="w-3.5 h-3.5" /> הוסף ספר</button>
                   </div>
                 )}
               </div>
@@ -7751,8 +7558,8 @@ export default function App() {
                     onClick={() => setInventoryFilterChip(chip.id)}
                     className={`px-3 py-1 rounded-md text-xs font-medium transition-colors ${
                       inventoryFilterChip === chip.id
-                        ? 'bg-zinc-900 text-white'
-                        : 'bg-zinc-100 text-zinc-600 hover:bg-zinc-200/70'
+                        ? 'bg-[#1E4631] text-white'
+                        : 'bg-[#F2F2EE] text-zinc-600 hover:bg-[#E8E8E2]'
                     }`}
                   >
                     {chip.label}
@@ -7760,12 +7567,12 @@ export default function App() {
                 ))}
               </div>
 
-              <div className="flex flex-wrap items-center gap-1.5 pt-3 border-t border-zinc-100 print:hidden">
+              <div className="flex flex-wrap items-center gap-1.5 pt-3 border-t border-[#ECECE7] print:hidden">
                 <button
                   type="button"
                   onClick={() => setPeakSeasonMode(prev => !prev)}
                   className={`px-2.5 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 border transition-colors ${
-                    isPeakSeasonActive ? 'bg-amber-50 text-amber-900 border-amber-200' : 'bg-white hover:bg-zinc-50 text-zinc-700 border-zinc-200'
+                    isPeakSeasonActive ? 'bg-amber-50 text-amber-900 border-amber-200' : 'bg-white hover:bg-[#F7F7F5] text-zinc-700 border-[#E5E5E0]'
                   }`}
                   title="העלה את רף ההתראה ל-150 עותקים לספרי חגים ומועדים"
                 >
@@ -7774,39 +7581,39 @@ export default function App() {
                 <button
                   type="button"
                   onClick={() => setActiveTab('internal_loans')}
-                  className="bg-white hover:bg-zinc-50 text-zinc-700 border border-zinc-200 px-2.5 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 transition-colors"
+                  className="bg-white hover:bg-[#F7F7F5] text-zinc-700 border border-[#E5E5E0] px-2.5 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 transition-colors"
                 >
                   <ArrowLeftRight className="w-3.5 h-3.5 text-zinc-500" /> השאלות בישיבה ({internalLoans.filter(l => l.status !== 'returned').length})
                 </button>
                 <button
                   onClick={() => setIsWarehouseMode(!isWarehouseMode)}
-                  className={`px-2.5 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 border transition-colors ${isWarehouseMode ? 'bg-zinc-900 text-white border-zinc-900' : 'bg-white hover:bg-zinc-50 text-zinc-700 border-zinc-200'}`}
+                  className={`px-2.5 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 border transition-colors ${isWarehouseMode ? 'bg-[#1E4631] text-white border-[#1E4631]' : 'bg-white hover:bg-[#F7F7F5] text-zinc-700 border-[#E5E5E0]'}`}
                 >
                   <ClipboardList className="w-3.5 h-3.5" /> {isWarehouseMode ? 'חזרה לטבלה רגילה' : 'מצב ספירת מלאי'}
                 </button>
                 <button
                   type="button"
                   onClick={() => handleAskAiAssistant('המלץ אילו ספרים להדפיס עכשיו')}
-                  className="bg-white hover:bg-zinc-50 text-zinc-700 border border-zinc-200 px-2.5 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 transition-colors"
+                  className="bg-white hover:bg-[#F7F7F5] text-zinc-700 border border-[#E5E5E0] px-2.5 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 transition-colors"
                 >
                   <Sparkles className="w-3.5 h-3.5 text-zinc-500" /> המלצות הדפסה (AI)
                 </button>
                 <button
                   type="button"
                   onClick={() => { setScannerError(''); setManualBarcodeInput(''); setScannerTarget('inventory'); }}
-                  className="bg-white hover:bg-zinc-50 text-zinc-700 border border-zinc-200 px-2.5 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 transition-colors"
+                  className="bg-white hover:bg-[#F7F7F5] text-zinc-700 border border-[#E5E5E0] px-2.5 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 transition-colors"
                 >
                   <Camera className="w-3.5 h-3.5 text-zinc-500" /> סרוק דאנאק
                 </button>
                 <button
                   type="button"
                   onClick={() => setAutoDecomposeSets(!autoDecomposeSets)}
-                  className={`px-2.5 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 border transition-colors ${autoDecomposeSets ? 'bg-zinc-900 text-white border-zinc-900' : 'bg-white text-zinc-600 border-zinc-200'}`}
+                  className={`px-2.5 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 border transition-colors ${autoDecomposeSets ? 'bg-[#141413] text-white border-[#141413]' : 'bg-white text-zinc-600 border-[#E5E5E0]'}`}
                   title="כאשר מופעל, מכירת סט מורידה אוטומטית 1 מכל כרך בודד שמרכיב אותו"
                 >
                   <Layers className="w-3.5 h-3.5" /> פירוק סטים: {autoDecomposeSets ? 'פעיל' : 'כבוי'}
                 </button>
-                <button onClick={() => setIsCatalogModalOpen(true)} className="bg-white hover:bg-zinc-50 text-zinc-700 border border-zinc-200 px-2.5 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 transition-colors"><BookMarked className="w-3.5 h-3.5 text-zinc-500" /> קטלוג לשליחה</button>
+                <button onClick={() => setIsCatalogModalOpen(true)} className="bg-white hover:bg-[#F7F7F5] text-zinc-700 border border-[#E5E5E0] px-2.5 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 transition-colors"><BookMarked className="w-3.5 h-3.5 text-zinc-500" /> קטלוג לשליחה</button>
                 <button
                   type="button"
                   onClick={() => {
@@ -7822,24 +7629,24 @@ export default function App() {
                       })
                     });
                   }}
-                  className="bg-white hover:bg-zinc-50 text-zinc-700 border border-zinc-200 px-2.5 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 transition-colors"
+                  className="bg-white hover:bg-[#F7F7F5] text-zinc-700 border border-[#E5E5E0] px-2.5 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 transition-colors"
                 >
-                  <Tag className="w-3.5 h-3.5 text-amber-600" /> מדפסת תגיות מחיר
+                  <Tag className="w-3.5 h-3.5 text-zinc-500" /> מדפסת תגיות מחיר
                 </button>
-                <button onClick={() => setIsGiftHistoryOpen(true)} className="bg-slate-50 hover:bg-slate-100 text-slate-700 ring-1 ring-slate-200/80 px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-colors"><History className="w-3.5 h-3.5" /> מעקב מתנות ({giftLogs.length})</button>
+                <button onClick={() => setIsGiftHistoryOpen(true)} className="bg-white hover:bg-[#F7F7F5] text-zinc-700 border border-[#E5E5E0] px-2.5 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 transition-colors"><History className="w-3.5 h-3.5 text-zinc-500" /> מעקב מתנות ({giftLogs.length})</button>
                 <button
                   type="button"
                   onClick={() => setIsBoxCalcOpen(true)}
-                  className="bg-indigo-50 hover:bg-indigo-100 text-indigo-800 ring-1 ring-indigo-200/80 px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-colors"
+                  className="bg-white hover:bg-[#F7F7F5] text-zinc-700 border border-[#E5E5E0] px-2.5 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 transition-colors"
                 >
-                  <Boxes className="w-3.5 h-3.5 text-indigo-600" /> מחשבון משקל וארגזים
+                  <Boxes className="w-3.5 h-3.5 text-zinc-500" /> מחשבון משקל וארגזים
                 </button>
                 <div className="mr-auto flex items-center gap-2">
-                  <div className="hidden md:flex bg-slate-100 p-0.5 rounded-xl border border-slate-200">
+                  <div className="hidden md:flex bg-[#F7F7F5] p-0.5 rounded-lg border border-[#E5E5E0]">
                     <button
                       type="button"
                       onClick={() => setInventoryViewMode('table')}
-                      className={`px-2.5 py-1 rounded-lg text-xs font-bold ${inventoryViewMode === 'table' ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-500'}`}
+                      className={`px-2.5 py-1 rounded-md text-xs font-medium ${inventoryViewMode === 'table' ? 'bg-white text-[#141413] shadow-2xs font-semibold' : 'text-zinc-500'}`}
                     >
                       טבלה
                     </button>
